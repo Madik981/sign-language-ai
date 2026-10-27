@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, Hand, ArrowUpRight, BookOpen, VideoOff, Info, FilterX, Play } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, Modal, Loading, ErrorBox, Empty } from './ui';
+import { Modal, Loading, ErrorBox, Empty } from './ui';
+import { MovingHighlight } from './moving-highlight';
 import { api, type Sign, type Track } from '@/lib/api';
 export function Dictionary() {
   const { t, locale, track, setTrack } = useApp(),
@@ -48,21 +49,9 @@ export function Dictionary() {
   }, [query, category, kind, track, locale, retry]);
   return (
     <>
-      <SectionTitle
-        eyebrow={t('НАЙДИТЕ НУЖНОЕ ЗНАЧЕНИЕ', 'ҚАЖЕТТІ МАҒЫНАНЫ ТАБЫҢЫЗ')}
-        title={t('Словарь для жизни', 'Өмірге арналған сөздік')}
-        subtitle={t(
-          'От приветствия до маленькой просьбы. Всё начинается с понимания.',
-          'Сәлемдесуден шағын өтінішке дейін. Бәрі түсіністіктен басталады.',
-        )}
-      >
-        <span className="dictionary-count">
-          <BookOpen size={18} />
-          {signs.length} {t('карточек', 'карточка')}
-        </span>
-      </SectionTitle>
+      <h1 className="sr-only">{t('Словарь', 'Сөздік')}</h1>
       <div className="catalog-banner">
-        <div className="icon-tile mint">
+        <div className="icon-tile lavender">
           <BookOpen size={25} />
         </div>
         <div>
@@ -115,17 +104,29 @@ export function Dictionary() {
           </select>
         </label>
       </div>
-      <div className="filter-chips" aria-label={t('Темы словаря', 'Сөздік тақырыптары')}>
-        {categories.map(([id, label]) => (
-          <button
-            aria-pressed={category === id}
-            className={category === id ? 'selected' : ''}
-            key={id}
-            onClick={() => setCategory(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="catalog-results-toolbar">
+        <MovingHighlight
+          className="filter-chips"
+          activeKey={category}
+          label={t('Темы словаря', 'Сөздік тақырыптары')}
+        >
+          {categories.map(([id, label]) => (
+            <button
+              aria-pressed={category === id}
+              data-active={category === id}
+              className={category === id ? 'selected' : ''}
+              key={id}
+              onClick={() => setCategory(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </MovingHighlight>
+        {!busy && !error && (
+          <span className="dictionary-count" role="status">
+            {t('Карточек', 'Карточкалар')}: {signs.length}
+          </span>
+        )}
       </div>
       {busy ? (
         <Loading />
@@ -161,9 +162,11 @@ export function Dictionary() {
         </Empty>
       ) : (
         <div className="dictionary-grid">
-          {signs.map((s, i) => (
+          {signs.map((s) => (
             <button key={s.id} className="sign-card" onClick={() => setSelected(s)}>
-              <div className={`sign-art tone-${i % 4}`}>
+              <div
+                className={`sign-art tone-${s.category === 'greetings' ? 0 : s.category === 'alphabet' ? 1 : s.category === 'daily' ? 2 : 3}`}
+              >
                 <div className="sign-art-circle" />
                 {s.kind === 'letter' ? (
                   <strong>{s.labels[locale]}</strong>

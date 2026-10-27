@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X, ArrowRight, Hand, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useApp } from './provider';
@@ -15,6 +15,7 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const { t } = useApp();
   useEffect(() => {
     const dialog = ref.current;
@@ -28,6 +29,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       className={`modal ${wide ? 'wide' : ''}`}
       onCancel={onClose}
       onClick={(e) => {
@@ -35,7 +37,7 @@ export function Modal({
       }}
     >
       <div className="modal-top">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="icon-button" onClick={onClose} aria-label={t('Закрыть', 'Жабу')}>
           <X size={22} />
         </button>
@@ -83,28 +85,6 @@ export function ErrorBox({ message, retry }: { message: string; retry?: () => vo
           {t('Повторить', 'Қайталау')}
         </button>
       )}
-    </div>
-  );
-}
-export function SectionTitle({
-  eyebrow,
-  title,
-  subtitle,
-  children,
-}: {
-  eyebrow?: string;
-  title: string;
-  subtitle: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="page-title">
-      <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </div>
-      {children}
     </div>
   );
 }
@@ -170,7 +150,7 @@ export function HandsArt() {
     </svg>
   );
 }
-export function MiniArt({ variant = 0 }: { variant?: number }) {
+export function MiniArt({ variant = 0, accent = true }: { variant?: number; accent?: boolean }) {
   return (
     <div className={`mini-art art-${variant}`} aria-hidden="true">
       <span className="art-orbit" />
@@ -183,7 +163,7 @@ export function MiniArt({ variant = 0 }: { variant?: number }) {
       ) : (
         <Sparkles strokeWidth={1.5} size={44} />
       )}
-      <span className="art-dot" />
+      {accent && <span className="art-dot" />}
     </div>
   );
 }

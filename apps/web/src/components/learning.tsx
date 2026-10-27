@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -14,13 +14,17 @@ import {
   Target,
   Trophy,
   Info,
+  X,
 } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, MiniArt, Loading, ErrorBox, Empty } from './ui';
+import { MiniArt, Loading, ErrorBox, Empty } from './ui';
 import { api, json, type Lesson } from '@/lib/api';
 import { LearningGate } from './learning-gate';
+import { MovingHighlight } from './moving-highlight';
 export function Learning() {
   const { t, user, lessons, locale, progress, loading, offline, refresh } = useApp();
+  const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
+  useEffect(() => setExpandedLesson(null), [user?.id]);
   if (loading) return <Loading />;
   if (!user) return <LearningGate />;
   if (offline)
@@ -33,21 +37,15 @@ export function Learning() {
         retry={() => void refresh()}
       />
     );
+  const selectedLesson = lessons.find((lesson) => lesson.id === expandedLesson);
+  function closePreview() {
+    document.getElementById('lesson-trigger-' + expandedLesson)?.focus();
+    setExpandedLesson(null);
+  }
+  const selectedIndex = lessons.findIndex((lesson) => lesson.id === expandedLesson);
   return (
     <>
-      <SectionTitle
-        eyebrow={t('МАЛЕНЬКИЕ ШАГИ. БОЛЬШОЕ ПОНИМАНИЕ.', 'ШАҒЫН ҚАДАМДАР. ҮЛКЕН ТҮСІНІСТІК.')}
-        title={t('Учитесь в своём темпе', 'Өз қарқыныңызбен үйреніңіз')}
-        subtitle={t(
-          'Короткие уроки, понятный маршрут и место для вашего прогресса.',
-          'Қысқа сабақтар, түсінікті бағыт және ілгерілеуіңізге орын.',
-        )}
-      >
-        <span className="pill pale">
-          <Star size={16} />
-          {progress.xp} XP
-        </span>
-      </SectionTitle>
+      <h1 className="sr-only">{t('Обучение', 'Оқу')}</h1>
       <div className="learning-layout">
         <section>
           <div className="course-header">
@@ -69,64 +67,140 @@ export function Learning() {
               {progress.completed.length} / 3{' '}
               {t('вводных урока пройдено', 'кіріспе сабақ аяқталды')}
             </small>
+            <span className="pill pale course-xp">
+              <Star size={16} />
+              {progress.xp} XP
+            </span>
           </div>
-          {loading ? (
-            <Loading />
-          ) : (
-            <div className="lesson-path">
-              {lessons.map((l, i) => {
-                const complete = progress.completed.includes(l.id);
-                return (
-                  <div key={l.id} className={`lesson-row ${!l.published ? 'locked' : ''}`}>
-                    <div
-                      className={`lesson-node ${complete ? 'completed' : ''} ${i === progress.completed.length && l.published ? 'current' : ''}`}
-                    >
-                      {complete ? (
-                        <Check size={24} />
-                      ) : l.published ? (
-                        <span>{l.position}</span>
+          <div className="lesson-grid" aria-label={t('Выберите урок', 'Сабақты таңдаңыз')}>
+            {lessons.map((lesson, i) => {
+              const complete = progress.completed.includes(lesson.id);
+              return (
+                <div
+                  key={lesson.id}
+                  className={'lesson-tile' + (expandedLesson === lesson.id ? ' selected' : '')}
+                  style={{ order: i * 2 }}
+                >
+                  <button
+                    type="button"
+                    className={[
+                      'lesson-node lesson-launch',
+                      complete ? 'completed' : '',
+                      i === progress.completed.length && lesson.published ? 'current' : '',
+                    ].join(' ')}
+                    aria-label={
+                      t('Подробнее об уроке', 'Сабақ туралы толығырақ') +
+                      ': ' +
+                      lesson.title[locale]
+                    }
+                    id={'lesson-trigger-' + lesson.id}
+                    aria-controls={
+                      expandedLesson === lesson.id ? 'lesson-inline-preview' : undefined
+                    }
+                    aria-expanded={expandedLesson === lesson.id}
+                    onClick={() =>
+                      setExpandedLesson((current) => (current === lesson.id ? null : lesson.id))
+                    }
+                  >
+                    {complete ? (
+                      <Check size={24} />
+                    ) : lesson.published ? (
+                      <span>{lesson.position}</span>
+                    ) : (
+                      <LockKeyhole size={20} />
+                    )}
+                  </button>
+                  <strong>
+                    {t('Урок', 'Сабақ')} {String(lesson.position).padStart(2, '0')}
+                  </strong>
+                  <span>
+                    {complete
+                      ? t('Пройден', 'Аяқталды')
+                      : lesson.published
+                        ? t('Можно начать', 'Бастауға болады')
+                        : t('Готовится', 'Дайындалуда')}
+                  </span>
+                </div>
+              );
+            })}
+            {selectedLesson && (
+              <div
+                className="lesson-inline-reveal"
+                key={selectedLesson.id}
+                style={
+                  {
+                    '--preview-order': Math.floor(selectedIndex / 3) * 6 + 5,
+                    '--preview-order-mobile': Math.floor(selectedIndex / 2) * 4 + 3,
+                  } as CSSProperties
+                }
+              >
+                <div className="lesson-inline-clip">
+                  <section
+                    id="lesson-inline-preview"
+                    className="lesson-inline-panel"
+                    aria-labelledby="lesson-preview-title"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        closePreview();
+                      }
+                    }}
+                  >
+                    <div className="lesson-inline-heading">
+                      <h2 id="lesson-preview-title">{selectedLesson.title[locale]}</h2>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={closePreview}
+                        aria-label={t('Свернуть описание урока', 'Сабақ сипаттамасын жабу')}
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
+                    <div className="lesson-preview">
+                      <span className="pill pale">
+                        {selectedLesson.published
+                          ? t('Вводный урок', 'Кіріспе сабақ')
+                          : t('Следующий этап', 'Келесі кезең')}
+                      </span>
+                      <p>{selectedLesson.description[locale]}</p>
+                      {selectedLesson.published ? (
+                        <>
+                          <div className="lesson-meta">
+                            <span>
+                              <Clock3 size={16} />
+                              {selectedLesson.duration} {t('мин', 'мин')}
+                            </span>
+                            <span>✦ 20 XP</span>
+                          </div>
+                          <Link
+                            href={'/learn/' + selectedLesson.id}
+                            className="button button-primary full"
+                          >
+                            {progress.completed.includes(selectedLesson.id)
+                              ? t('Повторить', 'Қайталау')
+                              : t('Начать', 'Бастау')}
+                            <ArrowRight size={18} />
+                          </Link>
+                        </>
                       ) : (
-                        <LockKeyhole size={20} />
+                        <p className="notice">
+                          {t(
+                            'Этот урок пока готовится. Вернитесь к доступным шагам.',
+                            'Бұл сабақ дайындалуда. Қолжетімді қадамдарға оралыңыз.',
+                          )}
+                        </p>
                       )}
                     </div>
-                    <div className="lesson-row-card">
-                      <div>
-                        <span className="eyebrow">
-                          {l.published
-                            ? t('ВВОДНЫЙ УРОК', 'КІРІСПЕ САБАҚ')
-                            : t('СЛЕДУЮЩИЙ ЭТАП', 'КЕЛЕСІ КЕЗЕҢ')}
-                        </span>
-                        <h3>{l.title[locale]}</h3>
-                        <p>{l.description[locale]}</p>
-                        <div className="lesson-meta">
-                          <span>
-                            <Clock3 size={14} />
-                            {l.duration} {t('мин', 'мин')}
-                          </span>
-                          {l.published && <span>✦ 20 XP</span>}
-                        </div>
-                      </div>
-                      {l.published ? (
-                        <Link
-                          href={`/learn/${l.id}`}
-                          className={`button ${i === progress.completed.length ? 'button-primary' : 'button-outline'}`}
-                        >
-                          {complete ? t('Повторить', 'Қайталау') : t('Начать', 'Бастау')}
-                          {complete ? <RotateCcw size={16} /> : <ArrowRight size={16} />}
-                        </Link>
-                      ) : (
-                        <span className="pill">{t('Готовится', 'Дайындалуда')}</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  </section>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
         <aside>
           <div className="panel learning-note">
-            <MiniArt variant={2} />
+            <MiniArt variant={2} accent={false} />
             <h2>{t('Каждый шаг считается', 'Әр қадам маңызды')}</h2>
             <p>
               {t(
@@ -134,18 +208,11 @@ export function Learning() {
                 'Кіріспе сабақтар қазір қолжетімді. Ым тәжірибесі тексерілген бейнелермен және модельмен бірге пайда болады.',
               )}
             </p>
-            <div className="notice">
-              <Info size={18} />
-              <p>
-                {t(
-                  'XP отражает прохождение вводных уроков, а не владение жестовым языком.',
-                  'XP кіріспе сабақтарды аяқтауды көрсетеді, ым тілін меңгеруді емес.',
-                )}
-              </p>
-            </div>
           </div>
           <Link href="/dictionary" className="learning-dictionary">
-            <BookOpen size={23} />
+            <span className="icon-tile lavender">
+              <BookOpen size={23} />
+            </span>
             <div>
               <strong>{t('Загляните в словарь', 'Сөздікке қараңыз')}</strong>
               <p>{t('Посмотрите будущие темы', 'Болашақ тақырыптарды қараңыз')}</p>
@@ -339,12 +406,17 @@ function AuthenticatedLesson({ id }: { id: string }) {
           <p className="lesson-body">{current.body[locale]}</p>
           <div className="question-area">
             <h2>{current.question[locale]}</h2>
-            <div className="answer-options">
+            <MovingHighlight
+              className="answer-options"
+              activeKey={`${step}:${answers[step] ?? 'none'}`}
+              label={t('Варианты ответа', 'Жауап нұсқалары')}
+            >
               {current.options.map((option, i) => (
                 <button
                   key={i}
                   className={answers[step] === i ? 'selected' : ''}
                   aria-pressed={answers[step] === i}
+                  data-active={answers[step] === i}
                   onClick={() =>
                     setAnswers((prev) => {
                       const next = [...prev];
@@ -358,7 +430,7 @@ function AuthenticatedLesson({ id }: { id: string }) {
                   {answers[step] === i && <CheckCircle2 size={20} />}
                 </button>
               ))}
-            </div>
+            </MovingHighlight>
           </div>
           {error && <ErrorBox message={error} />}
           <div className="exercise-footer">

@@ -16,32 +16,13 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, HandsArt, MiniArt, TextLink, Loading } from './ui';
+import { HandsArt, MiniArt, TextLink, Loading } from './ui';
 import { LearningGate } from './learning-gate';
 export function Welcome() {
   const { t, user, locale, lessons, progress, loading, openAuth } = useApp();
   const next = lessons.find((l) => l.published && !progress.completed.includes(l.id)) || lessons[0];
   return (
     <>
-      <SectionTitle
-        title={
-          user
-            ? t(
-                `С возвращением, ${user.display_name}!`,
-                `Қайта келгеніңізге қуаныштымыз, ${user.display_name}!`,
-              )
-            : t('Здесь вас поймут', 'Мұнда сізді түсінеді')
-        }
-        subtitle={t(
-          'Общайтесь свободнее. Учитесь понемногу. Будьте ближе.',
-          'Еркін сөйлесіңіз. Біртіндеп үйреніңіз. Жақынырақ болыңыз.',
-        )}
-      >
-        <div className="today-tag">
-          <span />
-          {t('Хороший день для первого шага', 'Алғашқы қадамға жақсы күн')}
-        </div>
-      </SectionTitle>
       <div className="dashboard-grid">
         <div className="dashboard-main">
           <section className="hero">
@@ -49,12 +30,12 @@ export function Welcome() {
               <div className="hero-kicker">
                 <span /> {t('БОЛЬШЕ, ЧЕМ СЛОВА', 'СӨЗДЕН ДЕ АРТЫҚ')}
               </div>
-              <h2>
+              <h1>
                 {t('Понимать', 'Бір-бірімізді')}
                 <br />
                 {t('друг друга.', 'түсіну.')}
                 <span>{t('Это главное.', 'Ең маңыздысы — осы.')}</span>
-              </h2>
+              </h1>
               <p>
                 {t(
                   'Маленькие шаги к миру, в котором каждый может быть услышан.',
@@ -109,7 +90,7 @@ export function Welcome() {
             ) : loading ? (
               <Loading />
             ) : next ? (
-              <Link href={`/learn/${next.id}`} className="next-lesson">
+              <Link href="/learn" className="next-lesson">
                 <MiniArt />
                 <div className="next-lesson-copy">
                   <div className="eyebrow">

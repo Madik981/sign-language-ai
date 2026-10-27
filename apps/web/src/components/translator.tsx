@@ -21,7 +21,8 @@ import {
   History,
 } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, Modal, ErrorBox } from './ui';
+import { Modal, ErrorBox } from './ui';
+import { MovingHighlight } from './moving-highlight';
 import { api, json, type Track, type Locale, type Sign } from '@/lib/api';
 export function Translator() {
   const {
@@ -189,31 +190,19 @@ export function Translator() {
   }
   return (
     <>
-      <SectionTitle
-        eyebrow={t('ПРОСТРАНСТВО ДЛЯ ДИАЛОГА', 'СҰХБАТ КЕҢІСТІГІ')}
-        title={t('Давайте поговорим', 'Сөйлесейік')}
-        subtitle={t(
-          'Выберите удобный способ. Главное — понять друг друга.',
-          'Ыңғайлы тәсілді таңдаңыз. Ең бастысы — бір-бірімізді түсіну.',
-        )}
-      >
-        <div className="translator-page-actions">
-          <Link href="/history" className="button button-outline">
-            <History size={19} />
-            {t('История', 'Тарих')}
-          </Link>
-          <span className="pill pale">
-            <ShieldCheck size={15} />
-            {t('Камера только на устройстве', 'Камера тек құрылғыда')}
-          </span>
-        </div>
-      </SectionTitle>
+      <h1 className="sr-only">{t('Переводчик', 'Аудармашы')}</h1>
       <div className="translator-toolbar">
-        <div className="segmented">
+        <MovingHighlight
+          className="segmented"
+          activeKey={direction}
+          label={t('Направление перевода', 'Аударма бағыты')}
+        >
           {(['forward', 'reverse'] as const).map((d) => (
             <button
               key={d}
               className={direction === d ? 'selected' : ''}
+              data-active={direction === d}
+              aria-pressed={direction === d}
               onClick={() => {
                 setDirection(d);
                 stopCamera();
@@ -226,7 +215,7 @@ export function Translator() {
                 : t('Текст → жесты', 'Мәтін → ым')}
             </button>
           ))}
-        </div>
+        </MovingHighlight>
         <div className="track-select">
           <label>
             {t('Жестовый трек', 'Ым тілі бағыты')}
@@ -257,15 +246,31 @@ export function Translator() {
           </label>
         </div>
       </div>
+      <div className="translator-page-actions">
+        <span className="privacy-note">
+          <ShieldCheck size={16} />
+          {t('Камера только на устройстве', 'Камера тек құрылғыда')}
+        </span>
+        <Link href="/history" className="text-link">
+          <History size={18} />
+          {t('История', 'Тарих')}
+        </Link>
+      </div>
       {direction === 'forward' ? (
         <>
           <div className="translator-grid">
             <section className="panel input-panel">
               <div className="panel-header">
                 <h2>{t('Ваш способ общения', 'Қарым-қатынас тәсіліңіз')}</h2>
-                <div className="tab-buttons">
+                <MovingHighlight
+                  className="tab-buttons"
+                  activeKey={inputMode}
+                  label={t('Способ ввода', 'Енгізу тәсілі')}
+                >
                   <button
                     className={inputMode === 'text' ? 'active' : ''}
+                    data-active={inputMode === 'text'}
+                    aria-pressed={inputMode === 'text'}
                     onClick={() => {
                       setInputMode('text');
                       stopCamera();
@@ -276,12 +281,14 @@ export function Translator() {
                   </button>
                   <button
                     className={inputMode === 'camera' ? 'active' : ''}
+                    data-active={inputMode === 'camera'}
+                    aria-pressed={inputMode === 'camera'}
                     onClick={() => setInputMode('camera')}
                   >
                     <Camera size={16} />
                     {t('Камера', 'Камера')}
                   </button>
-                </div>
+                </MovingHighlight>
               </div>
               {inputMode === 'camera' ? (
                 <>

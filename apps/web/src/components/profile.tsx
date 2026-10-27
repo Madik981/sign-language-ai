@@ -1,6 +1,8 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ActivityWeek } from './activity-week';
 import {
   UserRound,
   Flame,
@@ -20,7 +22,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, Loading, Empty, Modal, ErrorBox } from './ui';
+import { Loading, Empty, Modal, ErrorBox } from './ui';
+import { MovingHighlight } from './moving-highlight';
 import { api, json, type User } from '@/lib/api';
 export function Profile({ settings = false }: { settings?: boolean }) {
   const {
@@ -39,6 +42,26 @@ export function Profile({ settings = false }: { settings?: boolean }) {
     [error, setError] = useState(''),
     [remove, setRemove] = useState(false),
     [confirmation, setConfirmation] = useState('');
+  const router = useRouter();
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const navigationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (navigationTimer.current) clearTimeout(navigationTimer.current);
+    },
+    [],
+  );
+  useEffect(() => setPendingTab(null), [settings]);
+  const activeTab = pendingTab ?? (settings ? 'settings' : 'profile');
+  function navigateTab(tab: string) {
+    if (navigationTimer.current) clearTimeout(navigationTimer.current);
+    setPendingTab(tab);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      router.push('/' + tab);
+    } else {
+      navigationTimer.current = setTimeout(() => router.push('/' + tab), 260);
+    }
+  }
   async function action(fn: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -68,13 +91,7 @@ export function Profile({ settings = false }: { settings?: boolean }) {
   if (!user)
     return (
       <>
-        <SectionTitle
-          title={t('Ваше пространство', 'Сіздің кеңістігіңіз')}
-          subtitle={t(
-            'Прогресс, настройки и всё, что важно именно вам.',
-            'Ілгерілеу, баптаулар және сіз үшін маңыздының бәрі.',
-          )}
-        />
+        <h1 className="sr-only">{t('Профиль', 'Профиль')}</h1>
         <Empty
           icon={<UserRound size={36} />}
           heading={t('Пусть ваши шаги сохраняются', 'Қадамдарыңыз сақталсын')}
@@ -90,31 +107,11 @@ export function Profile({ settings = false }: { settings?: boolean }) {
         </Empty>
       </>
     );
-  const today = new Date();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - 6 + i);
-    return {
-      date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qyzylorda' }).format(d),
-      label: new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'kk-KZ', {
-        weekday: 'short',
-        timeZone: 'Asia/Qyzylorda',
-      }).format(d),
-    };
-  });
   return (
     <>
-      <SectionTitle
-        title={
-          settings
-            ? t('Всё по-вашему', 'Барлығы өз қалауыңызша')
-            : t('Ваш маленький большой прогресс', 'Сіздің шағын әрі үлкен ілгерілеуіңіз')
-        }
-        subtitle={t(
-          'Здесь нет гонки. Есть вы и ваш следующий шаг.',
-          'Мұнда жарыс жоқ. Сіз және келесі қадамыңыз бар.',
-        )}
-      />
+      <h1 className="sr-only">
+        {settings ? t('Настройки', 'Баптаулар') : t('Профиль', 'Профиль')}
+      </h1>
       <div className="profile-header panel">
         <div className="profile-avatar">{user.display_name.slice(0, 1).toUpperCase()}</div>
         <div>
@@ -136,15 +133,47 @@ export function Profile({ settings = false }: { settings?: boolean }) {
           {t('Выйти', 'Шығу')}
         </button>
       </div>
-      <div className="profile-tabs">
-        <Link className={!settings ? 'active' : ''} href="/profile">
+      <MovingHighlight
+        className="profile-tabs"
+        as="nav"
+        activeKey={activeTab}
+        label={t('Разделы аккаунта', 'Тіркелгі бөлімдері')}
+      >
+        <Link
+          className={activeTab === 'profile' ? 'active' : ''}
+          data-active={activeTab === 'profile'}
+          aria-current={!settings ? 'page' : undefined}
+          href="/profile"
+          onNavigate={(event) => {
+            event.preventDefault();
+            navigateTab('profile');
+          }}
+        >
           {t('Мой прогресс', 'Менің ілгерілеуім')}
         </Link>
-        <Link className={settings ? 'active' : ''} href="/settings">
+        <Link
+          className={activeTab === 'settings' ? 'active' : ''}
+          data-active={activeTab === 'settings'}
+          aria-current={settings ? 'page' : undefined}
+          href="/settings"
+          onNavigate={(event) => {
+            event.preventDefault();
+            navigateTab('settings');
+          }}
+        >
           {t('Настройки и приватность', 'Баптаулар мен құпиялық')}
         </Link>
-        <Link href="/history">{t('История общения', 'Қарым-қатынас тарихы')}</Link>
-      </div>
+        <Link
+          href="/history"
+          data-active={activeTab === 'history'}
+          onNavigate={(event) => {
+            event.preventDefault();
+            navigateTab('history');
+          }}
+        >
+          {t('История общения', 'Қарым-қатынас тарихы')}
+        </Link>
+      </MovingHighlight>
       {error && <ErrorBox message={error} />}{' '}
       {!settings ? (
         <>
@@ -177,21 +206,7 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                 <h2>{t('Ваш ритм', 'Сіздің ырғағыңыз')}</h2>
                 <CalendarDays size={21} />
               </div>
-              <p>{t('Занятия за последние 7 дней', 'Соңғы 7 күндегі сабақтар')}</p>
-              <div className="week-days">
-                {days.map((day) => (
-                  <div key={day.date}>
-                    <span>{day.label}</span>
-                    <b className={progress.active_days.includes(day.date) ? 'active' : ''}>
-                      {progress.active_days.includes(day.date) ? (
-                        <CheckCircle2 size={23} />
-                      ) : (
-                        <span>·</span>
-                      )}
-                    </b>
-                  </div>
-                ))}
-              </div>
+              <ActivityWeek activeDays={progress.active_days} locale={locale} />
               <p className="small-muted">
                 {t(
                   'День занятий считается по времени Казахстана (UTC+5).',

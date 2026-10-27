@@ -10,19 +10,17 @@ import {
   UserRound,
   Hand,
   ArrowUpRight,
-  ChevronDown,
-  Globe2,
   ArrowRight,
   ShieldCheck,
-  Flame,
   Settings2,
 } from 'lucide-react';
 import { useApp } from './provider';
 import { Modal, ErrorBox } from './ui';
+import { MovingHighlight } from './moving-highlight';
+import { HeaderTools } from './header-tools';
 import { api, json, type User } from '@/lib/api';
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, user, locale, setLocale, openAuth, authOpen, closeAuth, offline, refresh, progress } =
-    useApp();
+  const { t, user, openAuth, authOpen, closeAuth, offline, refresh } = useApp();
   const pathname = usePathname();
   const isWelcome = pathname === '/welcome';
   const nav = [
@@ -51,19 +49,25 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
             Qolym<span className="brand-period">.</span>
           </Link>
-          <nav aria-label={t('Главная навигация', 'Негізгі навигация')}>
+          <MovingHighlight
+            as="nav"
+            className="sidebar-nav"
+            activeKey={pathname}
+            label={t('Главная навигация', 'Негізгі навигация')}
+          >
             {nav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
                 className={`nav-link ${isActive(n.href) ? 'active' : ''}`}
                 aria-current={isActive(n.href) ? 'page' : undefined}
+                data-active={isActive(n.href)}
               >
                 <n.icon size={21} />
                 <span>{n.label}</span>
               </Link>
             ))}
-          </nav>
+          </MovingHighlight>
           <div className="sidebar-bottom">
             <div className="sidebar-note">
               <div className="note-symbol">✳</div>
@@ -79,7 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="sidebar-footer">
-              Qolym · {t('Сделано для понимания', 'Түсіністік үшін жасалған')}
+              © 2026 Qolym · {t('Сделано для понимания', 'Түсіністік үшін жасалған')}
             </div>
           </div>
         </aside>
@@ -111,19 +115,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </>
           )}
           <div className="topbar-actions">
-            <Link href="/learn" className="streak-small" title={t('Серия занятий', 'Оқу сериясы')}>
-              <Flame size={20} />
-              <b>{progress.streak}</b>
-            </Link>
-            <label className="language-select">
-              <Globe2 size={17} />
-              <span className="sr-only">{t('Язык интерфейса', 'Интерфейс тілі')}</span>
-              <select value={locale} onChange={(e) => setLocale(e.target.value as 'ru' | 'kk')}>
-                <option value="ru">Русский</option>
-                <option value="kk">Қазақша</option>
-              </select>
-              <ChevronDown size={14} />
-            </label>
+            <HeaderTools key={`tools:${pathname}:${user?.id ?? 'guest'}`} />
             {user ? (
               <AccountDropdown key={`${pathname}:${user.id}`} user={user} />
             ) : (
@@ -146,32 +138,40 @@ export function Shell({ children }: { children: ReactNode }) {
         <main id="main" className="main-content">
           {children}
         </main>
-        <footer className="main-footer">
-          <span>© 2026 Qolym</span>
-          <span>
-            <ShieldCheck size={14} />
-            {t('Ваше общение — под вашим контролем', 'Қарым-қатынасыңыз өз бақылауыңызда')}
-          </span>
-          <Link href="/settings">
-            <Settings2 size={14} />
-            {t('Настройки', 'Баптаулар')}
-          </Link>
-        </footer>
+        {isWelcome && (
+          <footer className="main-footer">
+            <span>© 2026 Qolym</span>
+            <span>
+              <ShieldCheck size={14} />
+              {t('Ваше общение — под вашим контролем', 'Қарым-қатынасыңыз өз бақылауыңызда')}
+            </span>
+            <Link href="/settings">
+              <Settings2 size={14} />
+              {t('Настройки', 'Баптаулар')}
+            </Link>
+          </footer>
+        )}
       </div>
       {!isWelcome && (
-        <nav className="mobile-nav" aria-label={t('Мобильная навигация', 'Мобильді навигация')}>
+        <MovingHighlight
+          as="nav"
+          className="mobile-nav"
+          activeKey={pathname}
+          label={t('Мобильная навигация', 'Мобильді навигация')}
+        >
           {nav.map((n) => (
             <Link
               key={n.href}
               className={isActive(n.href) ? 'active' : ''}
               href={n.href}
               aria-current={isActive(n.href) ? 'page' : undefined}
+              data-active={isActive(n.href)}
             >
               <n.icon size={22} />
               <span>{n.label}</span>
             </Link>
           ))}
-        </nav>
+        </MovingHighlight>
       )}
       {authOpen && <AuthModal onClose={closeAuth} />}
     </>

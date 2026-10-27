@@ -12,7 +12,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useApp } from './provider';
-import { SectionTitle, Modal, Loading, Empty, ErrorBox } from './ui';
+import { Modal, Loading, Empty, ErrorBox } from './ui';
 import { api, json, type HistoryItem } from '@/lib/api';
 export function History() {
   const { t, user, loading, locale, openAuth, notify } = useApp();
@@ -76,23 +76,17 @@ export function History() {
   if (loading) return <Loading />;
   return (
     <>
-      <Link className="text-link history-back" href="/translate">
-        <ChevronLeft size={18} />
-        {t('К переводчику', 'Аудармашыға оралу')}
-      </Link>
-      <SectionTitle
-        eyebrow={t('ТОЛЬКО ТО, ЧТО ВЫ РЕШИЛИ СОХРАНИТЬ', 'ТЕК ӨЗІҢІЗ САҚТАУҒА ШЕШКЕНІҢІЗ')}
-        title={t('История общения', 'Қарым-қатынас тарихы')}
-        subtitle={t(
-          'Возвращайтесь к важному. Изменяйте и удаляйте в любой момент.',
-          'Маңыздыға қайта оралыңыз. Кез келген уақытта өзгертіп, жойыңыз.',
-        )}
-      >
+      <h1 className="sr-only">{t('История общения', 'Қарым-қатынас тарихы')}</h1>
+      <div className="page-actions">
+        <Link className="text-link" href="/translate">
+          <ChevronLeft size={18} />
+          {t('К переводчику', 'Аудармашыға оралу')}
+        </Link>
         <Link className="button button-outline" href="/settings">
           <ShieldCheck size={17} />
           {t('Настройки истории', 'Тарих баптаулары')}
         </Link>
-      </SectionTitle>
+      </div>
       {!user ? (
         <Empty
           icon={<HistoryIcon size={36} />}
