@@ -1,0 +1,140 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  Req,
+  NotFoundException,
+  UseGuards,
+  ConflictException,
+} from '@nestjs/common';
+import { Request } from 'express';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { Db } from './db';
+import { Identity, AuthGuard, UserRequest } from './identity';
+import { parse } from './validation';
+type Step = {
+  answer: number;
+  title: Record<string, string>;
+  body: Record<string, string>;
+  question: Record<string, string>;
+  options: Record<string, string>[];
+};
+@Controller()
+export class LearningController {
+  constructor(
+    private readonly db: Db,
+    private readonly identity: Identity,
+  ) {}
+  @Get('courses')
+  async courses() {
+    return {
+      id: 'getting-started',
+      version: 'intro-1',
+      lessons: (
+        await this.db.query(
+          'SELECT id,position,title,description,duration,published,version FROM app.lessons ORDER BY position',
+        )
+      ).rows,
+    };
+  }
+  @Get('lessons/:id')
+  async lesson(@Param('id') id: string) {
+    const { rows } = await this.db.query('SELECT * FROM app.lessons WHERE id=$1 AND published', [
+      id,
+    ]);
+    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
+    return { ...rows[0], content: (rows[0].content as Step[]).map(({ answer, ...step }) => step) };
+  }
+  @Post('lessons/:id/attempts')
+  async attempt(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    const input = parse(
+      z
+        .object({
+          answers: z.array(z.number().int().min(0).max(10)).min(1).max(30),
+          client_id: z.uuid(),
+        })
+        .strict(),
+      body,
+    );
+    const { rows } = await this.db.query(
+      'SELECT content,version FROM app.lessons WHERE id=$1 AND published',
+      [id],
+    );
+    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
+    const steps = rows[0].content as Step[];
+    parse(z.array(z.number()).length(steps.length), input.answers);
+    const feedback = steps.map((s, i) => ({
+      correct: s.answer === input.answers[i],
+      correct_answer: s.answer,
+    }));
+    const score = feedback.filter((x) => x.correct).length;
+    const passed = score === steps.length;
+    const userId = await this.identity.identify(req);
+    let xp = 0;
+    if (userId) {
+      const result = await this.db.transaction(async (c) => {
+        await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [userId]);
+        const existing = await c.query(
+          'SELECT * FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
+          [userId, input.client_id],
+        );
+        if (existing.rows[0]) {
+          if (existing.rows[0].lesson_id !== id || existing.rows[0].score !== score)
+            throw new ConflictException('Ключ попытки уже использован');
+          return { xp: 0 };
+        }
+        await c.query(
+          'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+          [randomUUID(), userId, input.client_id, id, score, steps.length, passed, rows[0].version],
+        );
+        if (passed) {
+          const progress = await c.query(
+            'INSERT INTO app.lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+            [userId, id],
+          );
+          return { xp: progress.rowCount ? 20 : 0 };
+        }
+        return { xp: 0 };
+      });
+      xp = result.xp;
+    }
+    return { score, total: steps.length, passed, feedback, xp, saved: !!userId };
+  }
+  @Get('progress')
+  @UseGuards(AuthGuard)
+  async progress(@Req() req: UserRequest) {
+    const { rows } = await this.db.query(
+      'SELECT lesson_id,completed_at,xp FROM app.lesson_progress WHERE user_id=$1 ORDER BY completed_at',
+      [req.userId],
+    );
+    const days = await this.db.query(
+      "SELECT DISTINCT (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed ORDER BY day DESC LIMIT 366",
+      [req.userId],
+    );
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qyzylorda' }).format(
+      new Date(),
+    );
+    const todayCount = await this.db.query(
+      "SELECT count(DISTINCT lesson_id)::int AS count FROM app.learning_attempts WHERE user_id=$1 AND passed AND (created_at AT TIME ZONE 'Asia/Qyzylorda')::date=$2::date",
+      [req.userId, today],
+    );
+    const active = new Set(days.rows.map((x) => x.day));
+    const cursor = new Date(`${today}T12:00:00Z`);
+    if (!active.has(today)) cursor.setUTCDate(cursor.getUTCDate() - 1);
+    let streak = 0;
+    while (active.has(cursor.toISOString().slice(0, 10))) {
+      streak++;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    return {
+      completed: rows.map((x) => x.lesson_id),
+      xp: rows.reduce((sum, x) => sum + x.xp, 0),
+      streak,
+      active_days: days.rows.map((x) => x.day),
+      today_count: todayCount.rows[0].count,
+    };
+  }
+}

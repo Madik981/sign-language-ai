@@ -1,0 +1,11 @@
+\screenshots
+node_modules/
+.next/
+dist/
+.env
+.env.local
+.local/
+.npm-cache/
+*.tsbuildinfo
+coverage/
+test-results/

@@ -1,0 +1,8 @@
+node_modules
+.next
+dist
+docs
+PROJECT_PLAN.md
+.local
+.npm-cache
+package-lock.json

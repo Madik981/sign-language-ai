@@ -1,0 +1,239 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Search, Hand, ArrowUpRight, BookOpen, VideoOff, Info, FilterX, Play } from 'lucide-react';
+import { useApp } from './provider';
+import { SectionTitle, Modal, Loading, ErrorBox, Empty } from './ui';
+import { api, type Sign, type Track } from '@/lib/api';
+export function Dictionary() {
+  const { t, locale, track, setTrack } = useApp(),
+    params = useSearchParams();
+  const [query, setQuery] = useState(''),
+    [category, setCategory] = useState(params.get('category') || 'all'),
+    [kind, setKind] = useState('all'),
+    [signs, setSigns] = useState<Sign[]>([]),
+    [busy, setBusy] = useState(true),
+    [error, setError] = useState(''),
+    [selected, setSelected] = useState<Sign | null>(null),
+    [retry, setRetry] = useState(0);
+  const categories = [
+    ['all', t('Все темы', 'Барлық тақырып')],
+    ['greetings', t('Приветствия', 'Сәлемдесу')],
+    ['introductions', t('Знакомство', 'Танысу')],
+    ['daily', t('Каждый день', 'Күн сайын')],
+    ['alphabet', t('Алфавит', 'Әліпби')],
+  ];
+  useEffect(() => {
+    let cancelled = false;
+    setBusy(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await api<{ items: Sign[] }>(
+          `signs?${new URLSearchParams({ q: query, category, kind, sign_language: track, locale })}`,
+        );
+        if (!cancelled) {
+          setSigns(result.items);
+          setError('');
+        }
+      } catch (e) {
+        if (!cancelled) setError((e as Error).message);
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, category, kind, track, locale, retry]);
+  return (
+    <>
+      <SectionTitle
+        eyebrow={t('НАЙДИТЕ НУЖНОЕ ЗНАЧЕНИЕ', 'ҚАЖЕТТІ МАҒЫНАНЫ ТАБЫҢЫЗ')}
+        title={t('Словарь для жизни', 'Өмірге арналған сөздік')}
+        subtitle={t(
+          'От приветствия до маленькой просьбы. Всё начинается с понимания.',
+          'Сәлемдесуден шағын өтінішке дейін. Бәрі түсіністіктен басталады.',
+        )}
+      >
+        <span className="dictionary-count">
+          <BookOpen size={18} />
+          {signs.length} {t('карточек', 'карточка')}
+        </span>
+      </SectionTitle>
+      <div className="catalog-banner">
+        <div className="icon-tile mint">
+          <BookOpen size={25} />
+        </div>
+        <div>
+          <strong>{t('Словарь растёт вместе с нами', 'Сөздік бізбен бірге өсіп келеді')}</strong>
+          <p>
+            {t(
+              'Сейчас это черновики значений. Жесты и видео будут доступны после проверки носителями языка.',
+              'Қазір бұл — мағыналардың жобалары. Ымдар мен бейнелер тіл иелерінің тексеруінен кейін қолжетімді болады.',
+            )}
+          </p>
+        </div>
+        <span className="pill">{t('Подготовка контента', 'Мазмұн дайындау')}</span>
+      </div>
+      <div className="catalog-filters">
+        <label className="search-input">
+          <Search size={20} />
+          <span className="sr-only">{t('Поиск по словарю', 'Сөздіктен іздеу')}</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            maxLength={100}
+            placeholder={t(
+              'Найти слово на русском или қазақша…',
+              'Орысша немесе қазақша сөз табу…',
+            )}
+          />
+          {query && (
+            <button
+              aria-label={t('Очистить поиск', 'Іздеуді тазарту')}
+              onClick={() => setQuery('')}
+            >
+              ×
+            </button>
+          )}
+        </label>
+        <label>
+          <span className="sr-only">{t('Жестовый трек', 'Ым тілі бағыты')}</span>
+          <select value={track} onChange={(e) => setTrack(e.target.value as Track)}>
+            <option value="rsl">РЖЯ</option>
+            <option value="krsl">KRSL</option>
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">{t('Тип карточки', 'Карточка түрі')}</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="all">{t('Все типы', 'Барлық түрі')}</option>
+            <option value="word">{t('Слова', 'Сөздер')}</option>
+            <option value="letter">{t('Буквы', 'Әріптер')}</option>
+            <option value="phrase">{t('Фразы', 'Сөйлемдер')}</option>
+          </select>
+        </label>
+      </div>
+      <div className="filter-chips" aria-label={t('Темы словаря', 'Сөздік тақырыптары')}>
+        {categories.map(([id, label]) => (
+          <button
+            aria-pressed={category === id}
+            className={category === id ? 'selected' : ''}
+            key={id}
+            onClick={() => setCategory(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {busy ? (
+        <Loading />
+      ) : error ? (
+        <ErrorBox message={error} retry={() => setRetry((x) => x + 1)} />
+      ) : signs.length === 0 ? (
+        <Empty
+          icon={<Search size={35} />}
+          heading={t('Здесь пока тихо', 'Мұнда әзірге тыныш')}
+          body={
+            track === 'krsl'
+              ? t(
+                  'Контент KRSL ожидает языковой проверки. Перевод подписей на казахский не меняет жестовый язык.',
+                  'KRSL мазмұны тілдік тексеруді күтуде. Атауларды қазақшаға аудару ым тілін өзгертпейді.',
+                )
+              : t(
+                  'По вашему запросу карточек нет. Попробуйте другое слово или тему.',
+                  'Сұрауыңыз бойынша карточка жоқ. Басқа сөз не тақырып көріңіз.',
+                )
+          }
+        >
+          <button
+            className="button button-outline"
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+              setKind('all');
+            }}
+          >
+            <FilterX size={16} />
+            {t('Сбросить фильтры', 'Сүзгілерді тазарту')}
+          </button>
+        </Empty>
+      ) : (
+        <div className="dictionary-grid">
+          {signs.map((s, i) => (
+            <button key={s.id} className="sign-card" onClick={() => setSelected(s)}>
+              <div className={`sign-art tone-${i % 4}`}>
+                <div className="sign-art-circle" />
+                {s.kind === 'letter' ? (
+                  <strong>{s.labels[locale]}</strong>
+                ) : s.kind === 'phrase' ? (
+                  <span className="phrase-lines">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <Hand size={54} strokeWidth={1.2} />
+                )}
+                <span className="draft-tag">
+                  {s.status === 'draft' ? t('Черновик', 'Жоба') : t('Проверено', 'Тексерілген')}
+                </span>
+              </div>
+              <div className="sign-info">
+                <div>
+                  <h3>{s.labels[locale]}</h3>
+                  <p>{s.labels[locale === 'ru' ? 'kk' : 'ru']}</p>
+                </div>
+                <ArrowUpRight size={20} />
+              </div>
+              <div className="sign-footer">
+                <span>{categories.find((c) => c[0] === s.category)?.[1]}</span>
+                <span>
+                  <VideoOff size={13} />
+                  {t('Видео готовится', 'Бейне дайындалуда')}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {selected && (
+        <Modal title={selected.labels[locale]} onClose={() => setSelected(null)}>
+          <p className="muted">
+            {selected.labels[locale === 'ru' ? 'kk' : 'ru']} ·{' '}
+            {selected.sign_language.toUpperCase()}
+          </p>
+          {selected.video_url && selected.status === 'published' ? (
+            <video className="dictionary-video" controls playsInline src={selected.video_url} />
+          ) : (
+            <div className="video-empty">
+              <VideoOff size={38} />
+              <h3>{t('Эталонное видео готовится', 'Үлгі бейне дайындалуда')}</h3>
+              <p>
+                {t(
+                  'Эта карточка пока не обучает исполнению жеста.',
+                  'Бұл карточка әзірге ымды орындауды үйретпейді.',
+                )}
+              </p>
+            </div>
+          )}
+          <h3>{t('Значение и контекст', 'Мағынасы мен мәнмәтіні')}</h3>
+          <p>{selected.description[locale]}</p>
+          <div className="notice">
+            <Info size={18} />
+            <p>
+              {t(
+                'Жестовый трек и язык подписи — разные настройки. Карточка не подтверждает употребление жеста в вашем регионе.',
+                'Ым тілі бағыты мен атау тілі — бөлек баптаулар. Карточка ымның өңіріңізде қолданылатынын растамайды.',
+              )}
+            </p>
+          </div>
+          <span className="small-muted">
+            {t('Версия словаря', 'Сөздік нұсқасы')}: {selected.version}
+          </span>
+        </Modal>
+      )}
+    </>
+  );
+}

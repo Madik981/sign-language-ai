@@ -1,0 +1,361 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+const base = process.env.TEST_API_URL || 'http://127.0.0.1:4000/v1';
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const created = [];
+async function call(path, { method = 'GET', body, cookie, headers = {} } = {}) {
+  const response = await fetch(`${base}/${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Signa-Client': 'web',
+      ...(cookie ? { Cookie: cookie } : {}),
+      ...headers,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return {
+    status: response.status,
+    body: await response.json(),
+    cookie: response.headers.get('set-cookie')?.split(';')[0],
+    headers: response.headers,
+  };
+}
+async function account() {
+  const email = `test-${randomUUID()}@example.test`;
+  const result = await call('auth/register', {
+    method: 'POST',
+    body: { email, password: 'Test-password-2026', display_name: 'API Test' },
+  });
+  assert.equal(result.status, 201);
+  created.push(result.body.id);
+  return { ...result, email };
+}
+test('Signa API integration with PostgreSQL', async (t) => {
+  try {
+    const a = await account(),
+      b = await account();
+    await t.test('anonymous history is forbidden and cookies are HttpOnly', async () => {
+      assert.equal((await call('translation-results')).status, 401);
+      assert.match(a.headers.get('set-cookie'), /HttpOnly/i);
+      assert.match(a.headers.get('set-cookie'), /SameSite=Lax/i);
+      assert.equal(a.body.save_history, false);
+    });
+    await t.test('passwords and session tokens are hashed', async () => {
+      const u = (await pool.query('SELECT password_hash FROM app.users WHERE id=$1', [a.body.id]))
+        .rows[0];
+      assert.notEqual(u.password_hash, 'Test-password-2026');
+      const s = (
+        await pool.query('SELECT token_hash FROM app.auth_sessions WHERE user_id=$1', [a.body.id])
+      ).rows[0];
+      assert.notEqual(s.token_hash, a.cookie.split('=')[1]);
+    });
+    await t.test('CSRF origin and custom header are enforced', async () => {
+      assert.equal(
+        (
+          await call('preferences', {
+            method: 'PATCH',
+            cookie: a.cookie,
+            body: { save_history: true },
+            headers: { Origin: 'https://other.example' },
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await call('preferences', {
+            method: 'PATCH',
+            cookie: a.cookie,
+            body: { save_history: true },
+            headers: { 'X-Signa-Client': '' },
+          })
+        ).status,
+        403,
+      );
+    });
+    const payload = {
+      client_id: randomUUID(),
+      final_text: 'Тестовое сообщение',
+      source: 'manual',
+      output_locale: 'ru',
+      sign_language: 'rsl',
+    };
+    await t.test('history disabled means no database write', async () => {
+      assert.equal(
+        (await call('translation-results', { method: 'POST', cookie: a.cookie, body: payload }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (
+          await pool.query(
+            'SELECT count(*)::int n FROM app.translation_utterances WHERE user_id=$1',
+            [a.body.id],
+          )
+        ).rows[0].n,
+        0,
+      );
+    });
+    await t.test('database independently enforces consent', async () => {
+      await assert.rejects(
+        pool.query(
+          "INSERT INTO app.translation_utterances(id,user_id,client_id,final_text,source,output_locale,sign_language,dictionary_version) VALUES($1,$2,$3,'x','manual','ru','rsl','test')",
+          [randomUUID(), a.body.id, randomUUID()],
+        ),
+        /history_consent_required/,
+      );
+    });
+    await t.test(
+      'preferences validate enums, reject role injection and separate language axes',
+      async () => {
+        assert.equal(
+          (
+            await call('preferences', {
+              method: 'PATCH',
+              cookie: a.cookie,
+              body: { role: 'editor' },
+            })
+          ).status,
+          400,
+        );
+        assert.equal(
+          (
+            await call('preferences', {
+              method: 'PATCH',
+              cookie: a.cookie,
+              body: { ui_locale: 'en' },
+            })
+          ).status,
+          400,
+        );
+        const r = await call('preferences', {
+          method: 'PATCH',
+          cookie: a.cookie,
+          body: { ui_locale: 'kk', save_history: true },
+        });
+        assert.equal(r.status, 200);
+        assert.equal(r.body.sign_language, 'rsl');
+        assert.equal(r.body.output_locale, 'ru');
+      },
+    );
+    let saved;
+    await t.test('repeated and concurrent save is idempotent', async () => {
+      const responses = await Promise.all([
+        call('translation-results', { method: 'POST', cookie: a.cookie, body: payload }),
+        call('translation-results', { method: 'POST', cookie: a.cookie, body: payload }),
+      ]);
+      assert.equal(responses[0].status, 201);
+      assert.equal(responses[0].body.id, responses[1].body.id);
+      saved = responses[0].body;
+      assert.equal((await call('translation-results', { cookie: a.cookie })).body.total, 1);
+      assert.equal(
+        (
+          await call('translation-results', {
+            method: 'POST',
+            cookie: a.cookie,
+            body: { ...payload, final_text: 'другой текст' },
+          })
+        ).status,
+        409,
+      );
+    });
+    await t.test('other users cannot read, edit or delete another history record', async () => {
+      assert.equal((await call('translation-results', { cookie: b.cookie })).body.total, 0);
+      assert.equal(
+        (
+          await call(`translation-results/${saved.id}`, {
+            method: 'PATCH',
+            cookie: b.cookie,
+            body: { final_text: 'hacked' },
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await call(`translation-results/${saved.id}`, { method: 'DELETE', cookie: b.cookie }))
+          .status,
+        404,
+      );
+    });
+    await t.test('edits are atomic and exported with correction trail', async () => {
+      const r = await call(`translation-results/${saved.id}`, {
+        method: 'PATCH',
+        cookie: a.cookie,
+        body: { final_text: 'Исправленный текст' },
+      });
+      assert.equal(r.status, 200);
+      const exported = (await call('account/export', { cookie: a.cookie })).body;
+      assert.equal(exported.corrections.length, 1);
+      assert.equal(exported.history[0].final_text, 'Исправленный текст');
+      assert.equal(exported.corrections[0].previous_text, payload.final_text);
+      assert.ok(!JSON.stringify(exported).includes('password_hash'));
+    });
+    await t.test(
+      'revoked consent blocks writes and does not erase existing data silently',
+      async () => {
+        await call('preferences', {
+          method: 'PATCH',
+          cookie: a.cookie,
+          body: { save_history: false },
+        });
+        assert.equal(
+          (
+            await call('translation-results', {
+              method: 'POST',
+              cookie: a.cookie,
+              body: { ...payload, client_id: randomUUID() },
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await call(`translation-results/${saved.id}`, {
+              method: 'PATCH',
+              cookie: a.cookie,
+              body: { final_text: 'blocked' },
+            })
+          ).status,
+          403,
+        );
+        assert.equal((await call('translation-results', { cookie: a.cookie })).body.total, 1);
+        assert.equal(
+          (await call('account/export', { cookie: a.cookie })).body.corrections.length,
+          1,
+        );
+      },
+    );
+    await t.test('delete also removes correction records', async () => {
+      assert.equal(
+        (await call(`translation-results/${saved.id}`, { method: 'DELETE', cookie: a.cookie }))
+          .status,
+        200,
+      );
+      assert.equal(
+        (
+          await pool.query(
+            'SELECT count(*)::int n FROM app.translation_corrections WHERE utterance_id=$1',
+            [saved.id],
+          )
+        ).rows[0].n,
+        0,
+      );
+    });
+    await t.test(
+      'draft catalog, bilingual search, and unsupported track are explicit',
+      async () => {
+        const r = await call('signs?q=Рақмет&sign_language=rsl');
+        assert.equal(r.body.items.length, 1);
+        assert.equal(r.body.items[0].status, 'draft');
+        assert.equal(r.body.items[0].video_url, null);
+        assert.equal((await call('signs?sign_language=krsl')).body.items.length, 0);
+        assert.equal((await call('signs?q=%25')).body.items.length, 0);
+        assert.equal((await call('signs?category=unknown')).status, 400);
+      },
+    );
+    await t.test('ML and unreviewed phrase outputs never fabricate a prediction', async () => {
+      const manifest = (await call('models/manifest')).body;
+      assert.equal(manifest.status, 'unavailable');
+      assert.equal(manifest.camera_upload_enabled, false);
+      const result = await call('recognition/attempts', {
+        method: 'POST',
+        body: { mode: 'sentence', sign_language: 'rsl', output_locale: 'kk' },
+      });
+      assert.equal(result.body.hypothesis, null);
+      assert.deepEqual(result.body.committed, []);
+      assert.equal(
+        (
+          await call('phrasebook/search', {
+            method: 'POST',
+            body: { text: 'Мне нужна помощь', locale: 'ru', sign_language: 'rsl' },
+          })
+        ).body.status,
+        'unsupported',
+      );
+    });
+    await t.test(
+      'unpublished lessons are unavailable and public lessons hide answer keys',
+      async () => {
+        assert.equal((await call('lessons/greetings')).status, 404);
+        const lesson = (await call('lessons/first-step')).body;
+        assert.equal(lesson.content.length, 2);
+        assert.equal(lesson.content[0].answer, undefined);
+      },
+    );
+    await t.test('server grades answers and ignores forged XP', async () => {
+      assert.equal(
+        (
+          await call('lessons/first-step/attempts', {
+            method: 'POST',
+            cookie: a.cookie,
+            body: { answers: [0, 1], client_id: randomUUID(), xp: 9999 },
+          })
+        ).status,
+        400,
+      );
+      const wrong = await call('lessons/first-step/attempts', {
+        method: 'POST',
+        cookie: a.cookie,
+        body: { answers: [2, 2], client_id: randomUUID() },
+      });
+      assert.equal(wrong.body.passed, false);
+      assert.equal(wrong.body.xp, 0);
+    });
+    await t.test('concurrent repeat attempts do not farm XP', async () => {
+      const attempt = { answers: [0, 1], client_id: randomUUID() };
+      const [one, two] = await Promise.all([
+        call('lessons/first-step/attempts', { method: 'POST', cookie: a.cookie, body: attempt }),
+        call('lessons/first-step/attempts', { method: 'POST', cookie: a.cookie, body: attempt }),
+      ]);
+      assert.equal(one.body.xp + two.body.xp, 20);
+      const repeat = await call('lessons/first-step/attempts', {
+        method: 'POST',
+        cookie: a.cookie,
+        body: { ...attempt, client_id: randomUUID() },
+      });
+      assert.equal(repeat.body.xp, 0);
+      const progress = (await call('progress', { cookie: a.cookie })).body;
+      assert.equal(progress.xp, 20);
+      assert.equal(progress.today_count, 1);
+      assert.equal(progress.streak, 1);
+    });
+    await t.test('guest lessons are usable without storing progress', async () => {
+      const r = await call('lessons/camera-ready/attempts', {
+        method: 'POST',
+        body: { answers: [2], client_id: randomUUID() },
+      });
+      assert.equal(r.body.passed, true);
+      assert.equal(r.body.saved, false);
+      assert.equal(r.body.xp, 0);
+    });
+    await t.test('logout invalidates the old session', async () => {
+      await call('auth/logout', { method: 'POST', cookie: b.cookie });
+      assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);
+    });
+    await t.test('account deletion removes dependent personal records', async () => {
+      assert.equal((await call('account', { method: 'DELETE', cookie: a.cookie })).status, 200);
+      for (const table of [
+        'auth_sessions',
+        'user_preferences',
+        'consent_records',
+        'learning_attempts',
+        'lesson_progress',
+      ])
+        assert.equal(
+          (
+            await pool.query(`SELECT count(*)::int n FROM app.${table} WHERE user_id=$1`, [
+              a.body.id,
+            ])
+          ).rows[0].n,
+          0,
+        );
+      assert.equal((await call('auth/me', { cookie: a.cookie })).status, 401);
+    });
+  } finally {
+    for (const id of created) await pool.query('DELETE FROM app.users WHERE id=$1', [id]);
+    await pool.end();
+  }
+});

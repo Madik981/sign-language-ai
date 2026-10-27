@@ -1,0 +1,63 @@
+import 'reflect-metadata';
+import { Module, Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { NestFactory, APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { json, Request, Response, NextFunction } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { Db } from './db';
+import { Identity, IdentityController, AuthGuard } from './identity';
+import { CatalogController } from './catalog';
+import { TranslationController } from './translation';
+import { LearningController } from './learning';
+import { SafeErrors } from './validation';
+@Controller('health')
+class HealthController {
+  constructor(private readonly db: Db) {}
+  @Get() async health() {
+    try {
+      await this.db.query('SELECT 1 FROM app.lessons LIMIT 1');
+      return { status: 'ok', database: 'connected', recognition: 'unavailable' };
+    } catch {
+      throw new ServiceUnavailableException('Database unavailable or migrations missing');
+    }
+  }
+}
+@Module({
+  imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 180 }])],
+  controllers: [
+    HealthController,
+    IdentityController,
+    CatalogController,
+    TranslationController,
+    LearningController,
+  ],
+  providers: [Db, Identity, AuthGuard, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+class AppModule {}
+async function bootstrap() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  app.setGlobalPrefix('v1');
+  app.use(helmet());
+  app.use(json({ limit: '32kb' }));
+  app.use(cookieParser());
+  const origin = process.env.WEB_ORIGIN || 'http://localhost:3000';
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      (req.headers['x-signa-client'] !== 'web' ||
+        (req.headers.origin && req.headers.origin !== origin))
+    ) {
+      res.status(403).json({ message: 'Недопустимый источник запроса' });
+      return;
+    }
+    next();
+  });
+  app.enableCors({ origin, credentials: true, allowedHeaders: ['Content-Type', 'X-Signa-Client'] });
+  app.useGlobalFilters(new SafeErrors());
+  app.enableShutdownHooks();
+  await app.listen(Number(process.env.PORT || 4000), '127.0.0.1');
+}
+void bootstrap();
