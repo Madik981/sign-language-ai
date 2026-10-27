@@ -18,6 +18,7 @@ import {
   Search,
   Check,
   VideoOff,
+  History,
 } from 'lucide-react';
 import { useApp } from './provider';
 import { SectionTitle, Modal, ErrorBox } from './ui';
@@ -196,10 +197,16 @@ export function Translator() {
           'Ыңғайлы тәсілді таңдаңыз. Ең бастысы — бір-бірімізді түсіну.',
         )}
       >
-        <span className="pill pale">
-          <ShieldCheck size={15} />
-          {t('Камера только на устройстве', 'Камера тек құрылғыда')}
-        </span>
+        <div className="translator-page-actions">
+          <Link href="/history" className="button button-outline">
+            <History size={19} />
+            {t('История', 'Тарих')}
+          </Link>
+          <span className="pill pale">
+            <ShieldCheck size={15} />
+            {t('Камера только на устройстве', 'Камера тек құрылғыда')}
+          </span>
+        </div>
       </SectionTitle>
       <div className="translator-toolbar">
         <div className="segmented">

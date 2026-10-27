@@ -18,8 +18,21 @@ import {
 import { useApp } from './provider';
 import { SectionTitle, MiniArt, Loading, ErrorBox, Empty } from './ui';
 import { api, json, type Lesson } from '@/lib/api';
+import { LearningGate } from './learning-gate';
 export function Learning() {
-  const { t, lessons, locale, progress, loading } = useApp();
+  const { t, user, lessons, locale, progress, loading, offline, refresh } = useApp();
+  if (loading) return <Loading />;
+  if (!user) return <LearningGate />;
+  if (offline)
+    return (
+      <ErrorBox
+        message={t(
+          'Не удалось загрузить уроки. Попробуйте ещё раз.',
+          'Сабақтар жүктелмеді. Қайталап көріңіз.',
+        )}
+        retry={() => void refresh()}
+      />
+    );
   return (
     <>
       <SectionTitle
@@ -153,6 +166,12 @@ type Result = {
   saved: boolean;
 };
 export function LessonPlayer({ id }: { id: string }) {
+  const { user, loading } = useApp();
+  if (loading) return <Loading />;
+  if (!user) return <LearningGate />;
+  return <AuthenticatedLesson key={`${user.id}:${id}`} id={id} />;
+}
+function AuthenticatedLesson({ id }: { id: string }) {
   const { t, locale, refresh, openAuth } = useApp();
   const [lesson, setLesson] = useState<Lesson | null>(null),
     [step, setStep] = useState(0),

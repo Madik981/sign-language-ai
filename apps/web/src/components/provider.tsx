@@ -1,5 +1,13 @@
 'use client';
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  type ReactNode,
+} from 'react';
 import {
   api,
   ApiError,
@@ -34,6 +42,8 @@ type ContextValue = {
   setTrack: (v: Track) => void;
   authOpen: boolean;
   openAuth: () => void;
+  openRegistration: () => void;
+  authMode: 'login' | 'register';
   closeAuth: () => void;
   notify: (message: string) => void;
   savePreferences: (values: Partial<User>) => Promise<void>;
@@ -52,34 +62,38 @@ export function Provider({ children }: { children: ReactNode }) {
     [loading, setLoading] = useState(true),
     [offline, setOffline] = useState(false),
     [authOpen, setAuthOpen] = useState(false),
+    [authMode, setAuthMode] = useState<'login' | 'register'>('login'),
     [toast, setToast] = useState(''),
     [draft, setDraft] = useState('');
   const notify = useCallback((message: string) => setToast(message), []);
+  const refreshVersion = useRef(0);
   const refresh = useCallback(async () => {
+    const version = ++refreshVersion.current;
     try {
-      const [courseResult, meResult] = await Promise.allSettled([
+      const me = await api<User>('auth/me');
+      if (version !== refreshVersion.current) return;
+      setUser(me);
+      setLocaleState(me.ui_locale);
+      setOutputLocale(me.output_locale);
+      setTrack(me.sign_language);
+      const [courses, nextProgress] = await Promise.all([
         api<{ lessons: Lesson[] }>('courses'),
-        api<User>('auth/me'),
+        api<Progress>('progress'),
       ]);
-      if (courseResult.status === 'fulfilled') {
-        setLessons(courseResult.value.lessons);
-        setOffline(false);
-      } else setOffline(true);
-      if (meResult.status === 'fulfilled') {
-        const me = meResult.value;
-        setUser(me);
-        setLocaleState(me.ui_locale);
-        setOutputLocale(me.output_locale);
-        setTrack(me.sign_language);
-        setProgress(await api<Progress>('progress'));
-      } else if (meResult.reason instanceof ApiError && meResult.reason.status === 401) {
+      if (version !== refreshVersion.current) return;
+      setLessons(courses.lessons);
+      setProgress(nextProgress);
+      setOffline(false);
+    } catch (error) {
+      if (version !== refreshVersion.current) return;
+      if (error instanceof ApiError && error.status === 401) {
         setUser(null);
         setProgress(emptyProgress);
+        setLessons([]);
+        setOffline(false);
       } else setOffline(true);
-    } catch {
-      setOffline(true);
     } finally {
-      setLoading(false);
+      if (version === refreshVersion.current) setLoading(false);
     }
   }, []);
   useEffect(() => {
@@ -108,8 +122,11 @@ export function Provider({ children }: { children: ReactNode }) {
     if (user) void savePreferences({ ui_locale: value }).catch((e) => notify(e.message));
   }
   const clearPrivateState = () => {
+    refreshVersion.current++;
+    setLoading(false);
     setUser(null);
     setProgress(emptyProgress);
+    setLessons([]);
     setDraft('');
   };
   return (
@@ -130,7 +147,15 @@ export function Provider({ children }: { children: ReactNode }) {
         setOutputLocale,
         setTrack,
         authOpen,
-        openAuth: () => setAuthOpen(true),
+        authMode,
+        openAuth: () => {
+          setAuthMode('login');
+          setAuthOpen(true);
+        },
+        openRegistration: () => {
+          setAuthMode('register');
+          setAuthOpen(true);
+        },
         closeAuth: () => setAuthOpen(false),
         notify,
         savePreferences,

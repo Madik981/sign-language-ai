@@ -377,7 +377,7 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                   );
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = 'signa-my-data.json';
+                  a.download = 'qolym-my-data.json';
                   a.click();
                   setTimeout(() => URL.revokeObjectURL(url), 1000);
                 })

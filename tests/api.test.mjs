@@ -33,10 +33,59 @@ async function account() {
   created.push(result.body.id);
   return { ...result, email };
 }
-test('Signa API integration with PostgreSQL', async (t) => {
+test('Qolym API integration with PostgreSQL', async (t) => {
   try {
     const a = await account(),
       b = await account();
+    await t.test(
+      'registration works on both local development origins and session persists',
+      async () => {
+        for (const origin of ['http://localhost:3000', 'http://127.0.0.1:3000']) {
+          const email = `origin-${randomUUID()}@example.test`;
+          const registration = await call('auth/register', {
+            method: 'POST',
+            headers: { Origin: origin },
+            body: { email, password: 'Test-password-2026', display_name: 'Әлия Қолым' },
+          });
+          assert.equal(registration.status, 201);
+          created.push(registration.body.id);
+          assert.equal(
+            (await call('auth/me', { cookie: registration.cookie })).body.display_name,
+            'Әлия Қолым',
+          );
+          assert.equal((await call('courses', { cookie: registration.cookie })).status, 200);
+          const login = await call('auth/login', {
+            method: 'POST',
+            headers: { Origin: origin },
+            body: { email, password: 'Test-password-2026' },
+          });
+          assert.equal(login.status, 201);
+          assert.equal(
+            (await call('auth/me', { cookie: login.cookie })).body.id,
+            registration.body.id,
+          );
+        }
+      },
+    );
+    await t.test('failed registration creates no session or access to learning', async () => {
+      const rejected = await call('auth/register', {
+        method: 'POST',
+        body: {
+          email: `invalid-${randomUUID()}@example.test`,
+          password: 'short',
+          display_name: 'Test',
+        },
+      });
+      assert.equal(rejected.status, 400);
+      assert.equal(rejected.cookie, undefined);
+      assert.equal((await call('courses', { cookie: rejected.cookie })).status, 401);
+      const duplicate = await call('auth/register', {
+        method: 'POST',
+        body: { email: a.email, password: 'Test-password-2026', display_name: 'Duplicate' },
+      });
+      assert.equal(duplicate.status, 409);
+      assert.equal(duplicate.cookie, undefined);
+    });
     await t.test('anonymous history is forbidden and cookies are HttpOnly', async () => {
       assert.equal((await call('translation-results')).status, 401);
       assert.match(a.headers.get('set-cookie'), /HttpOnly/i);
@@ -53,6 +102,23 @@ test('Signa API integration with PostgreSQL', async (t) => {
       assert.notEqual(s.token_hash, a.cookie.split('=')[1]);
     });
     await t.test('CSRF origin and custom header are enforced', async () => {
+      for (const Origin of [
+        'http://localhost:3001',
+        'http://127.0.0.1:3001',
+        'https://localhost.attacker.test',
+      ]) {
+        assert.equal(
+          (
+            await call('preferences', {
+              method: 'PATCH',
+              cookie: a.cookie,
+              body: { daily_goal: 1 },
+              headers: { Origin },
+            })
+          ).status,
+          403,
+        );
+      }
       assert.equal(
         (
           await call('preferences', {
@@ -277,10 +343,10 @@ test('Signa API integration with PostgreSQL', async (t) => {
       );
     });
     await t.test(
-      'unpublished lessons are unavailable and public lessons hide answer keys',
+      'unpublished lessons are unavailable and authenticated lessons hide answer keys',
       async () => {
-        assert.equal((await call('lessons/greetings')).status, 404);
-        const lesson = (await call('lessons/first-step')).body;
+        assert.equal((await call('lessons/greetings', { cookie: a.cookie })).status, 404);
+        const lesson = (await call('lessons/first-step', { cookie: a.cookie })).body;
         assert.equal(lesson.content.length, 2);
         assert.equal(lesson.content[0].answer, undefined);
       },
@@ -322,18 +388,19 @@ test('Signa API integration with PostgreSQL', async (t) => {
       assert.equal(progress.today_count, 1);
       assert.equal(progress.streak, 1);
     });
-    await t.test('guest lessons are usable without storing progress', async () => {
+    await t.test('guests cannot list, read or submit lessons', async () => {
+      assert.equal((await call('courses')).status, 401);
+      assert.equal((await call('lessons/first-step')).status, 401);
       const r = await call('lessons/camera-ready/attempts', {
         method: 'POST',
         body: { answers: [2], client_id: randomUUID() },
       });
-      assert.equal(r.body.passed, true);
-      assert.equal(r.body.saved, false);
-      assert.equal(r.body.xp, 0);
+      assert.equal(r.status, 401);
     });
     await t.test('logout invalidates the old session', async () => {
       await call('auth/logout', { method: 'POST', cookie: b.cookie });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);
+      assert.equal((await call('courses', { cookie: b.cookie })).status, 401);
     });
     await t.test('account deletion removes dependent personal records', async () => {
       assert.equal((await call('account', { method: 'DELETE', cookie: a.cookie })).status, 200);

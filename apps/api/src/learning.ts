@@ -23,6 +23,7 @@ type Step = {
   options: Record<string, string>[];
 };
 @Controller()
+@UseGuards(AuthGuard)
 export class LearningController {
   constructor(
     private readonly db: Db,
@@ -32,7 +33,7 @@ export class LearningController {
   async courses() {
     return {
       id: 'getting-started',
-      version: 'intro-1',
+      version: 'intro-2',
       lessons: (
         await this.db.query(
           'SELECT id,position,title,description,duration,published,version FROM app.lessons ORDER BY position',

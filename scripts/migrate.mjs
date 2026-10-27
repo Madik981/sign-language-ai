@@ -48,7 +48,7 @@ try {
         l.duration,
         JSON.stringify(l.content),
         l.published,
-        'intro-1',
+        'intro-2',
       ],
     );
   }

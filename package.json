@@ -1,5 +1,5 @@
 {
-  "name": "signa",
+  "name": "qolym",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -14,8 +14,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "db:migrate": "node --env-file=.env scripts/migrate.mjs",
     "db:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-postgres.ps1",
-    "test": "node --env-file=.env --test tests/api.test.mjs tests/recognition.test.mjs",
-    "test:unit": "node --test tests/recognition.test.mjs",
+    "test": "node --env-file=.env --test tests/api.test.mjs tests/recognition.test.mjs tests/origins.test.mjs",
+    "test:unit": "node --test tests/recognition.test.mjs tests/origins.test.mjs",
     "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" \"tests/*.mjs\""
   },
   "devDependencies": {

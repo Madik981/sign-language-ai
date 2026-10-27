@@ -25,8 +25,10 @@ const derive = promisify(scrypt);
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const credentials = z.object({
   email: z
-    .email()
+    .string()
+    .trim()
     .max(254)
+    .pipe(z.email())
     .transform((v) => v.trim().toLowerCase()),
   password: z.string().min(10).max(128),
 });

@@ -119,12 +119,12 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
 export function HandsArt() {
   return (
     <svg viewBox="0 0 420 300" className="hands-art" aria-hidden="true">
-      <circle cx="220" cy="146" r="112" fill="#407463" />
-      <circle cx="220" cy="146" r="135" stroke="#638a76" fill="none" strokeDasharray="3 10" />
+      <circle cx="220" cy="146" r="112" fill="#9670ed" />
+      <circle cx="220" cy="146" r="135" stroke="#c6aaff" fill="none" strokeDasharray="3 10" />
       <path
         d="M77 206C18 121 93 16 196 34M295 265c81-20 109-95 75-146"
         fill="none"
-        stroke="#b9d2a9"
+        stroke="#ffe477"
         strokeWidth="2"
       />
       <g transform="translate(115 35) rotate(-18 80 130)">
@@ -142,7 +142,7 @@ export function HandsArt() {
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <path d="M45 216h98v69H45z" fill="#e79470" stroke="#163f35" strokeWidth="4" />
+        <path d="M45 216h98v69H45z" fill="#ff8659" stroke="#163f35" strokeWidth="4" />
         <path d="M62 222v58m13-58v58m51-58v58" stroke="#c6785b" strokeWidth="2" />
       </g>
       <g transform="translate(224 94) rotate(23 80 100)">
@@ -160,8 +160,8 @@ export function HandsArt() {
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <path d="M49 190h90v67H49z" fill="#bacd8d" stroke="#163f35" strokeWidth="4" />
-        <path d="M60 195v60m12-60v60m53-60v60" stroke="#93ad68" strokeWidth="2" />
+        <path d="M49 190h90v67H49z" fill="#55d9c2" stroke="#163f35" strokeWidth="4" />
+        <path d="M60 195v60m12-60v60m53-60v60" stroke="#14a992" strokeWidth="2" />
       </g>
       <path d="m318 38 5 14 15 5-15 5-5 14-5-14-15-5 15-5z" fill="#e9cd7c" />
       <path d="m78 81 4 10 11 4-11 4-4 11-4-11-10-4 10-4z" fill="#e9cd7c" />

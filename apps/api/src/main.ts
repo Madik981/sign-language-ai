@@ -11,6 +11,7 @@ import { CatalogController } from './catalog';
 import { TranslationController } from './translation';
 import { LearningController } from './learning';
 import { SafeErrors } from './validation';
+import { webOrigins } from './origins';
 @Controller('health')
 class HealthController {
   constructor(private readonly db: Db) {}
@@ -42,20 +43,27 @@ async function bootstrap() {
   app.use(helmet());
   app.use(json({ limit: '32kb' }));
   app.use(cookieParser());
-  const origin = process.env.WEB_ORIGIN || 'http://localhost:3000';
+  const origins = webOrigins(
+    process.env.WEB_ORIGIN || 'http://localhost:3000',
+    process.env.NODE_ENV === 'production',
+  );
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store');
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
       (req.headers['x-signa-client'] !== 'web' ||
-        (req.headers.origin && req.headers.origin !== origin))
+        (req.headers.origin && !origins.includes(req.headers.origin)))
     ) {
       res.status(403).json({ message: 'Недопустимый источник запроса' });
       return;
     }
     next();
   });
-  app.enableCors({ origin, credentials: true, allowedHeaders: ['Content-Type', 'X-Signa-Client'] });
+  app.enableCors({
+    origin: origins,
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'X-Signa-Client'],
+  });
   app.useGlobalFilters(new SafeErrors());
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT || 4000), '127.0.0.1');

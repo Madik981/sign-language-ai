@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { useApp } from './provider';
 import { SectionTitle, HandsArt, MiniArt, TextLink, Loading } from './ui';
-export function Dashboard() {
+import { LearningGate } from './learning-gate';
+export function Welcome() {
   const { t, user, locale, lessons, progress, loading, openAuth } = useApp();
   const next = lessons.find((l) => l.published && !progress.completed.includes(l.id)) || lessons[0];
   return (
@@ -103,14 +104,16 @@ export function Dashboard() {
               <h2>{t('Ваш следующий шаг', 'Сіздің келесі қадамыңыз')}</h2>
               <TextLink href="/learn">{t('Все уроки', 'Барлық сабақтар')}</TextLink>
             </div>
-            {loading ? (
+            {!user ? (
+              <LearningGate compact />
+            ) : loading ? (
               <Loading />
             ) : next ? (
               <Link href={`/learn/${next.id}`} className="next-lesson">
                 <MiniArt />
                 <div className="next-lesson-copy">
                   <div className="eyebrow">
-                    {t('ЗНАКОМСТВО С SIGNA', 'SIGNA-МЕН ТАНЫСУ')}
+                    {t('ЗНАКОМСТВО С QOLYM', 'QOLYM-МЕН ТАНЫСУ')}
                     <span className="pill pale">{t('Для начинающих', 'Бастаушыларға')}</span>
                   </div>
                   <h3>{next.title[locale]}</h3>
@@ -268,7 +271,7 @@ export function Dashboard() {
                 'Қарым-қатынас — тек сөз емес. Ол — түсінуге деген ниет.',
               )}
             </blockquote>
-            <span>ФИЛОСОФИЯ SIGNA</span>
+            <span>ФИЛОСОФИЯ QOLYM</span>
             <span className="quote-spark">✳</span>
           </section>
           <div className="development-note">

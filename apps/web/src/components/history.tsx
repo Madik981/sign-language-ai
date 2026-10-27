@@ -76,6 +76,10 @@ export function History() {
   if (loading) return <Loading />;
   return (
     <>
+      <Link className="text-link history-back" href="/translate">
+        <ChevronLeft size={18} />
+        {t('К переводчику', 'Аудармашыға оралу')}
+      </Link>
       <SectionTitle
         eyebrow={t('ТОЛЬКО ТО, ЧТО ВЫ РЕШИЛИ СОХРАНИТЬ', 'ТЕК ӨЗІҢІЗ САҚТАУҒА ШЕШКЕНІҢІЗ')}
         title={t('История общения', 'Қарым-қатынас тарихы')}
