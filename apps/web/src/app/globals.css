@@ -5325,3 +5325,215 @@ a[href]:active {
     animation: none;
   }
 }
+/* Qolym board: alternating rows share one continuous, responsive trail. */
+.lesson-board {
+  --trail-gap: 32px;
+  position: relative;
+  isolation: isolate;
+  gap: var(--trail-gap);
+  padding: 12px 22px;
+}
+.lesson-board > .lesson-tile {
+  grid-column: var(--tile-column);
+  grid-row: var(--tile-row);
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+.lesson-board > .lesson-tile.selected {
+  background: #faf7ff;
+}
+.lesson-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.lesson-trail path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trail-base {
+  stroke: #eee5fc;
+  stroke-width: 10px;
+}
+.trail-dashes {
+  stroke: #ba9ae9;
+  stroke-width: 3px;
+  stroke-dasharray: 2 9;
+}
+.lesson-trail .done .trail-base {
+  stroke: #d3f5ed;
+}
+.lesson-trail .done .trail-dashes {
+  stroke: #2ab39d;
+}
+.lesson-board > .lesson-inline-reveal {
+  grid-row: var(--preview-row);
+  order: 0;
+  z-index: 1;
+}
+.lesson-inline-reveal.is-closing {
+  animation: lesson-inline-close 260ms ease-in forwards;
+  pointer-events: none;
+}
+@keyframes lesson-inline-close {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0);
+    margin-bottom: 0;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-8px);
+    margin-bottom: calc(-1 * var(--trail-gap));
+  }
+}
+.custom-select {
+  display: inline-flex;
+  min-width: 0;
+  vertical-align: middle;
+}
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.select-trigger > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.select-trigger > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 180ms ease;
+}
+.select-trigger:hover {
+  border-color: #b99ae9;
+  background: #fcfaff;
+}
+.select-trigger[aria-expanded='true'] {
+  border-color: #a279e2;
+  box-shadow: 0 0 0 3px #f0e8ff;
+}
+.select-trigger[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.select-trigger:focus-visible {
+  outline: 3px solid #c4acef;
+  outline-offset: 3px;
+}
+.select-trigger:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.select-options {
+  position: fixed;
+  z-index: 200;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 12px 36px #39215b24;
+  animation: select-appear 160ms ease-out;
+}
+.select-options [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.select-options [role='option'][data-active='true'] {
+  background: #f2eaff;
+}
+.select-options [role='option'][aria-selected='true'] {
+  color: var(--green-dark);
+  font-weight: 600;
+}
+.select-options [role='option'] svg {
+  flex-shrink: 0;
+}
+.select-options [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.setting-row > .custom-select {
+  flex-direction: row;
+  flex: 0 0 132px;
+}
+.track-select .custom-select,
+.camera-controls .custom-select,
+.catalog-filters .custom-select {
+  width: 100%;
+}
+@keyframes select-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 760px) {
+  .lesson-board {
+    --trail-gap: 24px;
+    padding: 12px 14px;
+  }
+  .lesson-board > .lesson-tile {
+    grid-column: var(--tile-column-mobile);
+    grid-row: var(--tile-row-mobile);
+  }
+  .lesson-board > .lesson-inline-reveal {
+    grid-row: var(--preview-row-mobile);
+    order: 0;
+  }
+  .lesson-board .lesson-tile {
+    padding-inline: 6px;
+  }
+  .setting-row > .custom-select {
+    flex-basis: 116px;
+  }
+  .select-trigger {
+    gap: 7px;
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-options,
+  .lesson-inline-reveal.is-closing {
+    animation: none;
+  }
+  .select-trigger > svg,
+  .select-options [role='option'] {
+    transition: none;
+  }
+}

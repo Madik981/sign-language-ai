@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, Hand, ArrowUpRight, BookOpen, VideoOff, Info, FilterX, Play } from 'lucide-react';
 import { useApp } from './provider';
+import { Select } from './select';
 import { Modal, Loading, ErrorBox, Empty } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { api, type Sign, type Track } from '@/lib/api';
@@ -89,19 +90,19 @@ export function Dictionary() {
         </label>
         <label>
           <span className="sr-only">{t('Жестовый трек', 'Ым тілі бағыты')}</span>
-          <select value={track} onChange={(e) => setTrack(e.target.value as Track)}>
+          <Select value={track} onChange={(value) => setTrack(value as Track)}>
             <option value="rsl">РЖЯ</option>
             <option value="krsl">KRSL</option>
-          </select>
+          </Select>
         </label>
         <label>
           <span className="sr-only">{t('Тип карточки', 'Карточка түрі')}</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <Select value={kind} onChange={(value) => setKind(value)}>
             <option value="all">{t('Все типы', 'Барлық түрі')}</option>
             <option value="word">{t('Слова', 'Сөздер')}</option>
             <option value="letter">{t('Буквы', 'Әріптер')}</option>
             <option value="phrase">{t('Фразы', 'Сөйлемдер')}</option>
-          </select>
+          </Select>
         </label>
       </div>
       <div className="catalog-results-toolbar">

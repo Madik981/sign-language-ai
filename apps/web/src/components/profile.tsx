@@ -22,6 +22,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useApp } from './provider';
+import { Select } from './select';
 import { Loading, Empty, Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { api, json, type User } from '@/lib/api';
@@ -276,42 +277,42 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                   {t('Кнопки, меню и объяснения', 'Түймелер, мәзірлер мен түсіндірмелер')}
                 </small>
               </span>
-              <select
+              <Select
                 disabled={busy}
                 value={user.ui_locale}
-                onChange={(e) => void update({ ui_locale: e.target.value as 'ru' | 'kk' })}
+                onChange={(value) => void update({ ui_locale: value as 'ru' | 'kk' })}
               >
                 <option value="ru">Русский</option>
                 <option value="kk">Қазақша</option>
-              </select>
+              </Select>
             </label>
             <label className="setting-row">
               <span>
                 <strong>{t('Язык результата', 'Нәтиже тілі')}</strong>
                 <small>{t('Отдельно от языка интерфейса', 'Интерфейс тілінен бөлек')}</small>
               </span>
-              <select
+              <Select
                 disabled={busy}
                 value={user.output_locale}
-                onChange={(e) => void update({ output_locale: e.target.value as 'ru' | 'kk' })}
+                onChange={(value) => void update({ output_locale: value as 'ru' | 'kk' })}
               >
                 <option value="ru">Русский</option>
                 <option value="kk">Қазақша</option>
-              </select>
+              </Select>
             </label>
             <label className="setting-row">
               <span>
                 <strong>{t('Жестовый трек', 'Ым тілі бағыты')}</strong>
                 <small>{t('Оба трека в подготовке', 'Екі бағыт та дайындалуда')}</small>
               </span>
-              <select
+              <Select
                 disabled={busy}
                 value={user.sign_language}
-                onChange={(e) => void update({ sign_language: e.target.value as 'rsl' | 'krsl' })}
+                onChange={(value) => void update({ sign_language: value as 'rsl' | 'krsl' })}
               >
                 <option value="rsl">РЖЯ</option>
                 <option value="krsl">KRSL</option>
-              </select>
+              </Select>
             </label>
             <label className="setting-row">
               <span>
@@ -320,15 +321,15 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                   {t('Можно изменить в любое время', 'Кез келген уақытта өзгертуге болады')}
                 </small>
               </span>
-              <select
+              <Select
                 disabled={busy}
                 value={user.daily_goal}
-                onChange={(e) => void update({ daily_goal: Number(e.target.value) })}
+                onChange={(value) => void update({ daily_goal: Number(value) })}
               >
                 <option value={1}>1 {t('урок', 'сабақ')}</option>
                 <option value={2}>2 {t('урока', 'сабақ')}</option>
                 <option value={3}>3 {t('урока', 'сабақ')}</option>
-              </select>
+              </Select>
             </label>
           </section>
           <section className="panel settings-panel">

@@ -21,6 +21,7 @@ import {
   History,
 } from 'lucide-react';
 import { useApp } from './provider';
+import { Select } from './select';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { api, json, type Track, type Locale, type Sign } from '@/lib/api';
@@ -219,30 +220,30 @@ export function Translator() {
         <div className="track-select">
           <label>
             {t('Жестовый трек', 'Ым тілі бағыты')}
-            <select
+            <Select
               value={track}
-              onChange={(e) => {
-                setTrack(e.target.value as Track);
+              onChange={(value) => {
+                setTrack(value as Track);
                 setMatches(null);
               }}
             >
               <option value="rsl">{t('РЖЯ · готовится', 'РЖЯ · дайындалуда')}</option>
               <option value="krsl">KRSL · {t('готовится', 'дайындалуда')}</option>
-            </select>
+            </Select>
           </label>
           <ArrowRightLeft size={18} />
           <label>
             {t('Язык текста', 'Мәтін тілі')}
-            <select
+            <Select
               value={outputLocale}
-              onChange={(e) => {
-                setOutputLocale(e.target.value as Locale);
+              onChange={(value) => {
+                setOutputLocale(value as Locale);
                 setMatches(null);
               }}
             >
               <option value="ru">Русский</option>
               <option value="kk">Қазақша</option>
-            </select>
+            </Select>
           </label>
         </div>
       </div>
@@ -347,27 +348,27 @@ export function Translator() {
                   <div className="camera-controls">
                     <label>
                       {t('Камера', 'Камера')}
-                      <select
+                      <Select
                         value={facing}
-                        onChange={(e) => {
+                        onChange={(value) => {
                           stopCamera();
-                          setFacing(e.target.value as 'user' | 'environment');
+                          setFacing(value as 'user' | 'environment');
                         }}
                       >
                         <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
                         <option value="environment">{t('Задняя', 'Артқы')}</option>
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       {t('Режим распознавания', 'Тану режимі')}
-                      <select
+                      <Select
                         value={recognitionMode}
-                        onChange={(e) => setRecognitionMode(e.target.value)}
+                        onChange={(value) => setRecognitionMode(value)}
                       >
                         <option value="word">{t('Слова', 'Сөздер')}</option>
                         <option value="letter">{t('Буквы', 'Әріптер')}</option>
                         <option value="sentence">{t('Предложения', 'Сөйлемдер')}</option>
-                      </select>
+                      </Select>
                     </label>
                   </div>
                   {cameraError && <ErrorBox message={cameraError} />}

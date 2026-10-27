@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -21,10 +21,25 @@ import { MiniArt, Loading, ErrorBox, Empty } from './ui';
 import { api, json, type Lesson } from '@/lib/api';
 import { LearningGate } from './learning-gate';
 import { MovingHighlight } from './moving-highlight';
+import { LessonTrail } from './lesson-trail';
 export function Learning() {
   const { t, user, lessons, locale, progress, loading, offline, refresh } = useApp();
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
-  useEffect(() => setExpandedLesson(null), [user?.id]);
+  const [closing, setClosing] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!closing) return;
+    // Also finish when motion preferences change during the closing animation.
+    const timer = window.setTimeout(() => {
+      setExpandedLesson(null);
+      setClosing(false);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  useEffect(() => {
+    setExpandedLesson(null);
+    setClosing(false);
+  }, [user?.id]);
   if (loading) return <Loading />;
   if (!user) return <LearningGate />;
   if (offline)
@@ -40,7 +55,8 @@ export function Learning() {
   const selectedLesson = lessons.find((lesson) => lesson.id === expandedLesson);
   function closePreview() {
     document.getElementById('lesson-trigger-' + expandedLesson)?.focus();
-    setExpandedLesson(null);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setExpandedLesson(null);
+    else setClosing(true);
   }
   const selectedIndex = lessons.findIndex((lesson) => lesson.id === expandedLesson);
   return (
@@ -72,14 +88,42 @@ export function Learning() {
               {progress.xp} XP
             </span>
           </div>
-          <div className="lesson-grid" aria-label={t('Выберите урок', 'Сабақты таңдаңыз')}>
+          <div
+            ref={grid}
+            className="lesson-grid lesson-board"
+            aria-label={t('Выберите урок', 'Сабақты таңдаңыз')}
+          >
+            <LessonTrail
+              container={grid}
+              layoutKey={expandedLesson ?? 'closed'}
+              completed={progress.completed}
+            />
             {lessons.map((lesson, i) => {
               const complete = progress.completed.includes(lesson.id);
               return (
                 <div
                   key={lesson.id}
-                  className={'lesson-tile' + (expandedLesson === lesson.id ? ' selected' : '')}
-                  style={{ order: i * 2 }}
+                  className={
+                    'lesson-tile' + (expandedLesson === lesson.id && !closing ? ' selected' : '')
+                  }
+                  style={
+                    {
+                      '--tile-column': Math.floor(i / 3) % 2 ? 3 - (i % 3) : (i % 3) + 1,
+                      '--tile-column-mobile': Math.floor(i / 2) % 2 ? 2 - (i % 2) : (i % 2) + 1,
+                      '--tile-row':
+                        Math.floor(i / 3) +
+                        1 +
+                        (selectedLesson && Math.floor(i / 3) > Math.floor(selectedIndex / 3)
+                          ? 1
+                          : 0),
+                      '--tile-row-mobile':
+                        Math.floor(i / 2) +
+                        1 +
+                        (selectedLesson && Math.floor(i / 2) > Math.floor(selectedIndex / 2)
+                          ? 1
+                          : 0),
+                    } as CSSProperties
+                  }
                 >
                   <button
                     type="button"
@@ -97,10 +141,14 @@ export function Learning() {
                     aria-controls={
                       expandedLesson === lesson.id ? 'lesson-inline-preview' : undefined
                     }
-                    aria-expanded={expandedLesson === lesson.id}
-                    onClick={() =>
-                      setExpandedLesson((current) => (current === lesson.id ? null : lesson.id))
-                    }
+                    aria-expanded={expandedLesson === lesson.id && !closing}
+                    onClick={() => {
+                      if (expandedLesson === lesson.id && !closing) closePreview();
+                      else {
+                        setClosing(false);
+                        setExpandedLesson(lesson.id);
+                      }
+                    }}
                   >
                     {complete ? (
                       <Check size={24} />
@@ -125,12 +173,20 @@ export function Learning() {
             })}
             {selectedLesson && (
               <div
-                className="lesson-inline-reveal"
+                className={'lesson-inline-reveal' + (closing ? ' is-closing' : '')}
+                inert={closing}
+                aria-hidden={closing || undefined}
+                onAnimationEnd={(event) => {
+                  if (event.target === event.currentTarget && closing) {
+                    setExpandedLesson(null);
+                    setClosing(false);
+                  }
+                }}
                 key={selectedLesson.id}
                 style={
                   {
-                    '--preview-order': Math.floor(selectedIndex / 3) * 6 + 5,
-                    '--preview-order-mobile': Math.floor(selectedIndex / 2) * 4 + 3,
+                    '--preview-row': Math.floor(selectedIndex / 3) + 2,
+                    '--preview-row-mobile': Math.floor(selectedIndex / 2) + 2,
                   } as CSSProperties
                 }
               >
