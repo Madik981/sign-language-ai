@@ -351,6 +351,55 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         assert.equal(lesson.content[0].answer, undefined);
       },
     );
+    await t.test(
+      'instant answer feedback is authenticated, validated and does not award progress',
+      async () => {
+        const path = 'lessons/first-step/check';
+        const lesson = (await call('lessons/first-step', { cookie: a.cookie })).body;
+        const body = { step: 0, answer: 0, version: lesson.version };
+        const before = (await call('progress', { cookie: a.cookie })).body;
+        assert.equal((await call(path, { method: 'POST', body })).status, 401);
+        const correct = await call(path, { method: 'POST', cookie: a.cookie, body });
+        assert.equal(correct.status, 201);
+        assert.deepEqual(correct.body, { correct: true, correct_answer: 0 });
+        const wrong = await call(path, {
+          method: 'POST',
+          cookie: a.cookie,
+          body: { ...body, answer: 2 },
+        });
+        assert.deepEqual(wrong.body, { correct: false, correct_answer: 0 });
+        for (const patch of [
+          { step: -1 },
+          { step: 999 },
+          { step: 0.5 },
+          { answer: 999 },
+          { answer: -1 },
+          { xp: 999 },
+        ]) {
+          assert.equal(
+            (await call(path, { method: 'POST', cookie: a.cookie, body: { ...body, ...patch } }))
+              .status,
+            400,
+          );
+        }
+        assert.equal(
+          (
+            await call(path, {
+              method: 'POST',
+              cookie: a.cookie,
+              body: { ...body, version: 'old' },
+            })
+          ).status,
+          409,
+        );
+        assert.equal(
+          (await call('lessons/greetings/check', { method: 'POST', cookie: a.cookie, body }))
+            .status,
+          404,
+        );
+        assert.deepEqual((await call('progress', { cookie: a.cookie })).body, before);
+      },
+    );
     await t.test('server grades answers and ignores forged XP', async () => {
       assert.equal(
         (

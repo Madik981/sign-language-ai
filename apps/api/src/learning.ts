@@ -8,6 +8,7 @@ import {
   NotFoundException,
   UseGuards,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -48,6 +49,31 @@ export class LearningController {
     ]);
     if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
     return { ...rows[0], content: (rows[0].content as Step[]).map(({ answer, ...step }) => step) };
+  }
+  @Post('lessons/:id/check')
+  async checkAnswer(@Param('id') id: string, @Body() body: unknown) {
+    const input = parse(
+      z
+        .object({
+          step: z.number().int().min(0),
+          answer: z.number().int().min(0),
+          version: z.string().min(1).max(100),
+        })
+        .strict(),
+      body,
+    );
+    const { rows } = await this.db.query(
+      'SELECT content,version FROM app.lessons WHERE id=$1 AND published',
+      [id],
+    );
+    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
+    if (rows[0].version !== input.version)
+      throw new ConflictException('Урок обновлён. Откройте его заново.');
+    const step = (rows[0].content as Step[])[input.step];
+    if (!step || input.answer >= step.options.length)
+      throw new BadRequestException('Недопустимый вопрос или ответ');
+    // Feedback alone never awards XP or records a completed lesson.
+    return { correct: step.answer === input.answer, correct_answer: step.answer };
   }
   @Post('lessons/:id/attempts')
   async attempt(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {

@@ -24,6 +24,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t, user, openAuth, authOpen, closeAuth, offline, refresh } = useApp();
   const pathname = usePathname();
   const isWelcome = pathname === '/welcome';
+  const isLesson = pathname.startsWith('/learn/');
   const nav = [
     { href: '/learn', label: t('Обучение', 'Оқу'), icon: GraduationCap },
     { href: '/translate', label: t('Переводчик', 'Аудармашы'), icon: ScanLine },
@@ -38,7 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         {t('К содержимому', 'Мазмұнға өту')}
       </a>
-      {!isWelcome && (
+      {!isWelcome && !isLesson && (
         <aside className="sidebar">
           <Link
             href="/welcome"
@@ -89,30 +90,34 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </aside>
       )}
-      <div className={`workspace ${isWelcome ? 'welcome-workspace' : ''}`}>
-        <header className="topbar">
-          <Link
-            href="/welcome"
-            className="header-brand"
-            aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
-          >
-            Qolym.
-          </Link>
-          {!isWelcome && (
-            <span className="early-badge">{t('РАННИЙ ДОСТУП', 'ЕРТЕ ҚОЛЖЕТІМДІЛІК')}</span>
-          )}
-          <div className="topbar-actions">
-            <HeaderTools key={`tools:${pathname}:${user?.id ?? 'guest'}`} />
-            {user ? (
-              <AccountDropdown key={`${pathname}:${user.id}`} user={user} />
-            ) : (
-              <button className="button button-small button-outline" onClick={openAuth}>
-                {t('Войти', 'Кіру')}
-                <ArrowRight size={15} />
-              </button>
+      <div
+        className={`workspace ${isWelcome ? 'welcome-workspace' : ''} ${isLesson ? 'lesson-workspace' : ''}`}
+      >
+        {!isLesson && (
+          <header className="topbar">
+            <Link
+              href="/welcome"
+              className="header-brand"
+              aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
+            >
+              Qolym.
+            </Link>
+            {!isWelcome && !isLesson && (
+              <span className="early-badge">{t('РАННИЙ ДОСТУП', 'ЕРТЕ ҚОЛЖЕТІМДІЛІК')}</span>
             )}
-          </div>
-        </header>
+            <div className="topbar-actions">
+              <HeaderTools key={`tools:${pathname}:${user?.id ?? 'guest'}`} />
+              {user ? (
+                <AccountDropdown key={`${pathname}:${user.id}`} user={user} />
+              ) : (
+                <button className="button button-small button-outline" onClick={openAuth}>
+                  {t('Войти', 'Кіру')}
+                  <ArrowRight size={15} />
+                </button>
+              )}
+            </div>
+          </header>
+        )}
         {offline && (
           <div className="offline-banner" role="alert">
             {t(
@@ -122,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button onClick={() => void refresh()}>{t('Повторить', 'Қайталау')}</button>
           </div>
         )}
-        <main id="main" className="main-content">
+        <main id="main" className={isLesson ? 'lesson-main' : 'main-content'}>
           {(pathname === '/profile' || pathname === '/settings') && <AccountHeader />}
           {children}
         </main>
@@ -140,7 +145,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </footer>
         )}
       </div>
-      {!isWelcome && (
+      {!isWelcome && !isLesson && (
         <MovingHighlight
           as="nav"
           className="mobile-nav"
