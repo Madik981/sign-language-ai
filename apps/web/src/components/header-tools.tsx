@@ -28,7 +28,7 @@ export function HeaderTools() {
       content?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ||
       content?.querySelector<HTMLButtonElement>('button')
     )?.focus();
-    function outside(event: PointerEvent) {
+    function outside(event: Event) {
       if (!root.current?.contains(event.target as Node)) setOpen(null);
     }
     function escape(event: globalThis.KeyboardEvent) {
@@ -39,9 +39,11 @@ export function HeaderTools() {
       }
     }
     document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
     document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
@@ -63,13 +65,7 @@ export function HeaderTools() {
   }
 
   return (
-    <div
-      className="header-tools"
-      ref={root}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null);
-      }}
-    >
+    <div className="header-tools" ref={root}>
       <div className="header-control">
         <button
           ref={streakTrigger}

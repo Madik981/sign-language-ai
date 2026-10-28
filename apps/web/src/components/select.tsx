@@ -80,7 +80,7 @@ export function Select({
       });
     }
     place();
-    function outside(event: PointerEvent) {
+    function outside(event: Event) {
       if (
         !trigger.current?.contains(event.target as Node) &&
         !menu.current?.contains(event.target as Node)
@@ -90,10 +90,12 @@ export function Select({
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
     return () => {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
       document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
     };
   }, [isOpen, options.length, position.width]);
   useEffect(() => {
@@ -124,7 +126,6 @@ export function Select({
           setActive(selected);
           setOpen(!isOpen);
         }}
-        onBlur={() => setOpen(false)}
         onKeyDown={(event) => {
           if (event.key === 'Tab') {
             setOpen(false);
@@ -200,6 +201,7 @@ export function Select({
             aria-labelledby={id}
             className="select-options"
             style={position}
+            onPointerDown={(event) => event.preventDefault()}
           >
             {options.map((option, index) => (
               <div
@@ -209,7 +211,6 @@ export function Select({
                 aria-selected={option.value === String(value)}
                 aria-disabled={option.disabled || undefined}
                 data-active={active === index}
-                onPointerDown={(event) => event.preventDefault()}
                 onPointerMove={() => {
                   if (!option.disabled) setActive(index);
                 }}

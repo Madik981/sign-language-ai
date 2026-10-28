@@ -39,8 +39,7 @@ export function Translator() {
     notify,
   } = useApp();
   const [direction, setDirection] = useState<'forward' | 'reverse'>('forward'),
-    [inputMode, setInputMode] = useState<'text' | 'camera'>('text'),
-    [recognitionMode, setRecognitionMode] = useState('word');
+    [inputMode, setInputMode] = useState<'text' | 'camera'>('text');
   const [cameraState, setCameraState] = useState<'off' | 'requesting' | 'on'>('off'),
     [cameraError, setCameraError] = useState(''),
     [facing, setFacing] = useState<'user' | 'environment'>('user'),
@@ -248,10 +247,38 @@ export function Translator() {
         </div>
       </div>
       <div className="translator-page-actions">
-        <span className="privacy-note">
-          <ShieldCheck size={16} />
-          {t('Камера только на устройстве', 'Камера тек құрылғыда')}
-        </span>
+        {direction === 'forward' ? (
+          <MovingHighlight
+            className="tab-buttons"
+            activeKey={inputMode}
+            label={t('Способ ввода', 'Енгізу тәсілі')}
+          >
+            <button
+              className={inputMode === 'text' ? 'active' : ''}
+              data-active={inputMode === 'text'}
+              aria-pressed={inputMode === 'text'}
+              onClick={() => {
+                setInputMode('text');
+                stopCamera();
+              }}
+            >
+              <Keyboard size={16} />
+              {t('Текст', 'Мәтін')}
+            </button>
+            <button
+              className={inputMode === 'camera' ? 'active' : ''}
+              data-active={inputMode === 'camera'}
+              aria-pressed={inputMode === 'camera'}
+              onClick={() => setInputMode('camera')}
+            >
+              <Camera size={16} />
+              {t('Камера', 'Камера')}
+            </button>
+          </MovingHighlight>
+        ) : (
+          <span />
+        )}
+
         <Link href="/history" className="text-link">
           <History size={18} />
           {t('История', 'Тарих')}
@@ -259,162 +286,92 @@ export function Translator() {
       </div>
       {direction === 'forward' ? (
         <>
-          <div className="translator-grid">
-            <section className="panel input-panel">
-              <div className="panel-header">
-                <h2>{t('Ваш способ общения', 'Қарым-қатынас тәсіліңіз')}</h2>
-                <MovingHighlight
-                  className="tab-buttons"
-                  activeKey={inputMode}
-                  label={t('Способ ввода', 'Енгізу тәсілі')}
-                >
-                  <button
-                    className={inputMode === 'text' ? 'active' : ''}
-                    data-active={inputMode === 'text'}
-                    aria-pressed={inputMode === 'text'}
-                    onClick={() => {
-                      setInputMode('text');
-                      stopCamera();
-                    }}
-                  >
-                    <Keyboard size={16} />
-                    {t('Текст', 'Мәтін')}
-                  </button>
-                  <button
-                    className={inputMode === 'camera' ? 'active' : ''}
-                    data-active={inputMode === 'camera'}
-                    aria-pressed={inputMode === 'camera'}
-                    onClick={() => setInputMode('camera')}
-                  >
-                    <Camera size={16} />
-                    {t('Камера', 'Камера')}
-                  </button>
-                </MovingHighlight>
-              </div>
-              {inputMode === 'camera' ? (
-                <>
-                  <div className="camera-viewport">
-                    <video
-                      ref={video}
-                      autoPlay
-                      muted
-                      playsInline
-                      className={facing === 'user' ? 'mirrored' : ''}
-                      aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
-                    />
-                    {cameraState !== 'on' && (
-                      <div className="camera-placeholder">
-                        <div className="camera-hand">
-                          <Hand size={60} strokeWidth={1.3} />
-                        </div>
-                        <h3>{t('Здесь появится ваше видео', 'Бейнеңіз осында пайда болады')}</h3>
-                        <p>
-                          {t(
-                            'Расположите руки, лицо и плечи в кадре',
-                            'Қолдарыңыз, бетіңіз және иығыңыз кадрда болсын',
-                          )}
-                        </p>
-                        <button
-                          className="button button-primary"
-                          disabled={cameraState === 'requesting'}
-                          onClick={() => void startCamera()}
-                        >
-                          <Camera size={18} />
-                          {cameraState === 'requesting'
-                            ? t('Ожидаем разрешение…', 'Рұқсат күтілуде…')
-                            : t('Включить камеру', 'Камераны қосу')}
-                        </button>
-                        {cameraState === 'requesting' && (
-                          <button className="text-button" onClick={stopCamera}>
-                            {t('Отменить', 'Бас тарту')}
-                          </button>
-                        )}
+          <div
+            className={
+              'translator-grid compact-translator ' + (inputMode === 'text' ? 'text-only' : '')
+            }
+          >
+            {inputMode === 'camera' && (
+              <section className="panel input-panel">
+                <div className="camera-viewport">
+                  <video
+                    ref={video}
+                    autoPlay
+                    muted
+                    playsInline
+                    className={facing === 'user' ? 'mirrored' : ''}
+                    aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
+                  />
+                  {cameraState !== 'on' && (
+                    <div className="camera-placeholder">
+                      <div className="camera-hand">
+                        <Hand size={60} strokeWidth={1.3} />
                       </div>
-                    )}
-                    {cameraState === 'on' && (
-                      <>
-                        <div className="camera-frame" />
-                        <span className="camera-live">
-                          <span />
-                          {t('Локальное превью', 'Жергілікті көрініс')}
-                        </span>
-                        <button className="camera-stop button" onClick={stopCamera}>
-                          <CameraOff size={17} />
-                          {t('Остановить', 'Тоқтату')}
+                      <h3>{t('Предпросмотр камеры', 'Камера көрінісі')}</h3>
+                      <p>
+                        {t(
+                          'Расположите руки, лицо и плечи в кадре',
+                          'Қолдарыңыз, бетіңіз және иығыңыз кадрда болсын',
+                        )}
+                      </p>
+                      <button
+                        className="button button-primary"
+                        disabled={cameraState === 'requesting'}
+                        onClick={() => void startCamera()}
+                      >
+                        <Camera size={18} />
+                        {cameraState === 'requesting'
+                          ? t('Ожидаем разрешение…', 'Рұқсат күтілуде…')
+                          : t('Включить камеру', 'Камераны қосу')}
+                      </button>
+                      {cameraState === 'requesting' && (
+                        <button className="text-button" onClick={stopCamera}>
+                          {t('Отменить', 'Бас тарту')}
                         </button>
-                      </>
-                    )}
-                  </div>
-                  <div className="camera-controls">
-                    <label>
-                      {t('Камера', 'Камера')}
-                      <Select
-                        value={facing}
-                        onChange={(value) => {
-                          stopCamera();
-                          setFacing(value as 'user' | 'environment');
-                        }}
-                      >
-                        <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
-                        <option value="environment">{t('Задняя', 'Артқы')}</option>
-                      </Select>
-                    </label>
-                    <label>
-                      {t('Режим распознавания', 'Тану режимі')}
-                      <Select
-                        value={recognitionMode}
-                        onChange={(value) => setRecognitionMode(value)}
-                      >
-                        <option value="word">{t('Слова', 'Сөздер')}</option>
-                        <option value="letter">{t('Буквы', 'Әріптер')}</option>
-                        <option value="sentence">{t('Предложения', 'Сөйлемдер')}</option>
-                      </Select>
-                    </label>
-                  </div>
-                  {cameraError && <ErrorBox message={cameraError} />}
-                  <div className="notice">
-                    <Info size={19} />
-                    <p>
-                      {t(
-                        'Модель пока не подключена. Это превью камеры, распознавание не выполняется. Видео не записывается и не отправляется.',
-                        'Модель әлі қосылмаған. Бұл — камера көрінісі, тану орындалмайды. Бейне жазылмайды және жіберілмейді.',
                       )}
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <div className="text-input-intro">
-                  <span className="large-icon">
-                    <MessageIcon />
-                  </span>
-                  <h2>
-                    {t('Ваши слова уже могут помочь', 'Сөздеріңіз қазірдің өзінде көмектесе алады')}
-                  </h2>
+                    </div>
+                  )}
+                  {cameraState === 'on' && (
+                    <>
+                      <div className="camera-frame" />
+                      <span className="camera-live">
+                        <span />
+                        {t('Локальное превью', 'Жергілікті көрініс')}
+                      </span>
+                      <button className="camera-stop button" onClick={stopCamera}>
+                        <CameraOff size={17} />
+                        {t('Остановить', 'Тоқтату')}
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="camera-controls">
+                  <label>
+                    {t('Камера', 'Камера')}
+                    <Select
+                      value={facing}
+                      onChange={(value) => {
+                        stopCamera();
+                        setFacing(value as 'user' | 'environment');
+                      }}
+                    >
+                      <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
+                      <option value="environment">{t('Задняя', 'Артқы')}</option>
+                    </Select>
+                  </label>
+                </div>
+                {cameraError && <ErrorBox message={cameraError} />}
+                <div className="notice">
+                  <Info size={19} />
                   <p>
                     {t(
-                      'Напишите сообщение справа и покажите его собеседнику. Камера и распознавание для этого не нужны.',
-                      'Оң жаққа хабарлама жазып, әңгімелесушіге көрсетіңіз. Камера мен тану қажет емес.',
+                      'Распознавание пока недоступно. Видео остаётся на устройстве.',
+                      'Ымды тану әзірге қолжетімсіз. Бейне құрылғыда қалады.',
                     )}
                   </p>
-                  <div className="starter-phrases">
-                    <span>{t('Можно начать так', 'Осылай бастауға болады')}</span>
-                    {[
-                      t(
-                        'Здравствуйте! Давайте общаться текстом.',
-                        'Сәлеметсіз бе! Мәтін арқылы сөйлесейік.',
-                      ),
-                      t('Подскажите, пожалуйста, где вход?', 'Кіреберіс қайда екенін айтыңызшы?'),
-                      t('Спасибо за помощь!', 'Көмегіңізге рақмет!'),
-                    ].map((text) => (
-                      <button key={text} onClick={() => updateDraft(text)}>
-                        {text}
-                        <ArrowRightLeft size={14} />
-                      </button>
-                    ))}
-                  </div>
                 </div>
-              )}
-            </section>
+              </section>
+            )}
             <section className="panel output-panel">
               <div className="panel-header">
                 <h2>{t('Ваше сообщение', 'Хабарламаңыз')}</h2>
@@ -424,7 +381,7 @@ export function Translator() {
                 </span>
               </div>
               <div className="output-body">
-                <label htmlFor="message" className="small-muted">
+                <label htmlFor="message" className="sr-only">
                   {t('Текст для собеседника', 'Әңгімелесушіге арналған мәтін')}
                 </label>
                 <textarea
@@ -432,10 +389,7 @@ export function Translator() {
                   value={draft}
                   onChange={(e) => updateDraft(e.target.value)}
                   maxLength={4000}
-                  placeholder={t(
-                    'Напишите то, что хотите сказать…',
-                    'Айтқыңыз келген ойды жазыңыз…',
-                  )}
+                  placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
                 />
                 <div className="textarea-footer">
                   <span>{draft.length}/4000</span>
@@ -460,12 +414,7 @@ export function Translator() {
                     </button>
                   </div>
                 </div>
-                <p className="small-muted">
-                  {t(
-                    'Ручной текст не переводится автоматически и не считается результатом распознавания.',
-                    'Қолмен енгізілген мәтін автоматты аударылмайды және тану нәтижесі болып саналмайды.',
-                  )}
-                </p>
+
                 <button
                   className="button button-primary full"
                   disabled={!draft.trim()}
@@ -508,34 +457,11 @@ export function Translator() {
                 <Link href="/settings" className="history-hint">
                   <ShieldCheck size={16} />
                   {user?.save_history
-                    ? t('История включена · настройки', 'Тарих қосулы · баптаулар')
-                    : t('История выключена · настройки', 'Тарих өшірулі · баптаулар')}
+                    ? t('История включена', 'Тарих қосулы')
+                    : t('История выключена', 'Тарих өшірулі')}
                 </Link>
               </div>
             </section>
-          </div>
-          <div className="how-it-works">
-            <div>
-              <span>01</span>
-              <p>
-                <strong>{t('Выберите способ', 'Тәсілді таңдаңыз')}</strong>
-                {t('Текст доступен уже сейчас', 'Мәтін қазір қолжетімді')}
-              </p>
-            </div>
-            <div>
-              <span>02</span>
-              <p>
-                <strong>{t('Проверьте сообщение', 'Хабарламаны тексеріңіз')}</strong>
-                {t('Исправляйте в своём темпе', 'Өз қарқыныңызбен түзетіңіз')}
-              </p>
-            </div>
-            <div>
-              <span>03</span>
-              <p>
-                <strong>{t('Продолжите разговор', 'Әңгімені жалғастырыңыз')}</strong>
-                {t('Покажите текст собеседнику', 'Мәтінді әңгімелесушіге көрсетіңіз')}
-              </p>
-            </div>
           </div>
         </>
       ) : (
@@ -543,13 +469,8 @@ export function Translator() {
           <div className="large-icon">
             <Search size={32} />
           </div>
-          <h2>{t('Найдите нужное значение', 'Қажетті мағынаны табыңыз')}</h2>
-          <p>
-            {t(
-              'Здесь будут проверенные видео целых фраз. Подписи отдельных слов не заменяют перевод предложения.',
-              'Мұнда толық сөйлемдердің тексерілген бейнелері болады. Жеке сөздердің атаулары сөйлем аудармасын алмастырмайды.',
-            )}
-          </p>
+          <h2>{t('Поиск жестов', 'Ымдарды іздеу')}</h2>
+          <p>{t('Перевод в жесты готовится.', 'Ым тіліне аудару дайындалуда.')}</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -628,7 +549,4 @@ export function Translator() {
 }
 function BookIcon() {
   return <Hand size={17} />;
-}
-function MessageIcon() {
-  return <Keyboard size={38} />;
 }

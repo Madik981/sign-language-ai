@@ -18,6 +18,7 @@ import { useApp } from './provider';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { HeaderTools } from './header-tools';
+import { AccountHeader } from './account-header';
 import { api, json, type User } from '@/lib/api';
 export function Shell({ children }: { children: ReactNode }) {
   const { t, user, openAuth, authOpen, closeAuth, offline, refresh } = useApp();
@@ -98,21 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
             Qolym.
           </Link>
           {!isWelcome && (
-            <>
-              <div className="breadcrumb">
-                {t('Моё пространство', 'Менің кеңістігім')}
-                <span>/</span>
-                <strong>
-                  {(pathname === '/history'
-                    ? t('История общения', 'Қарым-қатынас тарихы')
-                    : nav.find((n) => isActive(n.href))?.label) ||
-                    (pathname === '/settings'
-                      ? t('Настройки', 'Баптаулар')
-                      : t('Мой профиль', 'Менің профилім'))}
-                </strong>
-              </div>
-              <span className="early-badge">{t('РАННИЙ ДОСТУП', 'ЕРТЕ ҚОЛЖЕТІМДІЛІК')}</span>
-            </>
+            <span className="early-badge">{t('РАННИЙ ДОСТУП', 'ЕРТЕ ҚОЛЖЕТІМДІЛІК')}</span>
           )}
           <div className="topbar-actions">
             <HeaderTools key={`tools:${pathname}:${user?.id ?? 'guest'}`} />
@@ -136,6 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main id="main" className="main-content">
+          {(pathname === '/profile' || pathname === '/settings') && <AccountHeader />}
           {children}
         </main>
         {isWelcome && (
@@ -189,7 +177,7 @@ function AccountDropdown({ user }: { user: User }) {
   useEffect(() => {
     if (!open) return;
     firstLink.current?.focus();
-    function outside(event: PointerEvent) {
+    function outside(event: Event) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     function escape(event: KeyboardEvent) {
@@ -199,9 +187,11 @@ function AccountDropdown({ user }: { user: User }) {
       }
     }
     document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
     document.addEventListener('keydown', escape);
     return () => {
       document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
@@ -221,13 +211,7 @@ function AccountDropdown({ user }: { user: User }) {
   }
 
   return (
-    <div
-      className="account-dropdown"
-      ref={root}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
+    <div className="account-dropdown" ref={root}>
       <button
         ref={trigger}
         type="button"

@@ -15,6 +15,7 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   const titleId = useId();
   const { t } = useApp();
   useEffect(() => {
@@ -32,8 +33,27 @@ export function Modal({
       aria-labelledby={titleId}
       className={`modal ${wide ? 'wide' : ''}`}
       onCancel={onClose}
+      onPointerDown={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        backdropPress.current =
+          e.target === e.currentTarget &&
+          (e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom);
+      }}
+      onPointerCancel={() => {
+        backdropPress.current = false;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        const rect = e.currentTarget.getBoundingClientRect();
+        const outside =
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom;
+        if (backdropPress.current && e.target === e.currentTarget && outside) onClose();
+        backdropPress.current = false;
       }}
     >
       <div className="modal-top">
