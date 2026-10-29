@@ -161,15 +161,6 @@ export function Welcome() {
               ))}
             </div>
           </section>
-          <div className="gentle-note">
-            <ShieldCheck size={19} />
-            <p>
-              {t(
-                'Вы управляете своими данными. Камера включается только по нажатию, история — только по вашему согласию.',
-                'Деректеріңізді өзіңіз басқарасыз. Камера тек басқанда, тарих тек келісіміңізбен қосылады.',
-              )}
-            </p>
-          </div>
         </div>
         <aside className="dashboard-aside">
           <section className="panel goal-card">
@@ -255,15 +246,6 @@ export function Welcome() {
             <span>ФИЛОСОФИЯ QOLYM</span>
             <span className="quote-spark">✳</span>
           </section>
-          <div className="development-note">
-            <Sparkles size={16} />
-            <p>
-              {t(
-                'Мы в начале пути. Распознавание жестов и проверенные видео появятся после подготовки.',
-                'Біз жолдың басындамыз. Ымды тану мен тексерілген бейнелер дайын болғанда қосылады.',
-              )}
-            </p>
-          </div>
         </aside>
       </div>
     </>

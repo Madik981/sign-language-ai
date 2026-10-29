@@ -16,10 +16,18 @@ import {
 import { useApp } from './provider';
 import { ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
-import { api, json, type Lesson } from '@/lib/api';
+import { api, json, type Lesson, type LessonChanges } from '@/lib/api';
+import { LessonQuestProgress, LessonStreak } from './quests';
 
 type Feedback = { correct: boolean; correct_answer: number };
-type Result = { score: number; total: number; passed: boolean; xp: number; saved: boolean };
+type Result = {
+  score: number;
+  total: number;
+  passed: boolean;
+  xp: number;
+  saved: boolean;
+  changes?: LessonChanges;
+};
 
 export function LessonLoading() {
   const { t } = useApp();
@@ -72,6 +80,7 @@ function LessonRun({ id }: { id: string }) {
   const [answers, setAnswers] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [finishStage, setFinishStage] = useState<'summary' | 'streak' | 'quests'>('summary');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -99,7 +108,10 @@ function LessonRun({ id }: { id: string }) {
   }, [id, retry]);
   useEffect(() => {
     if (lesson) heading.current?.focus({ preventScroll: true });
-  }, [step, result, lesson]);
+  }, [step, result, lesson, finishStage]);
+  useEffect(() => {
+    if (result) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [result, finishStage]);
 
   async function answer(index: number) {
     if (!lesson || feedback || inFlight.current) return;
@@ -210,65 +222,103 @@ function LessonRun({ id }: { id: string }) {
         </header>
       )}
       {result ? (
-        <section className="lesson-finish">
-          <div className={`lesson-finish-emblem ${result.passed ? 'passed' : ''}`}>
-            {result.passed ? <Trophy size={48} /> : <RotateCcw size={44} />}
-            {result.passed && (
-              <>
-                <Star className="finish-spark one" size={22} />
-                <Sparkles className="finish-spark two" size={28} />
-              </>
-            )}
-          </div>
-          <h1 ref={heading} tabIndex={-1}>
-            {result.passed
-              ? t('Отличная работа!', 'Жарайсыз!')
-              : t('Попробуем ещё раз?', 'Тағы байқап көреміз бе?')}
-          </h1>
-          <p>
-            {result.passed
-              ? t('Урок завершён. Ещё один шаг вперёд.', 'Сабақ аяқталды. Тағы бір қадам алға.')
-              : t(
-                  'Ошибаться — часть обучения. Теперь вы знаете больше.',
-                  'Қателесу — оқудың бір бөлігі. Енді көбірек білесіз.',
+        <section className={`lesson-finish finish-${finishStage}`} key={finishStage}>
+          {finishStage === 'summary' ? (
+            <>
+              <div className={`lesson-finish-emblem ${result.passed ? 'passed' : ''}`}>
+                {result.passed ? <Trophy size={48} /> : <RotateCcw size={44} />}
+                {result.passed && (
+                  <>
+                    <Star className="finish-spark one" size={22} />
+                    <Sparkles className="finish-spark two" size={28} />
+                  </>
                 )}
-          </p>
-          <div className="lesson-finish-stats">
-            <div>
-              <CheckCircle2 size={22} />
-              <strong>
-                {result.score} / {result.total}
-              </strong>
-              <span>{t('верных ответов', 'дұрыс жауап')}</span>
-            </div>
-            <div>
-              <Star size={22} />
-              <strong>+{result.xp} XP</strong>
-              <span>{t('за этот урок', 'осы сабақ үшін')}</span>
-            </div>
-          </div>
+              </div>
+              <h1 ref={heading} tabIndex={-1}>
+                {result.passed
+                  ? t('Отличная работа!', 'Жарайсыз!')
+                  : t('Попробуем ещё раз?', 'Тағы байқап көреміз бе?')}
+              </h1>
+              <p>
+                {result.passed
+                  ? t('Урок завершён. Ещё один шаг вперёд.', 'Сабақ аяқталды. Тағы бір қадам алға.')
+                  : t(
+                      'Ошибаться — часть обучения. Теперь вы знаете больше.',
+                      'Қателесу — оқудың бір бөлігі. Енді көбірек білесіз.',
+                    )}
+              </p>
+              <div className="lesson-finish-stats">
+                <div>
+                  <CheckCircle2 size={22} />
+                  <strong>
+                    {result.score} / {result.total}
+                  </strong>
+                  <span>{t('верных ответов', 'дұрыс жауап')}</span>
+                </div>
+                <div>
+                  <Star size={22} />
+                  <strong>+{result.xp} XP</strong>
+                  <span>{t('за этот урок', 'осы сабақ үшін')}</span>
+                </div>
+              </div>
+            </>
+          ) : finishStage === 'streak' && result.changes ? (
+            <>
+              <LessonStreak changes={result.changes} />
+              <h1 ref={heading} tabIndex={-1}>
+                {t('Огонёк зажжён!', 'Жалын жанды!')}
+              </h1>
+              <p>{t('Сегодня вы сделали шаг вперёд.', 'Бүгін сіз алға қадам жасадыңыз.')}</p>
+            </>
+          ) : result.changes ? (
+            <>
+              <h1 ref={heading} tabIndex={-1}>
+                {t('Ваши задания', 'Сіздің тапсырмаларыңыз')}
+              </h1>
+              <p>{t('Каждый шаг приближает к цели.', 'Әр қадам мақсатқа жақындатады.')}</p>
+              <LessonQuestProgress changes={result.changes} />
+            </>
+          ) : null}
           <div className="lesson-finish-actions">
-            <button
-              className={`button ${result.passed ? 'button-outline' : 'button-primary'}`}
-              onClick={() => {
-                setResult(null);
-                setStep(0);
-                setAnswers([]);
-                setFeedback(null);
-                setError('');
-                attemptId.current = crypto.randomUUID();
-              }}
-            >
-              <RotateCcw size={18} />
-              {t('Повторить', 'Қайталау')}
-            </button>
-            <Link
-              href="/learn"
-              className={`button ${result.passed ? 'button-primary' : 'button-outline'}`}
-            >
-              {t('К урокам', 'Сабақтарға')}
-              <ArrowRight size={18} />
-            </Link>
+            {finishStage === 'quests' && (
+              <button
+                className={`button ${result.passed ? 'button-outline' : 'button-primary'}`}
+                onClick={() => {
+                  setResult(null);
+                  setFinishStage('summary');
+                  setStep(0);
+                  setAnswers([]);
+                  setFeedback(null);
+                  setError('');
+                  attemptId.current = crypto.randomUUID();
+                }}
+              >
+                <RotateCcw size={18} />
+                {t('Повторить', 'Қайталау')}
+              </button>
+            )}
+            {result.changes && finishStage !== 'quests' ? (
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() =>
+                  setFinishStage(
+                    finishStage === 'summary' && result.changes?.first_today ? 'streak' : 'quests',
+                  )
+                }
+              >
+                {t('Далее', 'Келесі')}
+                <ArrowRight size={18} />
+              </button>
+            ) : (
+              <Link
+                href="/learn"
+                className={`button ${result.passed ? 'button-primary' : 'button-outline'}`}
+              >
+                {t('К урокам', 'Сабақтарға')}
+                <ArrowRight size={18} />
+              </Link>
+            )}
           </div>
         </section>
       ) : (

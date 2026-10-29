@@ -5,6 +5,7 @@ import { Dictionary } from '@/components/dictionary';
 import { Learning } from '@/components/learning';
 import { History } from '@/components/history';
 import { Profile } from '@/components/profile';
+import { Quests } from '@/components/quests';
 export default async function Section({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   switch (section) {
@@ -18,6 +19,8 @@ export default async function Section({ params }: { params: Promise<{ section: s
       );
     case 'learn':
       return <Learning />;
+    case 'quests':
+      return <Quests />;
     case 'history':
       return <History />;
     case 'profile':

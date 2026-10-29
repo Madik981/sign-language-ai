@@ -7,6 +7,7 @@ import {
   ScanLine,
   BookOpen,
   GraduationCap,
+  ListChecks,
   UserRound,
   Hand,
   ArrowUpRight,
@@ -29,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
     { href: '/learn', label: t('Обучение', 'Оқу'), icon: GraduationCap },
     { href: '/translate', label: t('Переводчик', 'Аудармашы'), icon: ScanLine },
     { href: '/dictionary', label: t('Словарь', 'Сөздік'), icon: BookOpen },
+    { href: '/quests', label: t('Задания', 'Тапсырмалар'), icon: ListChecks },
   ];
   const isActive = (href: string) =>
     pathname === href ||

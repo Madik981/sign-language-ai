@@ -39,7 +39,27 @@ export type Progress = {
   streak: number;
   active_days: string[];
   today_count: number;
+  motivation: Motivation | null;
 };
+export type Quest = {
+  id: string;
+  title: Localized;
+  current: number;
+  target: number;
+  completed: boolean;
+};
+export type Achievement = Quest & { description: Localized };
+export type QuestPeriod = { starts_on: string; resets_at: string; tasks: Quest[] };
+export type Motivation = {
+  today: string;
+  streak: number;
+  today_count: number;
+  active_days: string[];
+  daily: QuestPeriod;
+  weekly: QuestPeriod;
+  achievements: Achievement[];
+};
+export type LessonChanges = { before: Motivation; after: Motivation; first_today: boolean };
 export type HistoryItem = {
   id: string;
   final_text: string;

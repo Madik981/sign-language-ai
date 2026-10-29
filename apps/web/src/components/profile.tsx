@@ -1,7 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { ActivityWeek } from './activity-week';
+import { Achievements } from './quests';
 import {
   UserRound,
   Flame,
@@ -130,27 +130,7 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                   )}
                 </p>
               </section>
-              <section className="panel achievement">
-                <span className={`achievement-icon ${progress.completed.length ? 'unlocked' : ''}`}>
-                  {progress.completed.length ? <Star size={30} /> : <LockKeyhole size={30} />}
-                </span>
-                <h2>{t('Первый шаг', 'Алғашқы қадам')}</h2>
-                <p>
-                  {progress.completed.length
-                    ? t(
-                        'Вы завершили первый вводный урок. Начало положено!',
-                        'Алғашқы кіріспе сабақты аяқтадыңыз. Бастама жасалды!',
-                      )
-                    : t(
-                        'Завершите один вводный урок, чтобы открыть первое достижение.',
-                        'Алғашқы жетістік үшін бір кіріспе сабақты аяқтаңыз.',
-                      )}
-                </p>
-                <Link href="/learn" className="text-link">
-                  {t('Продолжить обучение', 'Оқуды жалғастыру')}
-                  <ArrowRight size={17} />
-                </Link>
-              </section>
+              {progress.motivation && <Achievements items={progress.motivation.achievements} />}
             </div>
           </>
         ) : (

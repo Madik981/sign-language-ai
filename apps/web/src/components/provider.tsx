@@ -24,6 +24,7 @@ const emptyProgress: Progress = {
   streak: 0,
   active_days: [],
   today_count: 0,
+  motivation: null,
 };
 type ContextValue = {
   user: User | null;
@@ -104,6 +105,23 @@ export function Provider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale === 'kk' ? 'kk' : 'ru';
   }, [locale]);
+  useEffect(() => {
+    const reset = progress.motivation?.daily.resets_at;
+    if (!user || !reset) return;
+    const deadline = Date.parse(reset);
+    const timer = window.setTimeout(
+      () => void refresh(),
+      Math.max(1000, deadline - Date.now() + 100),
+    );
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() >= deadline) void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user?.id, progress.motivation?.daily.resets_at, refresh]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 5000);

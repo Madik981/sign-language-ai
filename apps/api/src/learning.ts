@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { Db } from './db';
 import { Identity, AuthGuard, UserRequest } from './identity';
 import { parse } from './validation';
+import { motivation, type Activity } from './motivation';
 type Step = {
   answer: number;
   title: Record<string, string>;
@@ -30,6 +31,13 @@ export class LearningController {
     private readonly db: Db,
     private readonly identity: Identity,
   ) {}
+  private async motivationFor(userId: string, db: Pick<Db, 'query'> = this.db, now = new Date()) {
+    const { rows } = await db.query(
+      "SELECT DISTINCT lesson_id, (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed",
+      [userId],
+    );
+    return motivation(rows as Activity[], now);
+  }
   @Get('courses')
   async courses() {
     return {
@@ -101,9 +109,18 @@ export class LearningController {
     const passed = score === steps.length;
     const userId = await this.identity.identify(req);
     let xp = 0;
+    let changes:
+      | {
+          before: ReturnType<typeof motivation>;
+          after: ReturnType<typeof motivation>;
+          first_today: boolean;
+        }
+      | undefined;
     if (userId) {
       const result = await this.db.transaction(async (c) => {
         await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [userId]);
+        const now = new Date();
+        const before = await this.motivationFor(userId, c, now);
         const existing = await c.query(
           'SELECT * FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
           [userId, input.client_id],
@@ -111,24 +128,44 @@ export class LearningController {
         if (existing.rows[0]) {
           if (existing.rows[0].lesson_id !== id || existing.rows[0].score !== score)
             throw new ConflictException('Ключ попытки уже использован');
-          return { xp: 0 };
+          return { xp: 0, changes: { before, after: before, first_today: false } };
         }
         await c.query(
-          'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
-          [randomUUID(), userId, input.client_id, id, score, steps.length, passed, rows[0].version],
+          'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+          [
+            randomUUID(),
+            userId,
+            input.client_id,
+            id,
+            score,
+            steps.length,
+            passed,
+            rows[0].version,
+            now,
+          ],
         );
+        let earnedXp = 0;
         if (passed) {
           const progress = await c.query(
             'INSERT INTO app.lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
             [userId, id],
           );
-          return { xp: progress.rowCount ? 20 : 0 };
+          earnedXp = progress.rowCount ? 20 : 0;
         }
-        return { xp: 0 };
+        const after = await this.motivationFor(userId, c, now);
+        return {
+          xp: earnedXp,
+          changes: {
+            before,
+            after,
+            first_today: passed && before.today_count === 0 && after.today_count > 0,
+          },
+        };
       });
       xp = result.xp;
+      changes = result.changes;
     }
-    return { score, total: steps.length, passed, feedback, xp, saved: !!userId };
+    return { score, total: steps.length, passed, feedback, xp, saved: !!userId, changes };
   }
   @Get('progress')
   @UseGuards(AuthGuard)
@@ -137,31 +174,14 @@ export class LearningController {
       'SELECT lesson_id,completed_at,xp FROM app.lesson_progress WHERE user_id=$1 ORDER BY completed_at',
       [req.userId],
     );
-    const days = await this.db.query(
-      "SELECT DISTINCT (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed ORDER BY day DESC LIMIT 366",
-      [req.userId],
-    );
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qyzylorda' }).format(
-      new Date(),
-    );
-    const todayCount = await this.db.query(
-      "SELECT count(DISTINCT lesson_id)::int AS count FROM app.learning_attempts WHERE user_id=$1 AND passed AND (created_at AT TIME ZONE 'Asia/Qyzylorda')::date=$2::date",
-      [req.userId, today],
-    );
-    const active = new Set(days.rows.map((x) => x.day));
-    const cursor = new Date(`${today}T12:00:00Z`);
-    if (!active.has(today)) cursor.setUTCDate(cursor.getUTCDate() - 1);
-    let streak = 0;
-    while (active.has(cursor.toISOString().slice(0, 10))) {
-      streak++;
-      cursor.setUTCDate(cursor.getUTCDate() - 1);
-    }
+    const motivation = await this.motivationFor(req.userId);
     return {
       completed: rows.map((x) => x.lesson_id),
       xp: rows.reduce((sum, x) => sum + x.xp, 0),
-      streak,
-      active_days: days.rows.map((x) => x.day),
-      today_count: todayCount.rows[0].count,
+      streak: motivation.streak,
+      active_days: motivation.active_days,
+      today_count: motivation.today_count,
+      motivation,
     };
   }
 }

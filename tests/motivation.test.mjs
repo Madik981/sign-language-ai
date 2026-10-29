@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+const source = await readFile(new URL('../apps/api/src/motivation.ts', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const { motivation } = await import(
+  `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
+);
+const row = (lesson_id, day) => ({ lesson_id, day });
+
+test('tasks count distinct lessons and days, repeats cannot inflate them', () => {
+  const state = motivation(
+    [
+      row('a', '2026-10-28'),
+      row('a', '2026-10-28'),
+      row('b', '2026-10-28'),
+      row('a', '2026-10-27'),
+      row('a', '2026-10-26'),
+      row('c', '2026-10-26'),
+    ],
+    new Date('2026-10-28T10:00:00Z'),
+  );
+  assert.deepEqual(
+    state.daily.tasks.map((t) => t.current),
+    [1, 2],
+  );
+  assert.deepEqual(
+    state.weekly.tasks.map((t) => t.current),
+    [3, 3],
+  );
+  assert.equal(state.streak, 3);
+  assert.equal(state.achievements.filter((a) => a.completed).length, 3);
+});
+
+test('Kazakhstan midnight resets daily tasks and Monday resets weekly tasks', () => {
+  const activity = [row('a', '2026-11-01'), row('b', '2026-10-31')];
+  const sunday = motivation(activity, new Date('2026-11-01T18:59:59Z'));
+  assert.equal(sunday.daily.tasks[0].completed, true);
+  assert.equal(sunday.weekly.tasks[0].current, 2);
+  assert.equal(sunday.daily.resets_at, '2026-11-01T19:00:00.000Z');
+  assert.equal(sunday.weekly.resets_at, sunday.daily.resets_at);
+  const monday = motivation(activity, new Date('2026-11-01T19:00:00Z'));
+  assert.equal(monday.today, '2026-11-02');
+  assert.equal(monday.weekly.starts_on, '2026-11-02');
+  assert.ok([...monday.daily.tasks, ...monday.weekly.tasks].every((t) => t.current === 0));
+  assert.equal(monday.streak, 2);
+});
+
+test('earned badges survive broken streaks and period changes', () => {
+  const activity = Array.from({ length: 7 }, (_, i) => row(`lesson-${i % 3}`, `2026-10-${20 + i}`));
+  const state = motivation(activity, new Date('2027-01-01T10:00:00Z'));
+  assert.equal(state.streak, 0);
+  assert.ok(state.achievements.every((a) => a.completed));
+  assert.ok(state.daily.tasks.every((t) => t.current === 0));
+  assert.equal(state.weekly.starts_on, '2026-12-28');
+});
+
+test('empty accounts have no earned badges or task progress', () => {
+  const state = motivation([], new Date('2026-10-29T10:00:00Z'));
+  assert.equal(state.today_count, 0);
+  assert.equal(state.streak, 0);
+  assert.ok(state.achievements.every((a) => !a.completed && a.current === 0));
+});

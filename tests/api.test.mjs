@@ -418,6 +418,8 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       });
       assert.equal(wrong.body.passed, false);
       assert.equal(wrong.body.xp, 0);
+      assert.equal(wrong.body.changes.first_today, false);
+      assert.deepEqual(wrong.body.changes.before, wrong.body.changes.after);
     });
     await t.test('concurrent repeat attempts do not farm XP', async () => {
       const attempt = { answers: [0, 1], client_id: randomUUID() };
@@ -426,18 +428,54 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         call('lessons/first-step/attempts', { method: 'POST', cookie: a.cookie, body: attempt }),
       ]);
       assert.equal(one.body.xp + two.body.xp, 20);
+      assert.equal(Number(one.body.changes.first_today) + Number(two.body.changes.first_today), 1);
+      const awarded = [one.body, two.body].find((r) => r.changes.first_today);
+      assert.equal(awarded.changes.before.daily.tasks[0].current, 0);
+      assert.equal(awarded.changes.after.daily.tasks[0].current, 1);
+      assert.equal(awarded.changes.after.achievements[0].completed, true);
       const repeat = await call('lessons/first-step/attempts', {
         method: 'POST',
         cookie: a.cookie,
         body: { ...attempt, client_id: randomUUID() },
       });
       assert.equal(repeat.body.xp, 0);
+      assert.equal(repeat.body.changes.first_today, false);
+      assert.deepEqual(repeat.body.changes.before, repeat.body.changes.after);
       const progress = (await call('progress', { cookie: a.cookie })).body;
       assert.equal(progress.xp, 20);
       assert.equal(progress.today_count, 1);
       assert.equal(progress.streak, 1);
+      assert.equal(progress.motivation.daily.tasks[1].current, 1);
+      const other = (await call('progress', { cookie: b.cookie })).body;
+      assert.equal(other.motivation.daily.tasks[0].current, 0);
+      assert.ok(other.motivation.achievements.every((item) => !item.completed));
+    });
+    await t.test('different lessons complete tasks and unlock badges immediately', async () => {
+      for (const [id, answers] of [
+        ['camera-ready', [2]],
+        ['your-settings', [0]],
+      ]) {
+        const result = await call(`lessons/${id}/attempts`, {
+          method: 'POST',
+          cookie: a.cookie,
+          body: { answers, client_id: randomUUID() },
+        });
+        assert.equal(result.status, 201);
+        assert.equal(result.body.saved, true);
+        assert.equal(result.body.changes.first_today, false);
+        assert.equal(result.body.changes.after.daily.tasks[1].completed, true);
+      }
+      const progress = (await call('progress', { cookie: a.cookie })).body;
+      assert.equal(progress.motivation.weekly.tasks[0].completed, true);
+      assert.equal(progress.motivation.weekly.tasks[1].current, 1);
+      assert.equal(
+        progress.motivation.achievements.find((item) => item.id === 'explorer').completed,
+        true,
+      );
+      assert.equal(progress.xp, 60);
     });
     await t.test('guests cannot list, read or submit lessons', async () => {
+      assert.equal((await call('progress')).status, 401);
       assert.equal((await call('courses')).status, 401);
       assert.equal((await call('lessons/first-step')).status, 401);
       const r = await call('lessons/camera-ready/attempts', {
