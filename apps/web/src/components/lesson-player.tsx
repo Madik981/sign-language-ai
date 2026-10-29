@@ -18,6 +18,7 @@ import { ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
 import { api, json, type Lesson, type LessonChanges } from '@/lib/api';
 import { LessonQuestProgress, LessonStreak } from './quests';
+import { useLessonSounds } from './use-lesson-sounds';
 
 type Feedback = { correct: boolean; correct_answer: number };
 type Result = {
@@ -75,6 +76,7 @@ export function LessonPlayer({ id }: { id: string }) {
 
 function LessonRun({ id }: { id: string }) {
   const { t, locale, refresh } = useApp();
+  const sounds = useLessonSounds();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
@@ -115,6 +117,7 @@ function LessonRun({ id }: { id: string }) {
 
   async function answer(index: number) {
     if (!lesson || feedback || inFlight.current) return;
+    sounds.unlock();
     inFlight.current = true;
     setBusy(true);
     setError('');
@@ -128,7 +131,10 @@ function LessonRun({ id }: { id: string }) {
         method: 'POST',
         body: json({ step, answer: index, version: lesson.version }),
       });
-      if (mounted.current) setFeedback(checked);
+      if (mounted.current) {
+        setFeedback(checked);
+        void sounds.play(checked.correct ? 'correct' : 'incorrect');
+      }
     } catch (e) {
       if (mounted.current) setError((e as Error).message);
     } finally {
@@ -139,6 +145,7 @@ function LessonRun({ id }: { id: string }) {
 
   async function next() {
     if (!lesson?.content || !feedback || inFlight.current) return;
+    sounds.unlock();
     if (step < lesson.content.length - 1) {
       setFeedback(null);
       setError('');
@@ -162,7 +169,10 @@ function LessonRun({ id }: { id: string }) {
           ),
         );
       }
-      if (mounted.current) setResult(completed);
+      if (mounted.current) {
+        setResult(completed);
+        void sounds.play('results');
+      }
       void refresh();
     } catch (e) {
       if (mounted.current) setError((e as Error).message);

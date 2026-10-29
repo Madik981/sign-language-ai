@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Clock3, LockKeyhole, Star, BookOpen, X } from 'lucide-react';
 import { useApp } from './provider';
-import { MiniArt, Loading, ErrorBox } from './ui';
+import { Loading, ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
 import { LessonTrail } from './lesson-trail';
+import { DailyQuestsCard } from './quests';
 export function Learning() {
   const { t, user, lessons, locale, progress, loading, offline, refresh } = useApp();
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
@@ -267,16 +268,7 @@ export function Learning() {
           </div>
         </section>
         <aside>
-          <div className="panel learning-note">
-            <MiniArt variant={2} accent={false} />
-            <h2>{t('Каждый шаг считается', 'Әр қадам маңызды')}</h2>
-            <p>
-              {t(
-                'Вводные уроки уже доступны. Практика жестов появится вместе с проверенными видео и моделью.',
-                'Кіріспе сабақтар қазір қолжетімді. Ым тәжірибесі тексерілген бейнелермен және модельмен бірге пайда болады.',
-              )}
-            </p>
-          </div>
+          <DailyQuestsCard />
           <Link href="/dictionary" className="learning-dictionary">
             <span className="icon-tile lavender">
               <BookOpen size={23} />

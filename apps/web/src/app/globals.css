@@ -5993,6 +5993,37 @@ a[href]:active {
   background: #eee5ff;
   color: #7440cc;
 }
+.learning-daily-quests {
+  min-height: 347px;
+  padding: 27px 23px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.learning-daily-quests .quest-group-heading {
+  margin: 0;
+}
+.learning-daily-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+.learning-daily-list .quest-row + .quest-row {
+  margin-top: 0;
+}
+.learning-daily-list .quest-label {
+  font-size: 0.9375rem;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .learning-daily-quests {
+    min-height: 0;
+    padding: 24px;
+  }
+}
 .quest-reset {
   margin-left: auto;
   font-size: 0.8125rem;

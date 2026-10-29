@@ -100,6 +100,35 @@ function QuestGroup({
   );
 }
 
+export function DailyQuestsCard() {
+  const { progress, t, refresh } = useApp();
+  const period = progress.motivation?.daily;
+  return (
+    <section className="panel learning-daily-quests">
+      <div className="quest-group-heading">
+        <span className="quest-period-icon" aria-hidden="true">
+          <Sun size={21} />
+        </span>
+        <h2>{t('На сегодня', 'Бүгінге')}</h2>
+      </div>
+      <div className="learning-daily-list">
+        {period ? (
+          period.tasks.map((quest) => <QuestRow key={period.starts_on + quest.id} quest={quest} />)
+        ) : (
+          <ErrorBox
+            message={t('Не удалось загрузить задания.', 'Тапсырмалар жүктелмеді.')}
+            retry={() => void refresh()}
+          />
+        )}
+      </div>
+      <Link href="/quests" className="button button-outline full">
+        {t('Все задания', 'Барлық тапсырмалар')}
+        <ArrowRight size={18} />
+      </Link>
+    </section>
+  );
+}
+
 export function Quests() {
   const { user, loading, offline, progress, refresh, t } = useApp();
   if (loading) return <Loading />;
