@@ -286,7 +286,8 @@ function AuthModal({ onClose }: { onClose: () => void }) {
       setUser(await api<User>('auth/me'));
       await refresh();
       onClose();
-      if (pathname === '/welcome') router.push('/learn');
+      if (register) router.push('/learn/first-step');
+      else if (pathname === '/welcome') router.push('/learn');
       notify(t('Добро пожаловать в Qolym', 'Qolym-ға қош келдіңіз'));
     } catch (e) {
       setError((e as Error).message);

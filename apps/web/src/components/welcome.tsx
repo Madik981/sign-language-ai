@@ -9,17 +9,14 @@ import {
   Check,
   Flame,
   Target,
-  ShieldCheck,
-  Sparkles,
   ChevronRight,
   LockKeyhole,
   MessageCircle,
 } from 'lucide-react';
 import { useApp } from './provider';
 import { HandsArt, MiniArt, TextLink, Loading } from './ui';
-import { LearningGate } from './learning-gate';
 export function Welcome() {
-  const { t, user, locale, lessons, progress, loading, openAuth } = useApp();
+  const { t, user, locale, lessons, progress, loading, openAuth, openRegistration } = useApp();
   const next = lessons.find((l) => l.published && !progress.completed.includes(l.id)) || lessons[0];
   return (
     <>
@@ -42,8 +39,8 @@ export function Welcome() {
                   'Әркімнің үні естілетін әлемге қарай шағын қадамдар.',
                 )}
               </p>
-              <Link href="/translate" className="button button-cream">
-                {t('Открыть переводчик', 'Аудармашыны ашу')}
+              <Link href="/learn" className="button button-cream">
+                {t('Начать обучение', 'Оқуды бастау')}
                 <ArrowRight size={18} />
               </Link>
             </div>
@@ -52,9 +49,6 @@ export function Welcome() {
               <div className="hello-chip">
                 <span>✦</span> {t('Привет!', 'Сәлем!')} <span className="chip-line" />{' '}
                 {t('Сәлем!', 'Привет!')}
-              </div>
-              <div className="hero-caption">
-                {t('Разные способы. Одно понимание.', 'Әртүрлі тәсіл. Ортақ түсіністік.')}
               </div>
             </div>
           </section>
@@ -86,7 +80,24 @@ export function Welcome() {
               <TextLink href="/learn">{t('Все уроки', 'Барлық сабақтар')}</TextLink>
             </div>
             {!user ? (
-              <LearningGate compact />
+              <div className="welcome-start-card">
+                <span className="icon-tile lavender" aria-hidden="true">
+                  <BookOpen size={30} />
+                </span>
+                <div className="welcome-start-copy">
+                  <h3>{t('Начнём с первого урока', 'Алғашқы сабақтан бастайық')}</h3>
+                  <p>
+                    {t(
+                      'Создайте аккаунт и учитесь в своём темпе.',
+                      'Тіркелгі жасап, өз қарқыныңызбен оқыңыз.',
+                    )}
+                  </p>
+                </div>
+                <button className="button button-primary" onClick={openRegistration}>
+                  {t('Начать', 'Бастау')}
+                  <ArrowRight size={18} />
+                </button>
+              </div>
             ) : loading ? (
               <Loading />
             ) : next ? (
