@@ -38,13 +38,20 @@ export function LessonLoading() {
   );
 }
 
+function LessonExit() {
+  const { t } = useApp();
+  return (
+    <Link href="/learn" className="lesson-exit" aria-label={t('Выйти из урока', 'Сабақтан шығу')}>
+      <X size={24} />
+    </Link>
+  );
+}
+
 export function LessonPlayer({ id }: { id: string }) {
-  const { t, user, loading } = useApp();
+  const { user, loading } = useApp();
   return (
     <div className="lesson-session">
-      <Link href="/learn" className="lesson-exit" aria-label={t('Выйти из урока', 'Сабақтан шығу')}>
-        <X size={24} />
-      </Link>
+      {(loading || !user) && <LessonExit />}
       {loading ? (
         <LessonLoading />
       ) : !user ? (
@@ -135,6 +142,14 @@ function LessonRun({ id }: { id: string }) {
         method: 'POST',
         body: json({ answers, client_id: attemptId.current }),
       });
+      if (!completed.saved) {
+        throw new Error(
+          t(
+            'Не удалось сохранить результат. Попробуйте ещё раз.',
+            'Нәтижені сақтау мүмкін болмады. Қайталап көріңіз.',
+          ),
+        );
+      }
       if (mounted.current) setResult(completed);
       void refresh();
     } catch (e) {
@@ -146,16 +161,22 @@ function LessonRun({ id }: { id: string }) {
   }
 
   if (!lesson)
-    return error ? (
-      <div className="lesson-loading">
-        <ErrorBox message={error} retry={() => setRetry((value) => value + 1)} />
-      </div>
-    ) : (
-      <LessonLoading />
+    return (
+      <>
+        <LessonExit />
+        {error ? (
+          <div className="lesson-loading">
+            <ErrorBox message={error} retry={() => setRetry((value) => value + 1)} />
+          </div>
+        ) : (
+          <LessonLoading />
+        )}
+      </>
     );
   if (!lesson.content?.length)
     return (
       <div className="lesson-loading">
+        <LessonExit />
         <h1>{t('Урок готовится', 'Сабақ дайындалуда')}</h1>
         <Link href="/learn" className="button button-outline">
           {t('К урокам', 'Сабақтарға')}
@@ -167,24 +188,27 @@ function LessonRun({ id }: { id: string }) {
 
   return (
     <>
-      <header className="lesson-session-header">
-        <div className="lesson-session-caption">
-          <span>{lesson.title[locale]}</span>
-          <span>
-            {completedCount} / {lesson.content.length}
-          </span>
-        </div>
-        <div
-          className="lesson-session-progress"
-          role="progressbar"
-          aria-label={t('Прогресс урока', 'Сабақ барысы')}
-          aria-valuemin={0}
-          aria-valuemax={lesson.content.length}
-          aria-valuenow={completedCount}
-        >
-          <span style={{ width: `${(completedCount / lesson.content.length) * 100}%` }} />
-        </div>
-      </header>
+      {!result && <LessonExit />}
+      {!result && (
+        <header className="lesson-session-header">
+          <div className="lesson-session-caption">
+            <span>{lesson.title[locale]}</span>
+            <span>
+              {completedCount} / {lesson.content.length}
+            </span>
+          </div>
+          <div
+            className="lesson-session-progress"
+            role="progressbar"
+            aria-label={t('Прогресс урока', 'Сабақ барысы')}
+            aria-valuemin={0}
+            aria-valuemax={lesson.content.length}
+            aria-valuenow={completedCount}
+          >
+            <span style={{ width: `${(completedCount / lesson.content.length) * 100}%` }} />
+          </div>
+        </header>
+      )}
       {result ? (
         <section className="lesson-finish">
           <div className={`lesson-finish-emblem ${result.passed ? 'passed' : ''}`}>
