@@ -143,5 +143,32 @@
     "duration": 5,
     "published": false,
     "content": []
+  },
+  {
+    "id": "asking-help",
+    "position": 7,
+    "title": { "ru": "Попросить о помощи", "kk": "Көмек сұрау" },
+    "description": { "ru": "Просьбы и поддержка в повседневных ситуациях", "kk": "Күнделікті жағдайлардағы өтініштер мен қолдау" },
+    "duration": 5,
+    "published": false,
+    "content": []
+  },
+  {
+    "id": "finding-way",
+    "position": 8,
+    "title": { "ru": "Найти дорогу", "kk": "Жол табу" },
+    "description": { "ru": "Места, направления и простые вопросы", "kk": "Орындар, бағыттар және қарапайым сұрақтар" },
+    "duration": 5,
+    "published": false,
+    "content": []
+  },
+  {
+    "id": "thanks-and-goodbye",
+    "position": 9,
+    "title": { "ru": "Спасибо и до встречи", "kk": "Рақмет, кездескенше" },
+    "description": { "ru": "Благодарность и завершение разговора", "kk": "Алғыс айту және әңгімені аяқтау" },
+    "duration": 5,
+    "published": false,
+    "content": []
   }
 ]

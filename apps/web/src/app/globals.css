@@ -350,6 +350,7 @@ a {
   position: relative;
 }
 .account-panel {
+  animation: lesson-enter 180ms ease-out;
   position: absolute;
   top: calc(100% + 14px);
   right: 0;

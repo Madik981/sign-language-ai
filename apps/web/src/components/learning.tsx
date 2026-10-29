@@ -11,6 +11,33 @@ export function Learning() {
   const [expandedLesson, setExpandedLesson] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
+  function scrollToPreview() {
+    const panel = document.getElementById('lesson-inline-preview');
+    const tile = document
+      .getElementById('lesson-trigger-' + expandedLesson)
+      ?.closest('.lesson-tile');
+    if (!panel || !tile) return;
+    const headerHeight = document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0;
+    const bounds = panel.getBoundingClientRect();
+    const tileTop = tile.getBoundingClientRect().top;
+    if (tileTop >= headerHeight + 16 && bounds.bottom <= window.innerHeight - 90) return;
+    window.scrollTo({
+      top: window.scrollY + tileTop - headerHeight - 16,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }
+  useEffect(() => {
+    if (
+      !expandedLesson ||
+      closing ||
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const frame = requestAnimationFrame(scrollToPreview);
+    return () => cancelAnimationFrame(frame);
+  }, [expandedLesson, closing]);
   useEffect(() => {
     if (!closing) return;
     // Also finish when motion preferences change during the closing animation.
@@ -161,6 +188,7 @@ export function Learning() {
                 inert={closing}
                 aria-hidden={closing || undefined}
                 onAnimationEnd={(event) => {
+                  if (event.target === event.currentTarget && !closing) scrollToPreview();
                   if (event.target === event.currentTarget && closing) {
                     setExpandedLesson(null);
                     setClosing(false);
