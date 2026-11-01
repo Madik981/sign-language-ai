@@ -6,23 +6,19 @@
 
 ## Быстрый запуск
 
-Нужны Node.js 20.9+ (для новой установки рекомендуется поддерживаемая LTS 22/24), npm и PostgreSQL 17. Зависимости зафиксированы в `package-lock.json`.
+Нужны Node.js 20.9+ (для новой установки рекомендуется поддерживаемая LTS 22/24), npm и запущенный Docker Desktop. PostgreSQL 17 запускается в контейнере. Зависимости зафиксированы в `package-lock.json`.
 
 ```powershell
 npm ci
 Copy-Item .env.example .env
-docker compose up -d db
+npm run db:up
 npm run db:migrate
 npm run dev
 ```
 
-Если PostgreSQL 17 уже установлен в Windows, вместо Docker можно выполнить:
+Docker создаёт базу **qolym** на **127.0.0.1:5432**, контейнер `qolym-db-1` и постоянный том `qolym_pg`. Порт 5432 должен быть свободен. `npm run db:up` ждёт готовности PostgreSQL; прежняя команда `npm run db:local` теперь тоже запускает Docker. Пароль из примера предназначен для локальной разработки. При его изменении `POSTGRES_PASSWORD` и пароль в `DATABASE_URL` должны совпадать; переменные инициализации контейнера применяются при создании пустого тома.
 
-```powershell
-npm run db:local
-```
-
-Скрипт создаёт **отдельный** кластер `.local/postgres`, слушающий только `127.0.0.1:55432`; системную БД на 5432 не меняет. Если PostgreSQL установлен иначе, задайте `$env:PG_BIN`. Пароль из примера предназначен для локальной разработки. Не запускайте Docker и этот кластер одновременно на одном порту.
+Для pgAdmin зарегистрируйте сервер с Host `127.0.0.1`, Port `5432`, Maintenance database `qolym`, Username `qolym`, Password из `.env` (в примере — `qolym_local`). Таблицы: **Databases → qolym → Schemas → app → Tables**. Аккаунты находятся в `users`, попытки — в `learning_attempts`, прогресс — в `lesson_progress`.
 
 - Интерфейс: [http://localhost:3000](http://localhost:3000)
 - API: [http://127.0.0.1:4000/v1/health](http://127.0.0.1:4000/v1/health)
@@ -34,7 +30,7 @@ npm run db:local
 
 ## Что работает
 
-В режиме разработки `localhost` и `127.0.0.1` на порту из `WEB_ORIGIN` принимаются как два локальных адреса приложения. Это исправляет ошибку регистрации «Недопустимый источник запроса». В production разрешён только настроенный origin. Внутренние имена cookie, БД и npm workspaces сохранены для совместимости существующих установок; пользовательский бренд — Qolym.
+В режиме разработки `localhost` и `127.0.0.1` на порту из `WEB_ORIGIN` принимаются как два локальных адреса приложения. Это исправляет ошибку регистрации «Недопустимый источник запроса». В production разрешён только настроенный origin. База называется `qolym`; внутренние имена cookie и npm workspaces сохранены для совместимости существующих установок.
 
 - Главный экран обучения `/learn`, отдельная приветственная страница с обзором `/welcome` (доступна по логотипу) и профиль через меню аватарки в хэдере.
 - Текстовый ввод, подсказки начала диалога, отмена, очистка, копирование и крупный показ собеседнику.
@@ -79,7 +75,7 @@ apps/web/src/lib/          HTTP-клиент, типы, контракт буф�
 apps/api/src/              NestJS: identity, catalog, translation, learning
 apps/api/migrations/       Версионированные SQL-миграции рабочей реализации
 data/                     Черновики каталога и вводные уроки ru/kk
-scripts/                  Миграции и отдельная локальная PostgreSQL
+scripts/                  Миграции и запуск Docker PostgreSQL
 tests/                    HTTP/БД-интеграция и контракт буфера
 docs/IMPLEMENTATION.md     Соответствие требованиям и границы готовности
 docs/API.md                Маршруты и интеграция будущей ML
@@ -89,10 +85,10 @@ docs/API.md                Маршруты и интеграция будуще
 
 Старая описательная схема в `docs/DATABASE_SCHEMA.md` шире текущего этапа. Её 28 таблиц не объявляются полностью реализованными. Уже существовавшие удаления `database/*` не отменены; рабочие миграции находятся в `apps/api/migrations`. Подробности — в [IMPLEMENTATION](docs/IMPLEMENTATION.md).
 
-Остановка обычного dev-сервера — Ctrl+C. Отдельная нативная БД:
+Остановка обычного dev-сервера — Ctrl+C. Остановка Docker PostgreSQL с сохранением данных в томе:
 
 ```powershell
-& 'C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe' -D "$PWD\.local\postgres" -m fast stop
+npm run db:stop
 ```
 
 Справка использованных фреймворков: [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting), [NestJS](https://docs.nestjs.com/).
