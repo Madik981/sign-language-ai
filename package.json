@@ -9,7 +9,9 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev -w @signa/api\" \"npm run dev -w @signa/web\"",
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "npm run dev -w @signa/web",
+    "dev:backend": "npm run dev -w @signa/api",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "db:migrate": "node --env-file=.env scripts/migrate.mjs",
