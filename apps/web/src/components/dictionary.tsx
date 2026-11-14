@@ -6,9 +6,10 @@ import { useApp } from './provider';
 import { Select } from './select';
 import { Modal, Loading, ErrorBox, Empty } from './ui';
 import { MovingHighlight } from './moving-highlight';
+import { NewIndicator } from './new-indicator';
 import { api, type Sign, type Track } from '@/lib/api';
 export function Dictionary() {
-  const { t, locale, track, setTrack } = useApp(),
+  const { t, locale, track, setTrack, isUnread, markRead } = useApp(),
     params = useSearchParams();
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(params.get('category') || 'all'),
@@ -164,11 +165,19 @@ export function Dictionary() {
       ) : (
         <div className="dictionary-grid">
           {signs.map((s) => (
-            <button key={s.id} className="sign-card" onClick={() => setSelected(s)}>
+            <button
+              key={s.id}
+              className="sign-card"
+              onClick={() => {
+                setSelected(s);
+                markRead(`sign:${s.id}`);
+              }}
+            >
               <div
                 className={`sign-art tone-${s.category === 'greetings' ? 0 : s.category === 'alphabet' ? 1 : s.category === 'daily' ? 2 : 3}`}
               >
                 <div className="sign-art-circle" />
+                <NewIndicator unread={isUnread(`sign:${s.id}`)} />
                 {s.kind === 'letter' ? (
                   <strong>{s.labels[locale]}</strong>
                 ) : s.kind === 'phrase' ? (

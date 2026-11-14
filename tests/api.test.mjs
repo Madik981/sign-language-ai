@@ -101,6 +101,149 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       ).rows[0];
       assert.notEqual(s.token_hash, a.cookie.split('=')[1]);
     });
+    await t.test(
+      'new indicators belong to the account and concurrent reads are idempotent',
+      async () => {
+        assert.deepEqual((await call('auth/me', { cookie: a.cookie })).body.read_items, []);
+        assert.deepEqual((await call('auth/me', { cookie: b.cookie })).body.read_items, []);
+        const signId = (await pool.query('SELECT id FROM app.signs ORDER BY id LIMIT 1')).rows[0]
+          .id;
+        const first = ['section:learn', 'section:translate', `sign:${signId}`];
+        const second = [
+          'section:dictionary',
+          'section:quests',
+          'topic:greetings',
+          'banner:learning',
+        ];
+        const responses = await Promise.all([
+          call('ui/read-items', { method: 'POST', cookie: a.cookie, body: { items: first } }),
+          call('ui/read-items', { method: 'POST', cookie: a.cookie, body: { items: second } }),
+          call('ui/read-items', { method: 'POST', cookie: a.cookie, body: { items: first } }),
+        ]);
+        for (const response of responses) assert.equal(response.status, 201);
+        const initial = (await call('auth/me', { cookie: b.cookie })).body;
+        const expected = [
+          ...first,
+          ...second.filter((key) => key !== 'section:quests'),
+          ...initial.notifications.quest_read_items,
+        ].sort();
+        assert.deepEqual((await call('auth/me', { cookie: a.cookie })).body.read_items, expected);
+        const login = await call('auth/login', {
+          method: 'POST',
+          body: { email: a.email, password: 'Test-password-2026' },
+        });
+        assert.equal(login.status, 201);
+        assert.deepEqual(
+          (await call('auth/me', { cookie: login.cookie })).body.read_items,
+          expected,
+        );
+        assert.deepEqual((await call('auth/me', { cookie: b.cookie })).body.read_items, []);
+        const exported = (await call('account/export', { cookie: a.cookie })).body;
+        assert.deepEqual(exported.profile.read_items, expected);
+        assert.deepEqual(
+          exported.ui_read_items.map((item) => item.item_key),
+          expected,
+        );
+        assert.deepEqual(
+          (await call('account/export', { cookie: b.cookie })).body.ui_read_items,
+          [],
+        );
+        assert.equal(
+          (
+            await pool.query('SELECT count(*)::int n FROM app.ui_read_items WHERE user_id=$1', [
+              a.body.id,
+            ])
+          ).rows[0].n,
+          expected.length,
+        );
+      },
+    );
+    await t.test(
+      'read indicators require a session and validate all items before saving',
+      async () => {
+        assert.equal(
+          (await call('ui/read-items', { method: 'POST', body: { items: ['section:learn'] } }))
+            .status,
+          401,
+        );
+        for (const body of [
+          { items: [] },
+          { items: ['section:settings'] },
+          { items: ['section:learn'], user_id: a.body.id },
+          { items: ['sign:../../users'] },
+          { items: Array(21).fill('section:learn') },
+        ])
+          assert.equal(
+            (await call('ui/read-items', { method: 'POST', cookie: b.cookie, body })).status,
+            400,
+          );
+        assert.equal(
+          (
+            await call('ui/read-items', {
+              method: 'POST',
+              cookie: b.cookie,
+              body: { items: ['topic:daily', 'sign:missing-sign'] },
+            })
+          ).status,
+          404,
+        );
+        assert.deepEqual((await call('auth/me', { cookie: b.cookie })).body.read_items, []);
+      },
+    );
+    await t.test(
+      'dictionary needs every card and quest reads acknowledge only current periods',
+      async () => {
+        const initial = (await call('auth/me', { cookie: b.cookie })).body;
+        assert.ok(initial.notifications.unread_items.includes('section:dictionary'));
+        const visit = await call('ui/read-items', {
+          method: 'POST',
+          cookie: b.cookie,
+          body: { items: ['section:dictionary', 'topic:greetings'] },
+        });
+        assert.ok(visit.body.notifications.unread_items.includes('section:dictionary'));
+        assert.ok(visit.body.notifications.unread_items.includes('topic:greetings'));
+        const catalog = (await pool.query('SELECT id,category FROM app.signs ORDER BY id')).rows;
+        const allButLast = catalog.slice(0, -1).map((sign) => `sign:${sign.id}`);
+        const partial = await call('ui/read-items', {
+          method: 'POST',
+          cookie: b.cookie,
+          body: { items: allButLast },
+        });
+        assert.equal(partial.status, 201);
+        assert.ok(partial.body.notifications.unread_items.includes('section:dictionary'));
+        const last = await call('ui/read-items', {
+          method: 'POST',
+          cookie: b.cookie,
+          body: { items: [`sign:${catalog.at(-1).id}`] },
+        });
+        assert.equal(last.status, 201);
+        assert.ok(!last.body.notifications.unread_items.includes('section:dictionary'));
+        assert.ok(!last.body.notifications.unread_items.some((key) => key.startsWith('topic:')));
+        assert.ok(last.body.notifications.unread_items.includes('section:quests'));
+        const future = await call('ui/read-items', {
+          method: 'POST',
+          cookie: b.cookie,
+          body: { items: ['quests:daily:2099-01-01'] },
+        });
+        assert.equal(future.status, 409);
+        const seen = await call('ui/read-items', {
+          method: 'POST',
+          cookie: b.cookie,
+          body: { items: initial.notifications.quest_read_items },
+        });
+        assert.equal(seen.status, 201);
+        assert.ok(!seen.body.notifications.unread_items.includes('section:quests'));
+        const reloaded = (await call('auth/me', { cookie: b.cookie })).body;
+        assert.ok(!reloaded.notifications.unread_items.includes('section:quests'));
+        assert.ok(!reloaded.read_items.includes('quests:daily:2099-01-01'));
+        assert.ok(!reloaded.read_items.includes('section:quests'));
+        assert.ok(
+          (await call('auth/me', { cookie: a.cookie })).body.notifications.unread_items.includes(
+            'section:dictionary',
+          ),
+        );
+      },
+    );
     await t.test('CSRF origin and custom header are enforced', async () => {
       for (const Origin of [
         'http://localhost:3001',
@@ -582,6 +725,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         'learning_attempts',
         'lesson_progress',
         'quest_rewards',
+        'ui_read_items',
       ])
         assert.equal(
           (

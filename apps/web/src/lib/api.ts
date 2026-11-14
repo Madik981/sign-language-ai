@@ -1,6 +1,11 @@
 export type Locale = 'ru' | 'kk';
 export type Track = 'rsl' | 'krsl';
 export type Localized = Record<Locale, string>;
+export type UiNotifications = {
+  unread_items: string[];
+  quest_read_items: string[];
+  expires_at: string;
+};
 export type User = {
   id: string;
   display_name: string;
@@ -10,6 +15,8 @@ export type User = {
   sign_language: Track;
   save_history: boolean;
   daily_goal: number;
+  read_items: string[];
+  notifications: UiNotifications;
 };
 export type Lesson = {
   id: string;

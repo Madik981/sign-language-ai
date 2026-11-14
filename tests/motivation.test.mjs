@@ -10,6 +10,73 @@ const { motivation, pendingQuestRewards, QUEST_XP } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );
 const row = (lesson_id, day) => ({ lesson_id, day });
+const uiSource = await readFile(
+  new URL('../apps/api/src/ui-notifications.ts', import.meta.url),
+  'utf8',
+);
+const uiCompiled = ts.transpileModule(uiSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const { uiNotifications, questReadKeys } = await import(
+  `data:text/javascript;base64,${Buffer.from(uiCompiled).toString('base64')}`
+);
+
+test('dictionary and topic indicators remain until every card is read, including new cards', () => {
+  const catalog = [
+    { id: 'hello', category: 'greetings' },
+    { id: 'bye', category: 'greetings' },
+    { id: 'water', category: 'daily' },
+  ];
+  const periods = motivation([], new Date('2026-11-14T10:00:00Z'));
+  const opened = ['section:dictionary', 'topic:greetings'];
+  const state = (read, cards = catalog) => uiNotifications(read, cards, periods).unread_items;
+  assert.ok(state(opened).includes('section:dictionary'));
+  assert.ok(state([...opened, 'sign:hello']).includes('topic:greetings'));
+  const greetingsRead = [...opened, 'sign:hello', 'sign:bye'];
+  assert.ok(!state(greetingsRead).includes('topic:greetings'));
+  assert.ok(state(greetingsRead).includes('section:dictionary'));
+  const allRead = [...greetingsRead, 'sign:water'];
+  assert.ok(!state(allRead).includes('section:dictionary'));
+  assert.ok(
+    state(allRead, [...catalog, { id: 'thanks', category: 'greetings' }]).includes(
+      'section:dictionary',
+    ),
+  );
+  assert.ok(!state([], []).includes('section:dictionary'));
+});
+
+test('quest notifications return at Kazakhstan midnight and Monday regardless of legacy section reads', () => {
+  const beforeMidnight = motivation([], new Date('2026-11-15T18:59:59Z'));
+  const dailyReset = motivation([], new Date('2026-11-14T19:00:00Z'));
+  const previousDay = motivation([], new Date('2026-11-14T18:59:59Z'));
+  const monday = motivation([], new Date('2026-11-15T19:00:00Z'));
+  const read = ['section:quests', ...questReadKeys(beforeMidnight)];
+  assert.ok(!uiNotifications(read, [], beforeMidnight).unread_items.includes('section:quests'));
+  assert.ok(
+    uiNotifications(['section:quests'], [], beforeMidnight).unread_items.includes('section:quests'),
+  );
+  assert.ok(
+    uiNotifications(questReadKeys(previousDay), [], dailyReset).unread_items.includes(
+      'section:quests',
+    ),
+  );
+  assert.equal(questReadKeys(previousDay)[1], questReadKeys(dailyReset)[1]);
+  assert.notEqual(questReadKeys(beforeMidnight)[1], questReadKeys(monday)[1]);
+  assert.ok(uiNotifications(read, [], monday).unread_items.includes('section:quests'));
+  assert.ok(
+    uiNotifications(
+      [read[0], questReadKeys(monday)[0], ...read.slice(1)],
+      [],
+      monday,
+    ).unread_items.includes('section:quests'),
+  );
+  assert.ok(
+    !uiNotifications([...read, ...questReadKeys(monday)], [], monday).unread_items.includes(
+      'section:quests',
+    ),
+  );
+  assert.equal(uiNotifications(read, [], beforeMidnight).expires_at, '2026-11-15T19:00:00.000Z');
+});
 
 test('tasks count distinct lessons and days, repeats cannot inflate them', () => {
   const state = motivation(

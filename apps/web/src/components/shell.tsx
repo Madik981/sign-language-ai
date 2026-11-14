@@ -14,15 +14,20 @@ import {
   ArrowRight,
   ShieldCheck,
   Settings2,
+  X,
 } from 'lucide-react';
 import { useApp } from './provider';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { HeaderTools } from './header-tools';
 import { AccountHeader } from './account-header';
+import { NewIndicator } from './new-indicator';
 import { api, json, type User } from '@/lib/api';
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, user, openAuth, authOpen, closeAuth, offline, refresh } = useApp();
+  const { t, user, loading, openAuth, authOpen, closeAuth, offline, refresh, isUnread, markRead } =
+    useApp();
+  const [guestBannerDismissed, setGuestBannerDismissed] = useState(false);
+  const bannerDismissed = user ? !isUnread('banner:learning') : guestBannerDismissed;
   const pathname = usePathname();
   const isWelcome = pathname === '/welcome';
   const isLesson = pathname.startsWith('/learn/');
@@ -66,26 +71,39 @@ export function Shell({ children }: { children: ReactNode }) {
                 className={`nav-link ${isActive(n.href) ? 'active' : ''}`}
                 aria-current={isActive(n.href) ? 'page' : undefined}
                 data-active={isActive(n.href)}
+                onClick={() => markRead(`section:${n.href.slice(1)}`)}
               >
                 <n.icon size={21} />
                 <span>{n.label}</span>
+                <NewIndicator unread={isUnread(`section:${n.href.slice(1)}`)} />
               </Link>
             ))}
           </MovingHighlight>
           <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <div className="note-symbol">✳</div>
-              <strong>
-                {t('Понимание начинается', 'Түсіністік алғашқы')}
-                <br />
-                {t('с первого шага', 'қадамнан басталады')}
-              </strong>
-              <p>{t('Идём в вашем темпе.', 'Өз қарқыныңызбен жүріңіз.')}</p>
-              <Link href="/learn">
-                {t('Сделать первый шаг', 'Алғашқы қадам')}
-                <ArrowUpRight size={17} />
-              </Link>
-            </div>
+            {!loading && !bannerDismissed && (
+              <div className="sidebar-note">
+                <button
+                  className="icon-button sidebar-note-close"
+                  aria-label={t('Скрыть баннер обучения', 'Оқу баннерін жасыру')}
+                  onClick={() =>
+                    user ? markRead('banner:learning') : setGuestBannerDismissed(true)
+                  }
+                >
+                  <X size={16} />
+                </button>
+                <div className="note-symbol">✳</div>
+                <strong>
+                  {t('Понимание начинается', 'Түсіністік алғашқы')}
+                  <br />
+                  {t('с первого шага', 'қадамнан басталады')}
+                </strong>
+                <p>{t('Идём в вашем темпе.', 'Өз қарқыныңызбен жүріңіз.')}</p>
+                <Link href="/learn" onClick={() => markRead('section:learn')}>
+                  {t('Сделать первый шаг', 'Алғашқы қадам')}
+                  <ArrowUpRight size={17} />
+                </Link>
+              </div>
+            )}
             <div className="sidebar-footer">
               © 2026 Qolym · {t('Сделано для понимания', 'Түсіністік үшін жасалған')}
             </div>
@@ -161,9 +179,11 @@ export function Shell({ children }: { children: ReactNode }) {
               href={n.href}
               aria-current={isActive(n.href) ? 'page' : undefined}
               data-active={isActive(n.href)}
+              onClick={() => markRead(`section:${n.href.slice(1)}`)}
             >
               <n.icon size={22} />
               <span>{n.label}</span>
+              <NewIndicator unread={isUnread(`section:${n.href.slice(1)}`)} />
             </Link>
           ))}
         </MovingHighlight>

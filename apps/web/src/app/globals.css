@@ -20,6 +20,7 @@
   --lavender-ink: #7237cb;
   --soft-yellow: #fff0c6;
   --yellow-ink: #725015;
+  --notification: #ffc846;
   --radius: 20px;
   --shadow: 0 5px 20px #203c2a03;
 }
@@ -216,10 +217,11 @@ a {
   gap: 7px;
 }
 .nav-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 16px;
+  padding: 13px 34px 13px 16px;
   border-radius: 12px;
   color: #7a837e;
   font-size: var(--text-15);
@@ -247,6 +249,52 @@ a {
   background: #f7f6ef;
   border-radius: 14px;
   position: relative;
+}
+.sidebar-note .sidebar-note-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--yellow-ink);
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+}
+.sidebar-note .sidebar-note-close:hover {
+  background: #7250150d;
+}
+.new-indicator {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--notification);
+  pointer-events: none;
+  flex-shrink: 0;
+  opacity: 1;
+  transform: rotate(20deg) scale(1);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.new-indicator[data-unread='false'] {
+  opacity: 0;
+  transform: rotate(20deg) scale(0.4);
+}
+.nav-link > .new-indicator {
+  right: 16px;
+  top: calc(50% - 4.5px);
+}
+.mobile-nav a {
+  position: relative;
+}
+.mobile-nav a > .new-indicator {
+  top: 1px;
+  right: calc(50% - 23px);
+}
+.topic-card {
+  position: relative;
+}
+.topic-card > .new-indicator {
+  top: 18px;
+  right: 18px;
 }
 .note-symbol {
   font-size: 36px;
@@ -1964,16 +2012,11 @@ a {
   border-radius: 50%;
   opacity: 0.12;
 }
-.sign-art:after {
-  content: '';
+.sign-art > .new-indicator {
   width: 10px;
   height: 10px;
-  position: absolute;
   right: 18px;
   top: 18px;
-  border-radius: 3px;
-  background: #ffc846;
-  transform: rotate(20deg);
 }
 .sign-art > svg {
   transform: rotate(-15deg);

@@ -16,6 +16,7 @@ import {
   type Track,
   type Lesson,
   type Progress,
+  type UiNotifications,
   json,
 } from '@/lib/api';
 const emptyProgress: Progress = {
@@ -48,6 +49,8 @@ type ContextValue = {
   closeAuth: () => void;
   notify: (message: string) => void;
   savePreferences: (values: Partial<User>) => Promise<void>;
+  isUnread: (item: string) => boolean;
+  markRead: (...items: string[]) => void;
   draft: string;
   setDraft: (v: string) => void;
   clearPrivateState: () => void;
@@ -68,6 +71,7 @@ export function Provider({ children }: { children: ReactNode }) {
     [draft, setDraft] = useState('');
   const notify = useCallback((message: string) => setToast(message), []);
   const refreshVersion = useRef(0);
+  const pendingReads = useRef(new Set<string>());
   const refresh = useCallback(async () => {
     const version = ++refreshVersion.current;
     try {
@@ -106,7 +110,7 @@ export function Provider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale === 'kk' ? 'kk' : 'ru';
   }, [locale]);
   useEffect(() => {
-    const reset = progress.motivation?.daily.resets_at;
+    const reset = user?.notifications.expires_at;
     if (!user || !reset) return;
     const deadline = Date.parse(reset);
     const timer = window.setTimeout(
@@ -121,7 +125,7 @@ export function Provider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [user?.id, progress.motivation?.daily.resets_at, refresh]);
+  }, [user?.id, user?.notifications.expires_at, refresh]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 5000);
@@ -133,6 +137,82 @@ export function Provider({ children }: { children: ReactNode }) {
     setLocaleState(me.ui_locale);
     setOutputLocale(me.output_locale);
     setTrack(me.sign_language);
+  }
+  function markRead(...items: string[]) {
+    if (!user) return;
+    const userId = user.id;
+    const targets = items.flatMap((item) =>
+      item === 'section:dictionary' || item.startsWith('topic:')
+        ? []
+        : item === 'section:quests'
+          ? user.notifications.quest_read_items
+          : [item],
+    );
+    const unread = [...new Set(targets)].filter(
+      (item) => !user.read_items.includes(item) && !pendingReads.current.has(`${userId}:${item}`),
+    );
+    if (!unread.length) return;
+    unread.forEach((item) => pendingReads.current.add(`${userId}:${item}`));
+    const merge = (readItems: string[]) =>
+      setUser((current) =>
+        current?.id === userId
+          ? { ...current, read_items: [...new Set([...current.read_items, ...readItems])] }
+          : current,
+      );
+    merge(unread);
+    const dismissed = user.notifications.unread_items.filter(
+      (item) => targets.includes(item) || (item === 'section:quests' && items.includes(item)),
+    );
+    setUser((current) =>
+      current?.id === userId
+        ? {
+            ...current,
+            notifications: {
+              ...current.notifications,
+              unread_items: current.notifications.unread_items.filter(
+                (item) => !dismissed.includes(item),
+              ),
+            },
+          }
+        : current,
+    );
+    void api<{ read_items: string[]; notifications: UiNotifications }>('ui/read-items', {
+      method: 'POST',
+      body: json({ items: unread }),
+      keepalive: true,
+    })
+      .then((result) => {
+        merge(result.read_items);
+        setUser((current) =>
+          current?.id === userId &&
+          current.sign_language === user.sign_language &&
+          Date.parse(result.notifications.expires_at) >=
+            Date.parse(current.notifications.expires_at)
+            ? { ...current, notifications: result.notifications }
+            : current,
+        );
+      })
+      .catch((error) => {
+        setUser((current) =>
+          current?.id === userId
+            ? {
+                ...current,
+                read_items: current.read_items.filter((item) => !unread.includes(item)),
+                notifications: {
+                  ...current.notifications,
+                  unread_items: [...new Set([...current.notifications.unread_items, ...dismissed])],
+                },
+              }
+            : current,
+        );
+        if (error instanceof ApiError && error.status === 409) void refresh();
+        notify(
+          locale === 'ru'
+            ? 'Не удалось сохранить просмотр. Попробуйте ещё раз.'
+            : 'Қаралғанын сақтау мүмкін болмады. Қайталап көріңіз.',
+        );
+      })
+      .finally(() => unread.forEach((item) => pendingReads.current.delete(`${userId}:${item}`)));
   }
   function setLocale(value: Locale) {
     setLocaleState(value);
@@ -177,6 +257,12 @@ export function Provider({ children }: { children: ReactNode }) {
         closeAuth: () => setAuthOpen(false),
         notify,
         savePreferences,
+        isUnread: (item) =>
+          !!user &&
+          (item.startsWith('section:') || item.startsWith('topic:')
+            ? user.notifications.unread_items.includes(item)
+            : !user.read_items.includes(item)),
+        markRead,
         draft,
         setDraft,
         clearPrivateState,

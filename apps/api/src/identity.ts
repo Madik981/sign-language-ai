@@ -10,6 +10,7 @@ import {
   Res,
   UnauthorizedException,
   ConflictException,
+  NotFoundException,
   UseGuards,
   CanActivate,
   ExecutionContext,
@@ -21,6 +22,8 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import { Db } from './db';
 import { parse, locale, track } from './validation';
+import { motivation } from './motivation';
+import { questReadKeys, uiNotifications } from './ui-notifications';
 const derive = promisify(scrypt);
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const credentials = z.object({
@@ -41,6 +44,20 @@ const preferences = z
     save_history: z.boolean().optional(),
   })
   .strict();
+const readItem = z.union([
+  z.enum([
+    'section:learn',
+    'section:translate',
+    'section:dictionary',
+    'section:quests',
+    'banner:learning',
+    'topic:greetings',
+    'topic:alphabet',
+    'topic:daily',
+  ]),
+  z.string().regex(/^sign:[a-z0-9-]{1,100}$/),
+  z.string().regex(/^quests:(daily|weekly):\d{4}-\d{2}-\d{2}$/),
+]);
 export type UserRequest = Request & { userId: string };
 @Injectable()
 export class Identity {
@@ -60,7 +77,18 @@ export class Identity {
       [id],
     );
     if (!rows[0]) throw new UnauthorizedException('Войдите в аккаунт');
-    return rows[0];
+    return { ...rows[0], ...(await this.uiState(id)) };
+  }
+  async uiState(id: string, db: Pick<Db, 'query'> = this.db, now = new Date()) {
+    const [read, catalog] = await Promise.all([
+      db.query('SELECT item_key FROM app.ui_read_items WHERE user_id=$1 ORDER BY item_key', [id]),
+      db.query('SELECT id,category FROM app.signs'),
+    ]);
+    const read_items = read.rows.map((row) => row.item_key as string);
+    return {
+      read_items,
+      notifications: uiNotifications(read_items, catalog.rows, motivation([], now)),
+    };
   }
   async session(id: string, res: Response) {
     const token = randomBytes(32).toString('hex');
@@ -156,6 +184,33 @@ export class IdentityController {
   me(@Req() req: UserRequest) {
     return this.identity.profile(req.userId);
   }
+  @Post('ui/read-items')
+  @UseGuards(AuthGuard)
+  async readItems(@Req() req: UserRequest, @Body() body: unknown) {
+    const input = parse(z.object({ items: z.array(readItem).min(1).max(20) }).strict(), body);
+    const now = new Date();
+    const currentQuestKeys = questReadKeys(motivation([], now));
+    if (input.items.some((item) => item.startsWith('quests:') && !currentQuestKeys.includes(item)))
+      throw new ConflictException('Задания обновились. Откройте их ещё раз.');
+    const items = [
+      ...new Set(
+        input.items.flatMap((item) => (item === 'section:quests' ? currentQuestKeys : [item])),
+      ),
+    ];
+    return this.db.transaction(async (c) => {
+      await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [req.userId]);
+      const signs = items.filter((item) => item.startsWith('sign:')).map((item) => item.slice(5));
+      if (signs.length) {
+        const found = await c.query('SELECT id FROM app.signs WHERE id=ANY($1::text[])', [signs]);
+        if (found.rowCount !== signs.length) throw new NotFoundException('Карточка не найдена');
+      }
+      await c.query(
+        'INSERT INTO app.ui_read_items(user_id,item_key) SELECT $1,unnest($2::text[]) ON CONFLICT DO NOTHING',
+        [req.userId, items],
+      );
+      return this.identity.uiState(req.userId, c, now);
+    });
+  }
   @Patch('preferences')
   @UseGuards(AuthGuard)
   async update(@Req() req: UserRequest, @Body() body: unknown) {
@@ -218,6 +273,10 @@ export class IdentityController {
       'SELECT period,starts_on,reward_id,xp,earned_at FROM app.quest_rewards WHERE user_id=$1 ORDER BY earned_at',
       [req.userId],
     );
+    const readItems = await this.db.query(
+      'SELECT item_key,read_at FROM app.ui_read_items WHERE user_id=$1 ORDER BY item_key',
+      [req.userId],
+    );
     const corrections = await this.db.query(
       'SELECT c.* FROM app.translation_corrections c JOIN app.translation_utterances t ON t.id=c.utterance_id WHERE t.user_id=$1',
       [req.userId],
@@ -229,6 +288,7 @@ export class IdentityController {
       consents: consents.rows,
       attempts: attempts.rows,
       quest_rewards: rewards.rows,
+      ui_read_items: readItems.rows,
       corrections: corrections.rows,
     };
   }

@@ -15,8 +15,20 @@ import {
 } from 'lucide-react';
 import { useApp } from './provider';
 import { HandsArt, MiniArt, TextLink, Loading } from './ui';
+import { NewIndicator } from './new-indicator';
 export function Welcome() {
-  const { t, user, locale, lessons, progress, loading, openAuth, openRegistration } = useApp();
+  const {
+    t,
+    user,
+    locale,
+    lessons,
+    progress,
+    loading,
+    openAuth,
+    openRegistration,
+    isUnread,
+    markRead,
+  } = useApp();
   const next = lessons.find((l) => l.published && !progress.completed.includes(l.id)) || lessons[0];
   return (
     <>
@@ -158,8 +170,10 @@ export function Welcome() {
                   key={topic.category}
                   className="topic-card"
                   href={`/dictionary?category=${topic.category}`}
+                  onClick={() => markRead(`topic:${topic.category}`, 'section:dictionary')}
                 >
-                  <MiniArt variant={i} />
+                  <MiniArt variant={i} accent={false} />
+                  <NewIndicator unread={isUnread(`topic:${topic.category}`)} />
                   <div>
                     <h3>{topic.title}</h3>
                     <p>{topic.desc}</p>
