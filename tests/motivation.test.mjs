@@ -6,7 +6,7 @@ const source = await readFile(new URL('../apps/api/src/motivation.ts', import.me
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { motivation } = await import(
+const { motivation, pendingQuestRewards, QUEST_XP } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
 );
 const row = (lesson_id, day) => ({ lesson_id, day });
@@ -63,4 +63,55 @@ test('empty accounts have no earned badges or task progress', () => {
   assert.equal(state.today_count, 0);
   assert.equal(state.streak, 0);
   assert.ok(state.achievements.every((a) => !a.completed && a.current === 0));
+});
+
+test('daily and weekly rewards include larger full-set bonuses and are claimed once', () => {
+  const now = new Date('2026-10-28T10:00:00Z');
+  const activity = [
+    row('a', '2026-10-26'),
+    row('b', '2026-10-27'),
+    row('c', '2026-10-28'),
+    row('a', '2026-10-28'),
+  ];
+  const state = motivation(activity, now);
+  assert.ok(QUEST_XP.daily < QUEST_XP.weekly);
+  assert.ok(state.daily.bonus.xp > state.daily.tasks[0].xp);
+  assert.ok(state.weekly.bonus.xp > state.weekly.tasks[0].xp);
+  const rewards = pendingQuestRewards(state);
+  assert.equal(rewards.length, 6);
+  assert.equal(
+    rewards.filter((r) => r.period === 'daily').reduce((sum, r) => sum + r.xp, 0),
+    45,
+  );
+  assert.equal(
+    rewards.filter((r) => r.period === 'weekly').reduce((sum, r) => sum + r.xp, 0),
+    135,
+  );
+  const claimed = motivation(activity, now, rewards);
+  assert.equal(claimed.quest_xp, 180);
+  assert.ok(claimed.daily.bonus.rewarded && claimed.weekly.bonus.rewarded);
+  assert.deepEqual(pendingQuestRewards(claimed), []);
+});
+
+test('old reward XP survives day/week reset while new periods can earn again', () => {
+  const activity = [
+    row('a', '2026-10-30'),
+    row('b', '2026-10-31'),
+    row('c', '2026-11-01'),
+    row('a', '2026-11-01'),
+  ];
+  const rewards = pendingQuestRewards(motivation(activity, new Date('2026-11-01T18:59:59Z')));
+  const emptyMonday = motivation(activity, new Date('2026-11-01T19:00:00Z'), rewards);
+  assert.equal(emptyMonday.quest_xp, 180);
+  assert.equal(emptyMonday.daily.bonus.rewarded, false);
+  assert.equal(emptyMonday.weekly.bonus.rewarded, false);
+  assert.deepEqual(pendingQuestRewards(emptyMonday), []);
+  const monday = motivation(
+    [...activity, row('a', '2026-11-02')],
+    new Date('2026-11-01T19:00:00Z'),
+    rewards,
+  );
+  assert.deepEqual(pendingQuestRewards(monday), [
+    { period: 'daily', starts_on: '2026-11-02', reward_id: 'daily-first', xp: 10 },
+  ]);
 });

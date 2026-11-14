@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { Db } from './db';
 import { Identity, AuthGuard, UserRequest } from './identity';
 import { parse } from './validation';
-import { motivation, type Activity } from './motivation';
+import { motivation, pendingQuestRewards, type Activity, type QuestReward } from './motivation';
 type Step = {
   answer: number;
   title: Record<string, string>;
@@ -36,7 +36,11 @@ export class LearningController {
       "SELECT DISTINCT lesson_id, (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed",
       [userId],
     );
-    return motivation(rows as Activity[], now);
+    const rewards = await db.query(
+      'SELECT period,starts_on::text,reward_id,xp FROM app.quest_rewards WHERE user_id=$1',
+      [userId],
+    );
+    return motivation(rows as Activity[], now, rewards.rows as QuestReward[]);
   }
   @Get('courses')
   async courses() {
@@ -114,6 +118,7 @@ export class LearningController {
           before: ReturnType<typeof motivation>;
           after: ReturnType<typeof motivation>;
           first_today: boolean;
+          rewards: QuestReward[];
         }
       | undefined;
     if (userId) {
@@ -128,7 +133,7 @@ export class LearningController {
         if (existing.rows[0]) {
           if (existing.rows[0].lesson_id !== id || existing.rows[0].score !== score)
             throw new ConflictException('Ключ попытки уже использован');
-          return { xp: 0, changes: { before, after: before, first_today: false } };
+          return { xp: 0, changes: { before, after: before, first_today: false, rewards: [] } };
         }
         await c.query(
           'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
@@ -152,13 +157,25 @@ export class LearningController {
           );
           earnedXp = progress.rowCount ? 20 : 0;
         }
-        const after = await this.motivationFor(userId, c, now);
+        let after = await this.motivationFor(userId, c, now);
+        const rewards: QuestReward[] = [];
+        if (passed) {
+          for (const reward of pendingQuestRewards(after)) {
+            const inserted = await c.query(
+              'INSERT INTO app.quest_rewards(user_id,period,starts_on,reward_id,xp,earned_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
+              [userId, reward.period, reward.starts_on, reward.reward_id, reward.xp, now],
+            );
+            if (inserted.rowCount) rewards.push(reward);
+          }
+          if (rewards.length) after = await this.motivationFor(userId, c, now);
+        }
         return {
           xp: earnedXp,
           changes: {
             before,
             after,
             first_today: passed && before.today_count === 0 && after.today_count > 0,
+            rewards,
           },
         };
       });
@@ -177,7 +194,7 @@ export class LearningController {
     const motivation = await this.motivationFor(req.userId);
     return {
       completed: rows.map((x) => x.lesson_id),
-      xp: rows.reduce((sum, x) => sum + x.xp, 0),
+      xp: rows.reduce((sum, x) => sum + x.xp, 0) + motivation.quest_xp,
       streak: motivation.streak,
       active_days: motivation.active_days,
       today_count: motivation.today_count,

@@ -13,14 +13,16 @@ import {
   BookOpen,
   Gem,
   LockKeyhole,
+  Gift,
+  CheckCircle2,
 } from 'lucide-react';
-import type { Achievement, LessonChanges, Quest, QuestPeriod } from '@/lib/api';
+import type { Achievement, LessonChanges, RewardQuest, QuestPeriod, QuestBonus } from '@/lib/api';
 import { useApp } from './provider';
 import { LearningGate } from './learning-gate';
 import { Loading, ErrorBox, Modal } from './ui';
 
-function QuestRow({ quest, previous }: { quest: Quest; previous?: number }) {
-  const { locale } = useApp();
+function QuestRow({ quest, previous }: { quest: RewardQuest; previous?: number }) {
+  const { locale, t } = useApp();
   const [value, setValue] = useState(previous ?? quest.current);
   useEffect(() => {
     let second = 0;
@@ -44,16 +46,64 @@ function QuestRow({ quest, previous }: { quest: Quest; previous?: number }) {
           {quest.current}/{quest.target}
         </span>
       </div>
-      <div
-        className="quest-meter"
-        role="progressbar"
-        aria-label={quest.title[locale]}
-        aria-valuenow={quest.current}
-        aria-valuemin={0}
-        aria-valuemax={quest.target}
-      >
-        <span style={{ width: `${(value / quest.target) * 100}%` }} />
+      <div className="quest-meter-line">
+        <div
+          className="quest-meter"
+          role="progressbar"
+          aria-label={quest.title[locale]}
+          aria-valuenow={quest.current}
+          aria-valuemin={0}
+          aria-valuemax={quest.target}
+        >
+          <span style={{ width: `${(value / quest.target) * 100}%` }} />
+        </div>
+        <span
+          className={`quest-xp ${quest.rewarded ? 'is-earned' : ''}`}
+          aria-label={
+            quest.rewarded
+              ? t(`Получено ${quest.xp} XP`, `${quest.xp} XP алынды`)
+              : t(`Награда ${quest.xp} XP`, `Сыйақы ${quest.xp} XP`)
+          }
+        >
+          <Star size={12} aria-hidden="true" /> +{quest.xp} XP
+        </span>
       </div>
+    </div>
+  );
+}
+
+function QuestSetBonus({
+  bonus,
+  newlyEarned = false,
+}: {
+  bonus: QuestBonus;
+  newlyEarned?: boolean;
+}) {
+  const { t } = useApp();
+  return (
+    <div
+      className={`quest-set-bonus ${bonus.rewarded ? 'is-earned' : ''} ${newlyEarned ? 'just-earned' : ''}`}
+      role="group"
+      aria-label={
+        bonus.rewarded
+          ? t('Бонус получен', 'Бонус алынды')
+          : t('Бонус за все задания', 'Барлық тапсырма үшін бонус')
+      }
+    >
+      {bonus.rewarded ? (
+        <CheckCircle2 size={21} aria-hidden="true" />
+      ) : (
+        <Gift size={21} aria-hidden="true" />
+      )}
+      <div>
+        <strong>{t('Бонус за все задания', 'Барлық тапсырма үшін бонус')}</strong>
+        <span>
+          {bonus.rewarded
+            ? t('Получено', 'Алынды')
+            : t('Завершите оба задания', 'Екі тапсырманы аяқтаңыз')}
+        </span>
+      </div>
+      <b>+{bonus.xp} XP</b>
     </div>
   );
 }
@@ -96,6 +146,15 @@ function QuestGroup({
           }
         />
       ))}
+      <QuestSetBonus
+        bonus={period.bonus}
+        newlyEarned={
+          !!previous &&
+          previous.starts_on === period.starts_on &&
+          !previous.bonus.rewarded &&
+          period.bonus.rewarded
+        }
+      />
     </section>
   );
 }
@@ -121,6 +180,7 @@ export function DailyQuestsCard() {
           />
         )}
       </div>
+      {period && <QuestSetBonus bonus={period.bonus} />}
       <Link href="/quests" className="button button-outline full">
         {t('Все задания', 'Барлық тапсырмалар')}
         <ArrowRight size={18} />
@@ -287,8 +347,17 @@ export function LessonStreak({ changes }: { changes: LessonChanges }) {
 }
 
 export function LessonQuestProgress({ changes }: { changes: LessonChanges }) {
+  const { t } = useApp();
+  const earned = changes.rewards.reduce((sum, reward) => sum + reward.xp, 0);
   return (
     <div className="lesson-rewards">
+      {earned > 0 && (
+        <div className="quest-earned-total" role="status">
+          <Star size={20} aria-hidden="true" />
+          <strong>+{earned} XP</strong>
+          <span>{t('за задания', 'тапсырмалар үшін')}</span>
+        </div>
+      )}
       <div className="lesson-quest-summary">
         <QuestGroup period={changes.after.daily} previous={changes.before.daily} compact />
         <QuestGroup period={changes.after.weekly} previous={changes.before.weekly} weekly compact />

@@ -49,17 +49,36 @@ export type Quest = {
   completed: boolean;
 };
 export type Achievement = Quest & { description: Localized };
-export type QuestPeriod = { starts_on: string; resets_at: string; tasks: Quest[] };
+export type RewardQuest = Quest & { xp: number; rewarded: boolean };
+export type QuestBonus = { xp: number; completed: boolean; rewarded: boolean };
+export type QuestPeriod = {
+  starts_on: string;
+  resets_at: string;
+  tasks: RewardQuest[];
+  bonus: QuestBonus;
+};
 export type Motivation = {
   today: string;
   streak: number;
   today_count: number;
   active_days: string[];
+  quest_xp: number;
   daily: QuestPeriod;
   weekly: QuestPeriod;
   achievements: Achievement[];
 };
-export type LessonChanges = { before: Motivation; after: Motivation; first_today: boolean };
+export type QuestReward = {
+  period: 'daily' | 'weekly';
+  starts_on: string;
+  reward_id: string;
+  xp: number;
+};
+export type LessonChanges = {
+  before: Motivation;
+  after: Motivation;
+  first_today: boolean;
+  rewards: QuestReward[];
+};
 export type HistoryItem = {
   id: string;
   final_text: string;

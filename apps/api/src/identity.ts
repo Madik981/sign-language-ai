@@ -214,6 +214,10 @@ export class IdentityController {
       'SELECT lesson_id,score,total,passed,created_at FROM app.learning_attempts WHERE user_id=$1',
       [req.userId],
     );
+    const rewards = await this.db.query(
+      'SELECT period,starts_on,reward_id,xp,earned_at FROM app.quest_rewards WHERE user_id=$1 ORDER BY earned_at',
+      [req.userId],
+    );
     const corrections = await this.db.query(
       'SELECT c.* FROM app.translation_corrections c JOIN app.translation_utterances t ON t.id=c.utterance_id WHERE t.user_id=$1',
       [req.userId],
@@ -224,6 +228,7 @@ export class IdentityController {
       progress: progress.rows,
       consents: consents.rows,
       attempts: attempts.rows,
+      quest_rewards: rewards.rows,
       corrections: corrections.rows,
     };
   }

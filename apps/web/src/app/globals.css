@@ -5995,10 +5995,10 @@ a[href]:active {
 }
 .learning-daily-quests {
   min-height: 347px;
-  padding: 27px 23px;
+  padding: 20px 23px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
 }
 .learning-daily-quests .quest-group-heading {
   margin: 0;
@@ -6008,7 +6008,7 @@ a[href]:active {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 24px;
+  gap: 14px;
 }
 .learning-daily-list .quest-row + .quest-row {
   margin-top: 0;
@@ -6016,7 +6016,7 @@ a[href]:active {
 .learning-daily-list .quest-label {
   font-size: 0.9375rem;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 @media (max-width: 760px) {
   .learning-daily-quests {
@@ -6062,6 +6062,111 @@ a[href]:active {
   border-radius: inherit;
   background: #8952ed;
   transition: width 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.quest-meter-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quest-meter-line .quest-meter {
+  flex: 1;
+}
+.quest-xp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  color: var(--green-dark);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.quest-xp.is-earned {
+  color: var(--mint-ink);
+}
+.quest-set-bonus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--soft-yellow);
+  color: var(--yellow-ink);
+}
+.quest-set-bonus > div {
+  flex: 1;
+  min-width: 0;
+}
+.quest-set-bonus strong {
+  display: block;
+  font-size: 0.875rem;
+}
+.quest-set-bonus span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+.quest-set-bonus b {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.quest-set-bonus.is-earned {
+  background: var(--soft-mint);
+  color: var(--mint-ink);
+}
+.quest-set-bonus.just-earned {
+  animation: lesson-question-in 450ms ease-out;
+}
+.learning-daily-quests .quest-set-bonus {
+  margin: 0;
+  padding: 12px;
+  gap: 8px;
+}
+.learning-daily-quests .quest-set-bonus > svg {
+  display: none;
+}
+.learning-daily-quests .quest-set-bonus strong {
+  font-size: 0.75rem;
+}
+.learning-daily-quests .quest-set-bonus span {
+  display: none;
+}
+.learning-daily-quests .quest-set-bonus b {
+  font-size: 0.75rem;
+}
+.quest-earned-total {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: var(--green-dark);
+  margin: 0 auto 20px;
+  animation: lesson-answer-pop 450ms ease-out;
+}
+.quest-earned-total strong {
+  font-size: 1.25rem;
+}
+.quest-earned-total span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.compact .quest-set-bonus {
+  padding: 12px;
+  margin-top: 18px;
+}
+.compact .quest-set-bonus > svg {
+  width: 18px;
+  height: 18px;
+}
+.compact .quest-set-bonus strong,
+.compact .quest-set-bonus b {
+  font-size: 0.8125rem;
+}
+.compact .quest-set-bonus span {
+  display: none;
 }
 .quest-row.is-complete .quest-meter > span {
   background: #20b5a0;
