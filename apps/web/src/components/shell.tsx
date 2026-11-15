@@ -4,24 +4,22 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   LogOut,
-  ScanLine,
   BookOpen,
-  GraduationCap,
-  ListChecks,
   UserRound,
-  Hand,
   ArrowUpRight,
   ArrowRight,
   ShieldCheck,
   Settings2,
   X,
-} from 'lucide-react';
+} from './icons';
 import { useApp } from './provider';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { HeaderTools } from './header-tools';
 import { AccountHeader } from './account-header';
 import { NewIndicator } from './new-indicator';
+import { SectionIcon, type SectionIconName } from './section-icon';
+import { BrandMark } from './brand-mark';
 import { api, json, type User } from '@/lib/api';
 export function Shell({ children }: { children: ReactNode }) {
   const { t, user, loading, openAuth, authOpen, closeAuth, offline, refresh, isUnread, markRead } =
@@ -31,11 +29,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isWelcome = pathname === '/welcome';
   const isLesson = pathname.startsWith('/learn/');
-  const nav = [
-    { href: '/learn', label: t('Обучение', 'Оқу'), icon: GraduationCap },
-    { href: '/translate', label: t('Переводчик', 'Аудармашы'), icon: ScanLine },
-    { href: '/dictionary', label: t('Словарь', 'Сөздік'), icon: BookOpen },
-    { href: '/quests', label: t('Задания', 'Тапсырмалар'), icon: ListChecks },
+  const nav: { href: string; label: string; icon: SectionIconName }[] = [
+    { href: '/learn', label: t('Обучение', 'Оқу'), icon: 'learn' },
+    { href: '/translate', label: t('Переводчик', 'Аудармашы'), icon: 'translate' },
+    { href: '/dictionary', label: t('Словарь', 'Сөздік'), icon: 'dictionary' },
+    { href: '/quests', label: t('Задания', 'Тапсырмалар'), icon: 'quests' },
   ];
   const isActive = (href: string) =>
     pathname === href ||
@@ -53,10 +51,10 @@ export function Shell({ children }: { children: ReactNode }) {
             className="brand"
             aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
           >
-            <span className="brand-icon">
-              <Hand size={27} strokeWidth={2} />
+            <BrandMark />
+            <span className="brand-wordmark">
+              Qolym<span className="brand-period">.</span>
             </span>
-            Qolym<span className="brand-period">.</span>
           </Link>
           <MovingHighlight
             as="nav"
@@ -73,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 data-active={isActive(n.href)}
                 onClick={() => markRead(`section:${n.href.slice(1)}`)}
               >
-                <n.icon size={21} />
+                <SectionIcon name={n.icon} size={24} />
                 <span>{n.label}</span>
                 <NewIndicator unread={isUnread(`section:${n.href.slice(1)}`)} />
               </Link>
@@ -91,7 +89,9 @@ export function Shell({ children }: { children: ReactNode }) {
                 >
                   <X size={16} />
                 </button>
-                <div className="note-symbol">✳</div>
+                <div className="note-symbol" aria-hidden="true">
+                  <BookOpen size={28} />
+                </div>
                 <strong>
                   {t('Понимание начинается', 'Түсіністік алғашқы')}
                   <br />
@@ -120,7 +120,12 @@ export function Shell({ children }: { children: ReactNode }) {
               className="header-brand"
               aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
             >
-              Qolym.
+              <span className="header-brand-content">
+                <BrandMark />
+                <span className="brand-wordmark">
+                  Qolym<span className="brand-period">.</span>
+                </span>
+              </span>
             </Link>
             {!isWelcome && !isLesson && (
               <span className="early-badge">{t('РАННИЙ ДОСТУП', 'ЕРТЕ ҚОЛЖЕТІМДІЛІК')}</span>
@@ -181,7 +186,7 @@ export function Shell({ children }: { children: ReactNode }) {
               data-active={isActive(n.href)}
               onClick={() => markRead(`section:${n.href.slice(1)}`)}
             >
-              <n.icon size={22} />
+              <SectionIcon name={n.icon} size={24} />
               <span>{n.label}</span>
               <NewIndicator unread={isUnread(`section:${n.href.slice(1)}`)} />
             </Link>

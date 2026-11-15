@@ -10,7 +10,7 @@ import {
   Copy,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react';
+} from './icons';
 import { useApp } from './provider';
 import { Modal, Loading, Empty, ErrorBox } from './ui';
 import { api, json, type HistoryItem } from '@/lib/api';

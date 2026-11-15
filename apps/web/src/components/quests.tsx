@@ -9,13 +9,12 @@ import {
   CalendarDays,
   Sun,
   Star,
-  Sparkles,
   BookOpen,
-  Gem,
+  Medal,
   LockKeyhole,
   Gift,
   CheckCircle2,
-} from 'lucide-react';
+} from './icons';
 import type { Achievement, LessonChanges, RewardQuest, QuestPeriod, QuestBonus } from '@/lib/api';
 import { useApp } from './provider';
 import { LearningGate } from './learning-gate';
@@ -266,7 +265,7 @@ export function Quests() {
   );
 }
 
-const badgeIcons = { 'first-step': Star, explorer: BookOpen, rhythm: Flame, dedication: Gem };
+const badgeIcons = { 'first-step': Star, explorer: BookOpen, rhythm: Flame, dedication: Medal };
 function AchievementBadge({ item }: { item: Achievement }) {
   const { t, locale } = useApp();
   const Icon = badgeIcons[item.id as keyof typeof badgeIcons] ?? Star;
@@ -335,8 +334,7 @@ export function LessonStreak({ changes }: { changes: LessonChanges }) {
   return (
     <div className="finish-streak-display">
       <span className="finish-flame" aria-hidden="true">
-        <Flame size={82} strokeWidth={1.7} />
-        <Sparkles className="flame-spark" size={26} />
+        <Flame size={82} />
       </span>
       <div className="finish-streak-count">
         <strong>{changes.after.streak}</strong>
