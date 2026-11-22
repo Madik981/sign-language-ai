@@ -19,7 +19,7 @@ import {
   Check,
   VideoOff,
   History,
-} from 'lucide-react';
+} from './icons';
 import { useApp } from './provider';
 import { Select } from './select';
 import { Modal, ErrorBox } from './ui';
@@ -305,7 +305,7 @@ export function Translator() {
                   {cameraState !== 'on' && (
                     <div className="camera-placeholder">
                       <div className="camera-hand">
-                        <Hand size={60} strokeWidth={1.3} />
+                        <Hand size={60} />
                       </div>
                       <h3>{t('Предпросмотр камеры', 'Камера көрінісі')}</h3>
                       <p>

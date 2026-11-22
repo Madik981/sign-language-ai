@@ -3,19 +3,19 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
-  ScanLine,
-  BookOpen,
   Clock3,
   Check,
   Flame,
   Target,
   ChevronRight,
   LockKeyhole,
-  MessageCircle,
-} from 'lucide-react';
+  Quote,
+  Star,
+} from './icons';
 import { useApp } from './provider';
 import { HandsArt, MiniArt, TextLink, Loading } from './ui';
 import { NewIndicator } from './new-indicator';
+import { SectionIcon } from './section-icon';
 export function Welcome() {
   const {
     t,
@@ -59,15 +59,14 @@ export function Welcome() {
             <div className="hero-visual">
               <HandsArt />
               <div className="hello-chip">
-                <span>✦</span> {t('Привет!', 'Сәлем!')} <span className="chip-line" />{' '}
-                {t('Сәлем!', 'Привет!')}
+                {t('Привет!', 'Сәлем!')} <span className="chip-line" /> {t('Сәлем!', 'Привет!')}
               </div>
             </div>
           </section>
           <div className="quick-grid">
             <Link className="quick-card" href="/translate">
               <span className="icon-tile peach">
-                <ScanLine size={25} />
+                <SectionIcon name="translate" size={28} />
               </span>
               <div>
                 <h3>{t('Начать разговор', 'Әңгіме бастау')}</h3>
@@ -77,7 +76,7 @@ export function Welcome() {
             </Link>
             <Link className="quick-card" href="/dictionary">
               <span className="icon-tile lavender">
-                <BookOpen size={25} />
+                <SectionIcon name="dictionary" size={28} />
               </span>
               <div>
                 <h3>{t('Найти в словаре', 'Сөздіктен табу')}</h3>
@@ -94,7 +93,7 @@ export function Welcome() {
             {!user ? (
               <div className="welcome-start-card">
                 <span className="icon-tile lavender" aria-hidden="true">
-                  <BookOpen size={30} />
+                  <SectionIcon name="learn" size={32} />
                 </span>
                 <div className="welcome-start-copy">
                   <h3>{t('Начнём с первого урока', 'Алғашқы сабақтан бастайық')}</h3>
@@ -127,7 +126,10 @@ export function Welcome() {
                       <Clock3 size={14} />
                       {next.duration} {t('минуты', 'минут')}
                     </span>
-                    <span>✦ 20 XP</span>
+                    <span>
+                      <Star size={14} />
+                      20 XP
+                    </span>
                   </div>
                 </div>
                 <span className="round-arrow">
@@ -172,7 +174,7 @@ export function Welcome() {
                   href={`/dictionary?category=${topic.category}`}
                   onClick={() => markRead(`topic:${topic.category}`, 'section:dictionary')}
                 >
-                  <MiniArt variant={i} accent={false} />
+                  <MiniArt variant={i} />
                   <NewIndicator unread={isUnread(`topic:${topic.category}`)} />
                   <div>
                     <h3>{topic.title}</h3>
@@ -261,7 +263,7 @@ export function Welcome() {
             </button>
           </section>
           <section className="quote-card">
-            <MessageCircle size={28} />
+            <Quote size={28} />
             <blockquote>
               {t(
                 'Общение — это не только слова. Это желание понять.',
@@ -269,7 +271,6 @@ export function Welcome() {
               )}
             </blockquote>
             <span>ФИЛОСОФИЯ QOLYM</span>
-            <span className="quote-spark">✳</span>
           </section>
         </aside>
       </div>

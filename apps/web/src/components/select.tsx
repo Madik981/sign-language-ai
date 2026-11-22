@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from './icons';
 
 type OptionProps = { value: string | number; children: ReactNode; disabled?: boolean };
 function optionText(node: ReactNode): string {

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { Check, ChevronDown, Flame, Globe2, X } from 'lucide-react';
+import { Check, ChevronDown, Flame, Globe2, X } from './icons';
 import { useApp } from './provider';
 import { ActivityWeek } from './activity-week';
 

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Clock3, LockKeyhole, Star, BookOpen, X } from 'lucide-react';
+import { ArrowRight, Book, BookOpen, Check, Clock3, LockKeyhole, Star, X } from './icons';
 import { useApp } from './provider';
 import { Loading, ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
@@ -87,7 +87,7 @@ export function Learning() {
                 )}
               </p>
             </div>
-            <BookOpen size={40} strokeWidth={1.3} />
+            <BookOpen size={40} />
             <div className="course-progress">
               <div style={{ width: `${(progress.completed.length / 3) * 100}%` }} />
             </div>
@@ -240,7 +240,10 @@ export function Learning() {
                               <Clock3 size={16} />
                               {selectedLesson.duration} {t('мин', 'мин')}
                             </span>
-                            <span>✦ 20 XP</span>
+                            <span>
+                              <Star size={14} />
+                              20 XP
+                            </span>
                           </div>
                           <Link
                             href={'/learn/' + selectedLesson.id}
@@ -271,7 +274,7 @@ export function Learning() {
           <DailyQuestsCard />
           <Link href="/dictionary" className="learning-dictionary">
             <span className="icon-tile lavender">
-              <BookOpen size={23} />
+              <Book size={23} />
             </span>
             <div>
               <strong>{t('Загляните в словарь', 'Сөздікке қараңыз')}</strong>

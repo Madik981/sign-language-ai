@@ -8,11 +8,11 @@ import {
   CheckCircle2,
   CircleAlert,
   RotateCcw,
-  Sparkles,
+  BookOpen,
   Star,
   Trophy,
   X,
-} from 'lucide-react';
+} from './icons';
 import { useApp } from './provider';
 import { ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
@@ -35,7 +35,7 @@ export function LessonLoading() {
   return (
     <div className="lesson-loading" role="status">
       <span className="lesson-loading-mark">
-        <Sparkles size={34} />
+        <BookOpen size={34} />
       </span>
       <h1>{t('Готовим ваш урок', 'Сабағыңыз дайындалуда')}</h1>
       <span className="lesson-loading-dots" aria-hidden="true">
@@ -237,12 +237,6 @@ function LessonRun({ id }: { id: string }) {
             <>
               <div className={`lesson-finish-emblem ${result.passed ? 'passed' : ''}`}>
                 {result.passed ? <Trophy size={48} /> : <RotateCcw size={44} />}
-                {result.passed && (
-                  <>
-                    <Star className="finish-spark one" size={22} />
-                    <Sparkles className="finish-spark two" size={28} />
-                  </>
-                )}
               </div>
               <h1 ref={heading} tabIndex={-1}>
                 {result.passed

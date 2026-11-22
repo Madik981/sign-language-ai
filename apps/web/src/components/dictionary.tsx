@@ -1,12 +1,13 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, Hand, ArrowUpRight, BookOpen, VideoOff, Info, FilterX, Play } from 'lucide-react';
+import { Search, Hand, ArrowUpRight, VideoOff, Info, FilterX, Play } from './icons';
 import { useApp } from './provider';
 import { Select } from './select';
 import { Modal, Loading, ErrorBox, Empty } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { NewIndicator } from './new-indicator';
+import { SectionIcon } from './section-icon';
 import { api, type Sign, type Track } from '@/lib/api';
 export function Dictionary() {
   const { t, locale, track, setTrack, isUnread, markRead } = useApp(),
@@ -54,7 +55,7 @@ export function Dictionary() {
       <h1 className="sr-only">{t('Словарь', 'Сөздік')}</h1>
       <div className="catalog-banner">
         <div className="icon-tile lavender">
-          <BookOpen size={25} />
+          <SectionIcon name="dictionary" size={28} />
         </div>
         <div>
           <strong>{t('Словарь растёт вместе с нами', 'Сөздік бізбен бірге өсіп келеді')}</strong>
@@ -187,7 +188,7 @@ export function Dictionary() {
                     <i />
                   </span>
                 ) : (
-                  <Hand size={54} strokeWidth={1.2} />
+                  <Hand size={54} />
                 )}
                 <span className="draft-tag">
                   {s.status === 'draft' ? t('Черновик', 'Жоба') : t('Проверено', 'Тексерілген')}

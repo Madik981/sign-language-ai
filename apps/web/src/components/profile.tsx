@@ -17,7 +17,7 @@ import {
   LockKeyhole,
   CalendarDays,
   ChevronRight,
-} from 'lucide-react';
+} from './icons';
 import { useApp } from './provider';
 import { Select } from './select';
 import { Loading, Empty, Modal, ErrorBox } from './ui';

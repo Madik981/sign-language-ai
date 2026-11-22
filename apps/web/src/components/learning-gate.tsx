@@ -1,6 +1,7 @@
 'use client';
-import { ArrowRight, BookOpen, Check, Sparkles } from 'lucide-react';
+import { ArrowRight, Check } from './icons';
 import { useApp } from './provider';
+import { SectionIcon } from './section-icon';
 
 export function LearningGate({ compact = false }: { compact?: boolean }) {
   const { t, openAuth, openRegistration } = useApp();
@@ -8,10 +9,7 @@ export function LearningGate({ compact = false }: { compact?: boolean }) {
   return (
     <section className={`learning-gate ${compact ? 'compact' : ''}`}>
       <div className="gate-art" aria-hidden="true">
-        <BookOpen size={68} />
-        <span>
-          <Sparkles size={27} />
-        </span>
+        <SectionIcon name="learn" size={64} />
       </div>
       <div className="eyebrow">{t('ВАШЕ НОВОЕ НАЧАЛО', 'ЖАҢА БАСТАМАҢЫЗ')}</div>
       <Heading>{t('Первый шаг — ваш аккаунт', 'Алғашқы қадам — тіркелгіңіз')}</Heading>
