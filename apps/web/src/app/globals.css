@@ -604,14 +604,13 @@ a {
   min-width: 0;
 }
 .hero {
-  background: #255b49;
+  background: linear-gradient(125deg, #713fe2, #4f2cb7);
   border-radius: 20px;
   min-height: 300px;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   container-type: inline-size;
   color: #fff;
-  position: relative;
   overflow: hidden;
 }
 .hero-copy {
@@ -624,11 +623,11 @@ a {
   font-size: var(--text-13);
   font-weight: 700;
   letter-spacing: 2px;
-  color: #ccdbba;
+  color: #f4edff;
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: 15px;
+  margin-bottom: 18px;
 }
 .hero-kicker > span {
   width: 5px;
@@ -638,70 +637,62 @@ a {
 }
 .hero h1 {
   font-size: clamp(2.125rem, 5.8cqi, 4.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.045em;
-  margin-bottom: 18px;
+  line-height: 1.13;
+  letter-spacing: -0.035em;
+  margin-bottom: 22px;
 }
 .hero h1 > span {
   display: block;
-  color: #c4d3af;
-  font-size: 0.67em;
-  line-height: 1.16;
+  color: #ffe477;
+  font-size: 0.58em;
+  line-height: 1.22;
   letter-spacing: -0.025em;
-  margin-top: 0.22em;
+  margin-top: clamp(12px, 1.6cqi, 24px);
 }
 .hero p {
   font-size: var(--text-15);
   max-width: 36ch;
-  color: #c6d6ca;
+  color: #f4edff;
   line-height: 1.65;
   margin-bottom: 20px;
+}
+.hero .button {
+  background: #ffe477;
+  color: #302247;
+  border-color: #ffe477;
 }
 .hero-visual {
   position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   padding-bottom: 22px;
 }
 .hands-art {
-  width: 124%;
-  max-width: 420px;
-  min-width: 250px;
-  margin-left: -14%;
-  margin-top: 6px;
+  width: min(100%, 420px);
+  height: auto;
+  margin-inline-start: -14%;
 }
-.hello-chip {
+.hero-greeting {
   position: absolute;
-  background: #fff8e7;
-  color: #4c5e49;
-  border: 1px solid #40715c;
-  border-radius: 14px;
+  inset-inline-end: clamp(12px, 3.3cqi, 35px);
+  bottom: 48px;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 13px;
   padding: 10px 15px;
-  bottom: 48px;
-  right: 35px;
+  background: #fff8e7;
+  color: #4c5e49;
+  border: 1px solid #9b74ed;
+  border-radius: 14px;
   font-size: var(--text-14);
   font-weight: 700;
-  white-space: nowrap;
 }
-.chip-line {
-  height: 15px;
-  width: 1px;
-  background: #dedfcd;
-}
-.hero-caption {
-  position: absolute;
-  bottom: 20px;
-  font-size: var(--text-13);
-  color: #b6c9b9;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
+.hero-greeting > span + span {
+  border-inline-start: 1px solid #dedfcd;
+  padding-inline-start: 13px;
 }
 .button {
   display: inline-flex;
@@ -732,13 +723,6 @@ a {
 }
 .button-primary:not(:disabled):hover {
   background: #194e3c;
-}
-.button-cream {
-  background: #f4e6b8;
-  color: #34543e;
-  padding: 11px 17px;
-  min-height: 40px;
-  font-size: var(--text-14);
 }
 .button-outline {
   background: transparent;
@@ -2883,22 +2867,6 @@ a {
   .hero {
     min-height: 300px;
   }
-  .hero-visual .hands-art {
-    min-width: 250px;
-  }
-  .hello-chip {
-    right: 10px;
-    bottom: 65px;
-    font-size: var(--text-13);
-    padding: 8px 10px;
-  }
-  .hero-caption {
-    font-size: var(--text-13);
-    bottom: 32px;
-  }
-  .hero-copy p {
-    font-size: var(--text-15);
-  }
   .quick-card {
     padding: 16px 12px;
     gap: 10px;
@@ -3071,19 +3039,6 @@ a {
   .hero {
     min-height: 310px;
   }
-  .hello-chip {
-    right: 35px;
-    bottom: 45px;
-    font-size: var(--text-14);
-    padding: 10px 15px;
-  }
-  .hero-caption {
-    font-size: var(--text-13);
-    bottom: 18px;
-  }
-  .hands-art {
-    max-width: 360px;
-  }
   .quick-card {
     padding: 20px;
   }
@@ -3223,33 +3178,6 @@ a {
     font-size: var(--text-14);
     padding: 10px 12px;
     gap: 8px;
-  }
-  .hero-visual {
-    padding-bottom: 50px;
-  }
-  .hands-art {
-    min-width: 220px;
-    margin-left: -30%;
-    max-width: 280px;
-    width: 140%;
-    transform: translateY(10px);
-  }
-  .hello-chip {
-    font-size: var(--text-13);
-    gap: 7px;
-    padding: 8px 11px;
-    right: 10px;
-    bottom: 64px;
-    border-width: 3px;
-    border-radius: 10px;
-  }
-  .hero-caption {
-    font-size: var(--text-13);
-    white-space: normal;
-    text-align: center;
-    bottom: 29px;
-    right: 12px;
-    left: 5px;
   }
   .quick-grid {
     gap: 10px;
@@ -3935,21 +3863,6 @@ a {
     padding-left: 15px;
     padding-right: 15px;
   }
-  .hero-visual .hands-art {
-    min-width: 190px;
-    margin-left: -60%;
-    opacity: 0.9;
-  }
-  .hello-chip {
-    font-size: var(--text-13);
-    right: 7px;
-    bottom: 67px;
-    padding: 6px 7px;
-    gap: 5px;
-  }
-  .hero-caption {
-    display: none;
-  }
   .topic-grid {
     gap: 7px;
   }
@@ -4166,19 +4079,15 @@ a {
     margin-inline: auto;
   }
   .hero-visual {
-    min-height: 220px;
+    padding: 0 18px 26px;
   }
-  .hero-visual .hands-art {
-    width: 230px;
-    min-width: 0;
-    margin: 0;
-    transform: none;
+  .hands-art {
+    width: min(100%, 285px);
+    margin-inline-start: 0;
   }
-  .hero-visual .hello-chip {
-    right: 24px;
-  }
-  .hero-caption {
-    display: none;
+  .hero-greeting {
+    position: static;
+    margin-top: -18px;
   }
 }
 @media (max-width: 480px) {
@@ -4302,11 +4211,6 @@ html[lang='kk'] h4 {
 .button-outline:hover {
   background: #f4efff;
 }
-.button-cream {
-  background: #ffe477;
-  color: #302247;
-  border-color: #ffe477;
-}
 .text-link,
 .text-button,
 .sidebar-note a {
@@ -4317,19 +4221,6 @@ html[lang='kk'] h4 {
 }
 .note-symbol {
   color: #ed8212;
-}
-.hero {
-  background: linear-gradient(125deg, #713fe2, #4f2cb7);
-}
-.hero p,
-.hero-kicker {
-  color: #f4edff;
-}
-.hero h1 > span {
-  color: #ffe477;
-}
-.hello-chip {
-  border-color: #9b74ed;
 }
 .peach,
 .tone-1 {
@@ -4964,16 +4855,10 @@ a[href]:active {
 .language-popover > button > svg {
   margin-left: auto;
 }
-.language-code {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 30px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid var(--line);
-  font-size: var(--text-13);
-  font-weight: 700;
+.language-flag {
+  flex-shrink: 0;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #24233d20;
 }
 .popover-heading {
   display: flex;
@@ -5095,11 +4980,6 @@ a[href]:active {
   .lesson-row:not(:last-child)::before {
     top: 22px;
     bottom: -22px;
-  }
-}
-@media (max-width: 480px) {
-  .language-trigger > svg:first-child {
-    display: none;
   }
 }
 /* Compact lesson selection and the shared Monday–Sunday activity calendar. */

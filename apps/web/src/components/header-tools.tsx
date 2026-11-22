@@ -1,13 +1,20 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Check, ChevronDown, Flame, Globe2, X } from './icons';
+import { Check, ChevronDown, Flame, X } from './icons';
 import { useApp } from './provider';
 import { ActivityWeek } from './activity-week';
 
+const languages = {
+  ru: { name: 'Русский', flag: '/flags/ru.svg' },
+  kk: { name: 'Қазақша', flag: '/flags/kz.svg' },
+} as const;
+
 export function HeaderTools() {
   const { t, user, locale, setLocale, progress, loading, offline, openAuth } = useApp();
+  const currentLanguage = languages[locale];
   const [open, setOpen] = useState<'language' | 'streak' | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const languageTrigger = useRef<HTMLButtonElement>(null);
@@ -185,8 +192,14 @@ export function HeaderTools() {
             }
           }}
         >
-          <Globe2 size={17} />
-          <span>{locale === 'ru' ? 'Русский' : 'Қазақша'}</span>
+          <Image
+            className="language-flag"
+            src={currentLanguage.flag}
+            alt=""
+            width={20}
+            height={15}
+          />
+          <span lang={locale}>{currentLanguage.name}</span>
           <ChevronDown size={14} />
         </button>
         {open === 'language' && (
@@ -209,8 +222,14 @@ export function HeaderTools() {
                   close(true);
                 }}
               >
-                <span className="language-code">{language.toUpperCase()}</span>
-                <span lang={language}>{language === 'ru' ? 'Русский' : 'Қазақша'}</span>
+                <Image
+                  className="language-flag"
+                  src={languages[language].flag}
+                  alt=""
+                  width={28}
+                  height={21}
+                />
+                <span lang={language}>{languages[language].name}</span>
                 {locale === language && <Check size={18} />}
               </button>
             ))}

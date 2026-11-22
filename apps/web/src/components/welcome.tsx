@@ -42,7 +42,7 @@ export function Welcome() {
               <h1>
                 {t('Понимать', 'Бір-бірімізді')}
                 <br />
-                {t('друг друга.', 'түсіну.')}
+                {t('друг друга.', 'түсіну.')}{' '}
                 <span>{t('Это главное.', 'Ең маңыздысы — осы.')}</span>
               </h1>
               <p>
@@ -51,15 +51,16 @@ export function Welcome() {
                   'Әркімнің үні естілетін әлемге қарай шағын қадамдар.',
                 )}
               </p>
-              <Link href="/learn" className="button button-cream">
+              <Link href="/learn" className="button">
                 {t('Начать обучение', 'Оқуды бастау')}
                 <ArrowRight size={18} />
               </Link>
             </div>
             <div className="hero-visual">
               <HandsArt />
-              <div className="hello-chip">
-                {t('Привет!', 'Сәлем!')} <span className="chip-line" /> {t('Сәлем!', 'Привет!')}
+              <div className="hero-greeting">
+                <span lang={locale}>{t('Привет!', 'Сәлем!')}</span>
+                <span lang={locale === 'ru' ? 'kk' : 'ru'}>{t('Сәлем!', 'Привет!')}</span>
               </div>
             </div>
           </section>
