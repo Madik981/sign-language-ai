@@ -608,13 +608,16 @@ a {
   border-radius: 20px;
   min-height: 300px;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  container-type: inline-size;
   color: #fff;
   position: relative;
   overflow: hidden;
 }
 .hero-copy {
-  padding: 30px 0 28px 30px;
+  align-self: center;
+  padding: clamp(28px, 4cqi, 52px) clamp(24px, 6cqi, 80px);
+  padding-inline-end: 16px;
   z-index: 1;
 }
 .hero-kicker {
@@ -634,22 +637,24 @@ a {
   background: #c6d6b0;
 }
 .hero h1 {
-  font-size: 34px;
-  line-height: 1.14;
-  letter-spacing: -1.2px;
-  margin-bottom: 14px;
+  font-size: clamp(2.125rem, 5.8cqi, 4.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  margin-bottom: 18px;
 }
 .hero h1 > span {
   display: block;
   color: #c4d3af;
-  font-size: 24px;
-  margin-top: 6px;
+  font-size: 0.67em;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  margin-top: 0.22em;
 }
 .hero p {
   font-size: var(--text-15);
-  max-width: 250px;
+  max-width: 36ch;
   color: #c6d6ca;
-  line-height: 1.8;
+  line-height: 1.65;
   margin-bottom: 20px;
 }
 .hero-visual {
@@ -2794,19 +2799,6 @@ a {
   .hero {
     min-height: 340px;
   }
-  .hero-copy {
-    padding: 36px;
-  }
-  .hero h1 {
-    font-size: 41px;
-  }
-  .hero h1 > span {
-    font-size: 30px;
-  }
-  .hero p {
-    font-size: var(--text-15);
-    max-width: 310px;
-  }
   .dashboard-grid {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 30px;
@@ -2887,15 +2879,6 @@ a {
   .dashboard-grid {
     grid-template-columns: minmax(0, 1fr) 240px;
     gap: 20px;
-  }
-  .hero-copy {
-    padding-left: 25px;
-  }
-  .hero h1 {
-    font-size: 30px;
-  }
-  .hero h1 > span {
-    font-size: 21px;
   }
   .hero {
     min-height: 300px;
@@ -3086,20 +3069,7 @@ a {
     grid-column: 1/-1;
   }
   .hero {
-    grid-template-columns: 1.1fr 1fr;
     min-height: 310px;
-  }
-  .hero h1 {
-    font-size: 36px;
-  }
-  .hero h1 > span {
-    font-size: 25px;
-  }
-  .hero-copy {
-    padding: 30px;
-  }
-  .hero p {
-    font-size: var(--text-15);
   }
   .hello-chip {
     right: 35px;
@@ -3243,22 +3213,6 @@ a {
   .hero {
     border-radius: 17px;
     min-height: 285px;
-    grid-template-columns: 1.2fr 0.9fr;
-  }
-  .hero-copy {
-    padding: 27px 0 25px 24px;
-  }
-  .hero h1 {
-    font-size: 29px;
-    line-height: 1.18;
-  }
-  .hero h1 > span {
-    font-size: 21px;
-  }
-  .hero p {
-    font-size: var(--text-15);
-    line-height: 1.9;
-    max-width: 220px;
   }
   .hero-kicker {
     font-size: var(--text-13);
@@ -3981,18 +3935,6 @@ a {
     padding-left: 15px;
     padding-right: 15px;
   }
-  .hero {
-    grid-template-columns: 1.3fr 0.7fr;
-  }
-  .hero-copy {
-    padding-left: 19px;
-  }
-  .hero h1 {
-    font-size: 26px;
-  }
-  .hero h1 > span {
-    font-size: 19px;
-  }
   .hero-visual .hands-art {
     min-width: 190px;
     margin-left: -60%;
@@ -4052,21 +3994,8 @@ a {
 
 /* Keep narrow panels usable without allowing decorative art to cover text. */
 @media (max-width: 340px) {
-  .hero {
-    grid-template-columns: 1fr;
-  }
   .hero-visual {
     display: none;
-  }
-  .hero-copy {
-    padding: 25px;
-  }
-  .hero h1 {
-    font-size: 29px;
-  }
-  .hero-copy p {
-    max-width: none;
-    font-size: var(--text-15);
   }
   .topbar-actions {
     gap: 10px;
@@ -4224,10 +4153,17 @@ a {
     grid-template-columns: 1fr;
   }
   .hero-copy {
-    padding: 28px;
+    padding: 32px clamp(18px, 6cqi, 40px) 28px;
+    text-align: center;
+  }
+  .hero-kicker {
+    justify-content: center;
+  }
+  .hero h1 {
+    font-size: clamp(2.125rem, 9cqi, 3.75rem);
   }
   .hero-copy p {
-    max-width: none;
+    margin-inline: auto;
   }
   .hero-visual {
     min-height: 220px;

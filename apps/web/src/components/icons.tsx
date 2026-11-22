@@ -1,10 +1,9 @@
 import type { SVGProps } from 'react';
-import paths from '@/lib/icon-paths.json';
+import symbols from '@/lib/solar-icons.json';
 
-export type IconName = keyof typeof paths;
+export type IconName = keyof typeof symbols;
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'name' | 'children'> & { size?: number };
 
-/** One monochrome drawing system: 24 px grid, 1.65 px strokes, no decorative fills. */
 export function Icon({
   name,
   size = 24,
@@ -19,11 +18,6 @@ export function Icon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.65}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       className={`q-icon ${className}`.trim()}
       aria-hidden={hasLabel ? undefined : true}
       aria-label={label}
@@ -32,7 +26,7 @@ export function Icon({
       focusable="false"
       {...props}
     >
-      <path d={paths[name]} />
+      <use href={`/icons/qolym/solar.svg#${symbols[name]}`} />
     </svg>
   );
 }

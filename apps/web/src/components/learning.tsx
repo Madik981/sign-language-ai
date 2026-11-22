@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Clock3, LockKeyhole, Star, BookOpen, X } from './icons';
+import { ArrowRight, Book, BookOpen, Check, Clock3, LockKeyhole, Star, X } from './icons';
 import { useApp } from './provider';
 import { Loading, ErrorBox } from './ui';
 import { LearningGate } from './learning-gate';
@@ -274,7 +274,7 @@ export function Learning() {
           <DailyQuestsCard />
           <Link href="/dictionary" className="learning-dictionary">
             <span className="icon-tile lavender">
-              <BookOpen size={23} />
+              <Book size={23} />
             </span>
             <div>
               <strong>{t('Загляните в словарь', 'Сөздікке қараңыз')}</strong>
