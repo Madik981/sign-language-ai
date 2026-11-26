@@ -9,3 +9,11 @@ dist/
 *.tsbuildinfo
 coverage/
 test-results/
+
+# Private sign media and local Python runtime
+data/recognition/audio/
+data/recognition/previews/
+qolym-media*.zip
+apps/ml/.venv/
+__pycache__/
+*.pyc

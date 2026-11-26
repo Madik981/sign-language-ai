@@ -25,6 +25,9 @@ import { Select } from './select';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
 import { api, json, type Track, type Locale, type Sign } from '@/lib/api';
+import { LiveSigns } from './live-signs';
+import type { RecognitionToken } from '@/lib/recognition';
+
 export function Translator() {
   const {
     t,
@@ -35,6 +38,7 @@ export function Translator() {
     setTrack,
     draft,
     setDraft,
+    draftSource,
     openAuth,
     notify,
   } = useApp();
@@ -54,7 +58,22 @@ export function Translator() {
     generation = useRef(0),
     undo = useRef<string[]>([]),
     saveKey = useRef<{ text: string; id: string } | null>(null);
+  const previousLetter = useRef<string | null>(null);
+  function appendSign(token: RecognitionToken) {
+    const joinLetters = token.kind === 'letter' && previousLetter.current === draft;
+    const space = draft && !/\s$/.test(draft) && !joinLetters ? ' ' : '';
+    const next = draft + space + token.text;
+    if (next.length > 4000) {
+      setError(t('Сообщение заполнено.', 'Хабарлама толды.'));
+      return false;
+    }
+    undo.current = [...undo.current.slice(-29), draft];
+    previousLetter.current = token.kind === 'letter' ? next : null;
+    setDraft(next, 'recognition');
+    return true;
+  }
   function stopCamera() {
+    previousLetter.current = null;
     generation.current++;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
@@ -133,6 +152,7 @@ export function Translator() {
   }
   function updateDraft(value: string) {
     undo.current = [...undo.current.slice(-29), draft];
+    previousLetter.current = null;
     setDraft(value);
     setError('');
   }
@@ -152,7 +172,11 @@ export function Translator() {
     }
     setSaving(true);
     setError('');
-    const signature = `${draft.trim()}|${outputLocale}|${track}`;
+    const source =
+      draftSource === 'recognition' && outputLocale === 'kk' && track === 'rsl'
+        ? 'recognition'
+        : 'manual';
+    const signature = `${draft.trim()}|${outputLocale}|${track}|${source}`;
     if (saveKey.current?.text !== signature)
       saveKey.current = { text: signature, id: crypto.randomUUID() };
     try {
@@ -161,7 +185,7 @@ export function Translator() {
         body: json({
           client_id: saveKey.current.id,
           final_text: draft.trim(),
-          source: 'manual',
+          source,
           output_locale: outputLocale,
           sign_language: track,
         }),
@@ -226,7 +250,7 @@ export function Translator() {
                 setMatches(null);
               }}
             >
-              <option value="rsl">{t('РЖЯ · готовится', 'РЖЯ · дайындалуда')}</option>
+              <option value="rsl">{t('РЖЯ · 128 жестов', 'РЖЯ · 128 ым')}</option>
               <option value="krsl">KRSL · {t('готовится', 'дайындалуда')}</option>
             </Select>
           </label>
@@ -336,7 +360,7 @@ export function Translator() {
                       <div className="camera-frame" />
                       <span className="camera-live">
                         <span />
-                        {t('Локальное превью', 'Жергілікті көрініс')}
+                        {t('Камера включена', 'Камера қосулы')}
                       </span>
                       <button className="camera-stop button" onClick={stopCamera}>
                         <CameraOff size={17} />
@@ -361,15 +385,15 @@ export function Translator() {
                   </label>
                 </div>
                 {cameraError && <ErrorBox message={cameraError} />}
-                <div className="notice">
-                  <Info size={19} />
-                  <p>
-                    {t(
-                      'Распознавание пока недоступно. Видео остаётся на устройстве.',
-                      'Ымды тану әзірге қолжетімсіз. Бейне құрылғыда қалады.',
-                    )}
-                  </p>
-                </div>
+                {cameraState === 'on' && (
+                  <LiveSigns
+                    key={track + outputLocale}
+                    video={video}
+                    track={track}
+                    locale={outputLocale}
+                    onCommit={appendSign}
+                  />
+                )}
               </section>
             )}
             <section className="panel output-panel">
@@ -377,7 +401,9 @@ export function Translator() {
                 <h2>{t('Ваше сообщение', 'Хабарламаңыз')}</h2>
                 <span className="pill pale">
                   <Keyboard size={13} />
-                  {t('Ручной ввод', 'Қолмен енгізу')}
+                  {draftSource === 'recognition'
+                    ? t('Распознано', 'Ымнан танылды')
+                    : t('Ручной ввод', 'Қолмен енгізу')}
                 </span>
               </div>
               <div className="output-body">

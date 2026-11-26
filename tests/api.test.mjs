@@ -467,8 +467,23 @@ test('Qolym API integration with PostgreSQL', async (t) => {
     );
     await t.test('ML and unreviewed phrase outputs never fabricate a prediction', async () => {
       const manifest = (await call('models/manifest')).body;
-      assert.equal(manifest.status, 'unavailable');
-      assert.equal(manifest.camera_upload_enabled, false);
+      assert.ok(['available', 'unavailable'].includes(manifest.status));
+      assert.equal(manifest.camera_consent_required, true);
+      assert.equal(manifest.camera_upload_enabled, manifest.status === 'available');
+      assert.equal(manifest.training_upload_enabled, false);
+      const attempt = { mode: 'word', sign_language: 'rsl', output_locale: 'kk' };
+      const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
+      assert.equal(noConsent.body.reason, 'consent_required');
+      assert.equal(noConsent.body.ticket, undefined);
+      if (manifest.status === 'available') {
+        assert.equal(manifest.models[0].signs, 128);
+        const ready = await call('recognition/attempts', {
+          method: 'POST',
+          body: { ...attempt, camera_consent: true },
+        });
+        assert.equal(ready.body.status, 'ready');
+        assert.equal(typeof ready.body.ticket, 'string');
+      }
       const result = await call('recognition/attempts', {
         method: 'POST',
         body: { mode: 'sentence', sign_language: 'rsl', output_locale: 'kk' },

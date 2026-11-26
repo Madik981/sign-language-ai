@@ -1,3 +1,4 @@
+import { mlHealth, mlTicket } from './ml';
 import { Controller, Get, Post, Body, Query, Param, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Db } from './db';
@@ -50,40 +51,53 @@ export class CatalogController {
     };
   }
   @Get('models/manifest')
-  manifest() {
+  async manifest() {
+    const model = await mlHealth();
     return {
       contract_version: '1.0',
-      status: 'unavailable',
-      reason: 'model_not_connected',
-      models: [],
-      dictionary_version: 'catalog-draft-1',
+      status: model ? 'available' : 'unavailable',
+      reason: model ? null : 'model_not_connected',
+      models: model ? [model] : [],
+      dictionary_version: model?.dictionary ?? null,
       tracks: [
-        { id: 'rsl', status: 'preparation' },
+        { id: 'rsl', status: model ? 'available' : 'unavailable' },
         { id: 'krsl', status: 'awaiting_language_review' },
       ],
-      camera_upload_enabled: false,
+      camera_upload_enabled: Boolean(model),
+      camera_consent_required: true,
       training_upload_enabled: false,
     };
   }
   @Post('recognition/attempts')
-  recognition(@Body() body: unknown) {
-    parse(
+  async recognition(@Body() body: unknown) {
+    const input = parse(
       z
         .object({
           mode: z.enum(['letter', 'word', 'sentence']),
           sign_language: track,
           output_locale: locale,
+          camera_consent: z.boolean().default(false),
         })
         .strict(),
       body,
     );
+    const supported =
+      input.sign_language === 'rsl' && input.output_locale === 'kk' && input.mode !== 'sentence';
+    const ticket = supported && input.camera_consent ? await mlTicket() : null;
     return {
-      status: 'unavailable',
-      reason: 'model_not_connected',
+      status: ticket ? 'ready' : 'unavailable',
+      reason: ticket
+        ? null
+        : !supported
+          ? 'unsupported_mode'
+          : !input.camera_consent
+            ? 'consent_required'
+            : 'model_not_connected',
+      ...(ticket ? { ticket } : {}),
       hypothesis: null,
       committed: [],
-      model_version: null,
       alternatives: [],
+      model_version: ticket ? 'qolym-rsl-128-v1' : null,
     };
   }
 }

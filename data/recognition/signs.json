@@ -1,0 +1,898 @@
+{
+  "hello": {
+    "text": "Сәлеметсіз бе",
+    "kind": "word",
+    "file": "hello",
+    "wav_sha256": "1d725d8d1a614a162a36dadd497c658e8cb483a54337c4a0b3c445e82333063c",
+    "mp4_sha256": "1b9bce43a578b19d69bb2515f7fa249bd7cf0dbaae2901fc0f04fc8a1ad1775b"
+  },
+  "sorry": {
+    "text": "Кешіріңіз",
+    "kind": "word",
+    "file": "sorry",
+    "wav_sha256": "8b70af4cfb950a4317cce1745b4181d70b5c38d701a47c16217833242ccb8738",
+    "mp4_sha256": "8bf4fefec3202d051a6f950a65547c0a3b4122808f2e55609ea1de336427226b"
+  },
+  "good": {
+    "text": "Жақсы",
+    "kind": "word",
+    "file": "good",
+    "wav_sha256": "04fa96b9c3668d9bbe16324f5d718e4280304e90a6b3d2f27a64d4580500ea95",
+    "mp4_sha256": "16c0da2f392a889a5406f01616c9c43e8d88e9aade5cf2bc82855e515492816d"
+  },
+  "thanks": {
+    "text": "Рақмет",
+    "kind": "word",
+    "file": "thanks",
+    "wav_sha256": "8d45b69fb51c97cb8c9b9436e4ef2f782cd9dc161d75dc29d4c8417eaeba3717",
+    "mp4_sha256": "f8c3673b015de09628abd5402bb755069ef7772c73ac5a7669481ee59dbb1854"
+  },
+  "yes": {
+    "text": "Иә",
+    "kind": "word",
+    "file": "yes",
+    "wav_sha256": "0d538d8685f33b5a140070f927a0dcef13b553e4f2d35c0bce3e71975c6bed63",
+    "mp4_sha256": "e633a15748a67867d9790d04ae13a37834cd79e80e9937f7f2d23a66b938246f"
+  },
+  "no": {
+    "text": "Жоқ",
+    "kind": "word",
+    "file": "no",
+    "wav_sha256": "11aa01506d492f204fa5363645e97a261497787c87c7f97a7bf0aa92fab43da1",
+    "mp4_sha256": "0628da502156fe78a6b2e1fc6c5331331e5d8fc330bc487b9031a0e8bbc54450"
+  },
+  "water": {
+    "text": "Су",
+    "kind": "word",
+    "file": "water",
+    "wav_sha256": "975a0e9962852ff10c1a724047ad29d22a525c261dc29168ef02ef103c43de22",
+    "mp4_sha256": "361d38d4353dd52bdf12457af80ba42dc8ade6fe6a79de44f76f7de02f72427f"
+  },
+  "drink": {
+    "text": "Ішу",
+    "kind": "word",
+    "file": "drink",
+    "wav_sha256": "4cb5224e400b8179b84bd37bd3911756d5978221cd453fb8c0c570b2a720cbc2",
+    "mp4_sha256": "46c03a70ddf5a672c348b61f3f8928efdd0f02ed3cbcc7e587e43a8db1ca06ca"
+  },
+  "home": {
+    "text": "Үй",
+    "kind": "word",
+    "file": "home",
+    "wav_sha256": "dcddd722fec54a0f9c20f1ce26c62e87336f0622fa9a694bd683af91040b1764",
+    "mp4_sha256": "b198de03264c7a8d71d76e29471334dbeaf165863274ab9ed0faaf1a13439b1d"
+  },
+  "family": {
+    "text": "Отбасы",
+    "kind": "word",
+    "file": "family",
+    "wav_sha256": "e99cc7930e71f850d4a0458181b59299c1ef6c68a5a60b57a1f8abe9e7c9ec95",
+    "mp4_sha256": "99846418eebf75f21f9411137e335c11e43553b2ee5b30e19feb511eb9be0056"
+  },
+  "school": {
+    "text": "Мектеп",
+    "kind": "word",
+    "file": "school",
+    "wav_sha256": "2f9b23b34b99bf25ecf606a1bd016e1b9df9bfb2ea183caa8bfa18b018b0a209",
+    "mp4_sha256": "18f5169146aeb15b8d4e23ed185802757517b06e8ac3d420faf027281b24d7ab"
+  },
+  "money": {
+    "text": "Ақша",
+    "kind": "word",
+    "file": "money",
+    "wav_sha256": "a04da34ffee702861a1c70ae9f415d2150323d2fac0cd0dc271bbdcb29237e05",
+    "mp4_sha256": "3d961300a56e9a71213d840555bff6a41865eefc53eeef4558239845fc2628a8"
+  },
+  "friend": {
+    "text": "Дос",
+    "kind": "word",
+    "file": "friend",
+    "wav_sha256": "64923be5fde98ac7adc2f174a358b5ff767377ef7728de81e60d134b1e2902bd",
+    "mp4_sha256": "6437fd16379c37122d7a4d1c8e75d9f16fdba3ae20a919984476ed0a4ea0ca15"
+  },
+  "help": {
+    "text": "Көмектесу",
+    "kind": "word",
+    "file": "help",
+    "wav_sha256": "c8cc346cea0b85097dbe4257a5f6ca2ee0add7f036ee259421e3c840e8de3f71",
+    "mp4_sha256": "62464a1da1cec819d562479b42e2ce7f52d48a861a3447411665c7e370aeee96"
+  },
+  "work": {
+    "text": "Жұмыс істеу",
+    "kind": "word",
+    "file": "work",
+    "wav_sha256": "36e2e449c0e7479164697e05d72a03c397408cfbd0fa1186b7211313f44eb909",
+    "mp4_sha256": "4c17717f3988e42b9c715e553d9df3d8a559bd03c49bc8fe1e8f64d792d1029d"
+  },
+  "when": {
+    "text": "Қашан",
+    "kind": "word",
+    "file": "when",
+    "wav_sha256": "412a44e3c4eb99d2f8b558c264ccd85403a2e7485cebdf05bf533a65ce8ded4f",
+    "mp4_sha256": "6eb8ce6ee2710eb46d860c2299fef167daa22ae6c7e028aaadee92a920ef9e1c"
+  },
+  "book": {
+    "text": "Кітап",
+    "kind": "word",
+    "file": "book",
+    "wav_sha256": "9e4facaa571e0e27e3da5fd94609fcaac67aef36efc6c665892a48e75f5324d0",
+    "mp4_sha256": "266f9cdf7169c3907b08a8130d641108ed30e72a728dc7464020da0986e056fd"
+  },
+  "love": {
+    "text": "Жақсы көру",
+    "kind": "word",
+    "file": "love",
+    "wav_sha256": "61ba1aa7a5ba25be4ed80eeabc03d832657f791fb42528bcfe144e7805672a77",
+    "mp4_sha256": "03f093db7b295dbc27ab177cbd0d439aab775cb8c88495eb027ad47a76bbc99d"
+  },
+  "father": {
+    "text": "Әке",
+    "kind": "word",
+    "file": "father",
+    "wav_sha256": "fbe1721544dffa8893258cb73edaec04a079477ba3c2e27d5156670763b5a781",
+    "mp4_sha256": "8bf3bc15f428e1cca3788443982dd90b552252c06ad474543eca6d8af5710f61"
+  },
+  "mother": {
+    "text": "Ана",
+    "kind": "word",
+    "file": "mother",
+    "wav_sha256": "e0e95fb7fdb2453e06ade8ee355f4e3c327346d0f777e15c9cdf5f08a9c41a97",
+    "mp4_sha256": "5e0ccd3d44f8e92a8cd4040604d9b7b488b6b8a632b888a67e368842b88c1420"
+  },
+  "son": {
+    "text": "Ұл",
+    "kind": "word",
+    "file": "son",
+    "wav_sha256": "18cc9ef825769e2b39c28f9cdcdd38d6c5338210fcc95490556a8e7cced164ed",
+    "mp4_sha256": "1371d428bb27c45a045a08bc9a8a3ca192d0cc6654e85cbacdf4e1f03cd9d615"
+  },
+  "daughter": {
+    "text": "Қыз",
+    "kind": "word",
+    "file": "daughter",
+    "wav_sha256": "1859868ba765354a225b28cd02ffe4b9ec68d12e09e2a3785784a6e7609f5462",
+    "mp4_sha256": "f874574f5a8e7f71088fc40e8679a00ff30b7b2fa588fa09d5cb69e8daaa5fc0"
+  },
+  "grandfather": {
+    "text": "Ата",
+    "kind": "word",
+    "file": "grandfather",
+    "wav_sha256": "f13847c6e04b693d5e8ffe611a95adef2fa56c440b83ee4a26ace71e4385e27a",
+    "mp4_sha256": "1ccac31879e8a434fde281c6dd005eca217223326d50d24e0c4ee0edecc5b6d5"
+  },
+  "grandmother": {
+    "text": "Әже",
+    "kind": "word",
+    "file": "grandmother",
+    "wav_sha256": "0e8ef0839aaedd36c65fd7ce18bc3ad9bf0ff4c70576517b6cfa7fb0da0cd729",
+    "mp4_sha256": "492e843bcb5ad21910ca9d3e8b7b1eca2f9271ac8057ab0f4a6332118fa44eec"
+  },
+  "older_brother": {
+    "text": "Аға",
+    "kind": "word",
+    "file": "older_brother",
+    "wav_sha256": "ad130ea27cda61f41d7bc534ce53aaf2060d0eb64910844a7ccebf77b85d3e7a",
+    "mp4_sha256": "8b4af8973bacfcf390e306ecd02bab8427a748277ba7e7ad3c97bc81ba2e3fdf"
+  },
+  "older_sister": {
+    "text": "Әпке",
+    "kind": "word",
+    "file": "older_sister",
+    "wav_sha256": "253336a56373a1e27f4b7c6b22cb5f8f0c507c6cd01cf4cca52484313cd1dc05",
+    "mp4_sha256": "5069a9579b81d791b01899562ff88fa52a0c8158424a137f5d503597a0964a9d"
+  },
+  "slovo_01": {
+    "text": "Қош келдіңіз!",
+    "kind": "word",
+    "file": "welcome",
+    "wav_sha256": "73344b36e6a3fe36dfc95fa7b8627937b6a1e2e1139235c70d33bb58eb973bbf",
+    "mp4_sha256": "59325b3b6c3de9b53d0f45ab9967266897dc5eef212efdddc3006f552a6d32ad"
+  },
+  "slovo_03": {
+    "text": "Уайымдау",
+    "kind": "word",
+    "file": "worry",
+    "wav_sha256": "4d1f07dd0d9053f640b1cf199584944e98fd4e1a02f2cdefbe24d150340c77bb",
+    "mp4_sha256": "5dbee6d19ba405d13dcbdae954ade2475fd46a5f101e97c8509b96ef9eeba912"
+  },
+  "slovo_04": {
+    "text": "Боламын",
+    "kind": "word",
+    "file": "i_will_be",
+    "wav_sha256": "c2d7ccf7a29b2f885ff03bbd6f1b937ec20019472b2e2f2317e3c1fb43ab288c",
+    "mp4_sha256": "016fdbb1bbc8cc83531bba00856da537eaf589bcd6e486d6289f2c2e31e9a38a"
+  },
+  "slovo_05": {
+    "text": "Қорқамын",
+    "kind": "word",
+    "file": "i_am_afraid",
+    "wav_sha256": "bae78f28d264d07c3272f15a63a37cc27695a5181344d3ba4f5ba70fdf8f15ec",
+    "mp4_sha256": "d7d91d4d162f987e28b4f0ef1c2673db7363278a99284bb4a352b41e431be5d4"
+  },
+  "slovo_06": {
+    "text": "Болашақ",
+    "kind": "word",
+    "file": "future",
+    "wav_sha256": "f504d6412f75344d07be3942f7a2d1d4c62ce382b0c79c6639d619338b53fb23",
+    "mp4_sha256": "6a11f1ea8d17a2d6676c6973959e9e64a46c1339d32ced12249dd2c08dbd9302"
+  },
+  "slovo_07": {
+    "text": "Туған күніңмен!",
+    "kind": "word",
+    "file": "happy_birthday",
+    "wav_sha256": "f443c8ad9a8b57c1f6e994a5349716cb8b2bc23a9ff589577bbb0cf597564ebb",
+    "mp4_sha256": "8b295eb498997f90a612207deaf47fc81c88474df047dc81fe5f4b231bab6464"
+  },
+  "slovo_08": {
+    "text": "Сізге",
+    "kind": "word",
+    "file": "to_you_formal",
+    "wav_sha256": "11d439b70ab209797573386435614fb7f75b3d1836fc5cb4cefeb0d3311175ed",
+    "mp4_sha256": "06a24cab4169c983c56a5b281f29570c9909e8bbda7fe426be7100b681a1b49c"
+  },
+  "slovo_10": {
+    "text": "Алу",
+    "kind": "word",
+    "file": "take",
+    "wav_sha256": "aff2e0fb3e133fbd7a3bf7d38f2833a36aeb1874c192831c7f8fe5c8c3c6315e",
+    "mp4_sha256": "adc3b2bf4dd4089d3cb71dd46432a90f206f7d66bc242d2dfddeac288ab4e111"
+  },
+  "slovo_11": {
+    "text": "Көру",
+    "kind": "word",
+    "file": "see",
+    "wav_sha256": "be21004de8507aef217f13e48bf33fc0e8da89225ac444fb90a3c41ea32cf0be",
+    "mp4_sha256": "a2bd142f76915e844c9c039436acd89551afdfa5481f0893da3352fcf0e98183"
+  },
+  "slovo_12": {
+    "text": "Дәмді",
+    "kind": "word",
+    "file": "tasty",
+    "wav_sha256": "edb35fad3fb77caf27bdb9a8052ea20c6f8a6d10128b5f934ea21db8bfe4551d",
+    "mp4_sha256": "9beca27de8d127a2568e7eb3d1480f7fdfd46cb691366b68e91157faa171923f"
+  },
+  "slovo_13": {
+    "text": "Сұрақ",
+    "kind": "word",
+    "file": "question",
+    "wav_sha256": "d03e02960829e1bb27c4d12ad8b4f8dccd08eb8ceb21028d991f930145679ce9",
+    "mp4_sha256": "112e9ef12e27e183b5adc318e3b08d6a0806e382a8366fa2f1becec97c04c48e"
+  },
+  "slovo_14": {
+    "text": "Он сегіз",
+    "kind": "word",
+    "file": "eighteen",
+    "wav_sha256": "d3ac4e534718e52432e9bd8ef7f6e975d58d075287052a112580c627ccdc63d0",
+    "mp4_sha256": "78683e518474bad01e83b686c7fa4626e21843c7959f1d0d99741521a0875356"
+  },
+  "slovo_15": {
+    "text": "Жексенбі",
+    "kind": "word",
+    "file": "sunday",
+    "wav_sha256": "45e9ce6752365f7e2d0836e9a8074177d5ce50ec494dc40fafad0e42c2002627",
+    "mp4_sha256": "b059c252dd12e683a512b103791dcbd10d64eb58cb659e1a88c8aca083829698"
+  },
+  "slovo_16": {
+    "text": "Зиян",
+    "kind": "word",
+    "file": "harm",
+    "wav_sha256": "87957cfc227a0e721b2e070e06351fcaec6c49644dd26329bf1e4ea24a8c2731",
+    "mp4_sha256": "f266c7c0f8b46a70b2e98bd8582ad40a90ae0bd45b844267bfec794c8868e8ed"
+  },
+  "slovo_17": {
+    "text": "Уақытша",
+    "kind": "word",
+    "file": "temporary",
+    "wav_sha256": "2f45e6916229d871ddc4f682bedd6f60d7c37ccea42ef6a8b7f9b112d5e0f3c8",
+    "mp4_sha256": "92b3d03a2d8f269140b02ea689f6886d50cb7831ed1744695e284539a3b462a0"
+  },
+  "slovo_18": {
+    "text": "Уақыт",
+    "kind": "word",
+    "file": "time",
+    "wav_sha256": "7e7bd3534fe84c125aa21472560d56e1db5d08b97c1bff445559c9080fbf5d4f",
+    "mp4_sha256": "b265f1dadc1734a56e5f35f57801ff4432d5dba37fe402590714704630838148"
+  },
+  "slovo_19": {
+    "text": "Барлығы",
+    "kind": "word",
+    "file": "all",
+    "wav_sha256": "c2d5988a257c5ce61d31ec82b91ccd3054222d3e59dc700f6d049d068ff0e8a9",
+    "mp4_sha256": "0ddfe06cb55c95e157dbe425da2d6c4d90d42cc35edb5502347e9796ef0a8b66"
+  },
+  "slovo_22": {
+    "text": "Демалыс күндері",
+    "kind": "word",
+    "file": "weekend",
+    "wav_sha256": "f23075e53f8bb78cb15d72265bed92c536038f493a046ea28d183d63464ff091",
+    "mp4_sha256": "24bfc4247eefb301db0f19bdb5c0693b897550839d2b3624617d24e07b17ed68"
+  },
+  "slovo_23": {
+    "text": "Көз",
+    "kind": "word",
+    "file": "eye",
+    "wav_sha256": "822348b1e59200d4afcc7d60f8b5ef0f9095ff03af6e60a40532f245f0004226",
+    "mp4_sha256": "c8973e0a8ef8eccd485ba8009cd9995ebcad21e0ae6522295597b431ff86c49f"
+  },
+  "slovo_24": {
+    "text": "Ақымақ",
+    "kind": "word",
+    "file": "foolish",
+    "wav_sha256": "c871630444d4222cbf90ed150fb104abae596c64f62c2852fc75323f9e9b5988",
+    "mp4_sha256": "a152fe738c4145fb64ec8abb267b9cc17f8010756f6a0a1918fd81d4835c0302"
+  },
+  "slovo_25": {
+    "text": "Аш",
+    "kind": "word",
+    "file": "hungry",
+    "wav_sha256": "4d53558d61d2bad9ab4202563762f22274418a3cfe4e218a566594fd5585e4ff",
+    "mp4_sha256": "6f15cf05f9127c17aca89f6b114b8e5b97029699672839bc13b58912768732ad"
+  },
+  "slovo_27": {
+    "text": "Ащы",
+    "kind": "word",
+    "file": "bitter",
+    "wav_sha256": "6ef54da958220e066310f6a03e07783321781ff5de558cb4c5b246b296b6243d",
+    "mp4_sha256": "7a495a27050feb4e5165331ba5dae32f31d4906ba19dddca33e3a9f1978f9293"
+  },
+  "slovo_28": {
+    "text": "Дайын",
+    "kind": "word",
+    "file": "ready",
+    "wav_sha256": "14078c693b10cb71785df628878a7706d2b2b576822cf44940f744f8e49cccc6",
+    "mp4_sha256": "00c42affac8a926ce86b00f2771633696d345bc073b23f1c2732d05d014a8542"
+  },
+  "slovo_29": {
+    "text": "Беру",
+    "kind": "word",
+    "file": "give",
+    "wav_sha256": "3587095479edd663b87be0b463e2a56a9d569596e69053635171bc47ce66ac2e",
+    "mp4_sha256": "bdcc7f423f1fc1d44e9962c46a795fa3af6b859c812b7cc41225906f0cdacbb8"
+  },
+  "slovo_30": {
+    "text": "Күн",
+    "kind": "word",
+    "file": "day",
+    "wav_sha256": "38955b1b1770d030bd661893962a42284e419176b096e5bc11dc6fd311981f00",
+    "mp4_sha256": "638929d84eaa687cf9ed0286d2d57d9d7f67ce3e3d7e15427e1e432797d6056d"
+  },
+  "slovo_31": {
+    "text": "Жол",
+    "kind": "word",
+    "file": "road",
+    "wav_sha256": "52806fc3331a87d5a411c539ae9d617e0fa6a5edc251e6cf803a3c0c190285db",
+    "mp4_sha256": "f9612d1150b2975e2e271ec6b22a221566eeeac680a7eadffff974cab7a54f9d"
+  },
+  "slovo_33": {
+    "text": "Тамақ",
+    "kind": "word",
+    "file": "food",
+    "wav_sha256": "427b07f06f1f6274e4074e28eeea8ebaea4991da0eedbbbbb9ebaa343eda2b7b",
+    "mp4_sha256": "17cbe1c38b5ebca3af725db3de92e9d235afc7049e25bd5d6618e46174d6e2bc"
+  },
+  "slovo_35": {
+    "text": "Егер",
+    "kind": "word",
+    "file": "if",
+    "wav_sha256": "f166719cfb1e226ea74a5d1eab98affc246ffcb9ba8e33f02985e2e4455f19af",
+    "mp4_sha256": "0897c194f97cf484c71db5a2e6e0682b5fb29065e276ddd747766ed1a5c267e1"
+  },
+  "slovo_37": {
+    "text": "Ыстық",
+    "kind": "word",
+    "file": "hot",
+    "wav_sha256": "8e0c277ce929abd8e527a7dfa05e32f771ad7ae0abcb8d01be6031fb12e33472",
+    "mp4_sha256": "5e45901d0cede134c26b61faf4952d6811d1c71e44e76e42e92e42cfb763c959"
+  },
+  "slovo_40": {
+    "text": "Ертең",
+    "kind": "word",
+    "file": "tomorrow",
+    "wav_sha256": "7cc822880fc556170d77f1c23dd34f393a67b50df100c75ef2ab2d3cc39e70df",
+    "mp4_sha256": "17ca4757c066a8eac3e2b8fb16d3b94c757afe046cd4d41c6110a14fd4a51516"
+  },
+  "slovo_41": {
+    "text": "Осы жерде",
+    "kind": "word",
+    "file": "here",
+    "wav_sha256": "e5cef8d3deb4a7e1d33bbd98cc91e0c6697019610eebe9a920bc121e685425cf",
+    "mp4_sha256": "412a993988b7b083ab00c19e00534b45d4ba882094734de8f5d6946546c09919"
+  },
+  "slovo_42": {
+    "text": "Қыс",
+    "kind": "word",
+    "file": "winter",
+    "wav_sha256": "848250ee1a8e2502fd62d617ae2f6eded7c24768ed94265bca2f8e15f6c540a1",
+    "mp4_sha256": "196990893e096d63aa678bb87eddffc589c149bc450b55439ce9711330b4f962"
+  },
+  "slovo_43": {
+    "text": "Ашулы",
+    "kind": "word",
+    "file": "angry",
+    "wav_sha256": "9d8f346108f6784913f55bea862e577cf60833070fcd22cbbd611b5f4b3da6b3",
+    "mp4_sha256": "ffa30a2979d50a7353f8a190952b53f6e2ca22b8670c15a706750076a6799856"
+  },
+  "slovo_44": {
+    "text": "Ойнау",
+    "kind": "word",
+    "file": "play",
+    "wav_sha256": "e80fa9fe32c75fbba68067125f4496654682b26bb8e19572c166cf1f6f2e2673",
+    "mp4_sha256": "7e5ab411fb0b0b3b8bbdf13a044e35ad16bb17dc729dc2d51d1dd9935512dc94"
+  },
+  "slovo_46": {
+    "text": "Немесе",
+    "kind": "word",
+    "file": "or",
+    "wav_sha256": "a32b2678a4c7328dbff33e1575c77c1235208818d385aa05e751b1a1f260f783",
+    "mp4_sha256": "0d2730ae34a96389b9be845eaf6137455961336270f1fc96cd3df86ceb6cb734"
+  },
+  "slovo_47": {
+    "text": "Есімім",
+    "kind": "word",
+    "file": "name",
+    "wav_sha256": "461842e2da85c5d125089c9393f5d77fa07ae34a1e0df1b4dd447e29b8e3066e",
+    "mp4_sha256": "9fc42c36f12602598ea2625d841f373206c1c201c1a909c21acb77de08dd32ca"
+  },
+  "slovo_49": {
+    "text": "Іздеу",
+    "kind": "word",
+    "file": "search",
+    "wav_sha256": "5dbe4e5db521eeb0e619398ade3486b5f20f842fc8fa5625ee034147191efbaf",
+    "mp4_sha256": "f8d0bdf464e11909374ab7b8b0fbbc1917b538ed10c1e481c282bcf7541a95af"
+  },
+  "slovo_52": {
+    "text": "Әдемі",
+    "kind": "word",
+    "file": "beautiful",
+    "wav_sha256": "1ff9603de69c177bc3fdf8e6a49453b0c4cb3979de04de9ea88cbb2e994455fd",
+    "mp4_sha256": "fb79555b9e00217b17ef7b48d71163b45efdd545ae2ae2c28f82b8b9ab254d6f"
+  },
+  "slovo_53": {
+    "text": "Кім",
+    "kind": "word",
+    "file": "who",
+    "wav_sha256": "1f5d24ab4e177f2445d647748f7a85013e59339b7cf6e1a22df7824a903cb782",
+    "mp4_sha256": "75721d4f1bd5251a8f78f3249c5bdf46ed4438b52eca13c52239c65e5a59e2da"
+  },
+  "slovo_54": {
+    "text": "Түскі ас",
+    "kind": "word",
+    "file": "lunch",
+    "wav_sha256": "daff554739407dd9f99dd9808cc9fc9504edc9f62553fc3c39a632958ae5ab6d",
+    "mp4_sha256": "c17dca0126a1ef023f489801177d1999aa00cc2a78a1f2ec95d9539628d21461"
+  },
+  "slovo_56": {
+    "text": "Дүкен",
+    "kind": "word",
+    "file": "shop",
+    "wav_sha256": "eec7e7b977d5b840c16e4ecaf0b84e192771a1a1ac02ef56f2dbac928235b9fe",
+    "mp4_sha256": "dd3fe95a9684f61d990e945180dfd82c9eeb670c5323f9ce118364503a372f42"
+  },
+  "slovo_57": {
+    "text": "Мені",
+    "kind": "word",
+    "file": "me",
+    "wav_sha256": "9ce8bbdc10291b63fb42f937cc9a72556c4071a76c180ae4a4f9417a3303d906",
+    "mp4_sha256": "be4bdaabbf1c5e6b03491aa53b60504ffa752225ddce07c55cc9d843777514ad"
+  },
+  "slovo_58": {
+    "text": "Сен",
+    "kind": "word",
+    "file": "you",
+    "wav_sha256": "2b28f4620c30131181d19c9525a01c02b339338f022297adaba9b6fb96b69c9e",
+    "mp4_sha256": "efcbd2cba3f91e06e83491c5f7e085a1e112cfcd2d76054c0f8241d154f1237f"
+  },
+  "slovo_60": {
+    "text": "Көп",
+    "kind": "word",
+    "file": "a_lot",
+    "wav_sha256": "a8589ca41b8e2649937ab2257d9784e8fbce353748b183a0414cb6684afef7db",
+    "mp4_sha256": "99ad70ccfca8e323541c4bcfc205d4a8c48363a5d221e42b95ecdadc30a73667"
+  },
+  "slovo_61": {
+    "text": "Менің",
+    "kind": "word",
+    "file": "my",
+    "wav_sha256": "aa3beb86794ebf5afabccbae4881727fd37b32047bc1b091bc12b26ccd48601f",
+    "mp4_sha256": "d21ba3412ccbfe394ab611ffab722188f669b7127d5ba230ca2a212810a868f9"
+  },
+  "slovo_64": {
+    "text": "Мүмкін емес",
+    "kind": "word",
+    "file": "impossible",
+    "wav_sha256": "41eff14534cdf138580c091a96b43e05d6eb9835c126601af87b55efdaff2f48",
+    "mp4_sha256": "b10eb6f015fad1c067d6714f36d65e2419594c1397e3b9022bbd552aeef14ce0"
+  },
+  "slovo_65": {
+    "text": "Апта",
+    "kind": "word",
+    "file": "week",
+    "wav_sha256": "2ba6658da1450f7fa2aaaca00a855b1f1eb076eba67cc4346624f895ed33f901",
+    "mp4_sha256": "6fe330f9eda010ad1e47eafb42447cd07e8c315c26e333f72b3efd954a8d8621"
+  },
+  "slovo_67": {
+    "text": "Ештеңе",
+    "kind": "word",
+    "file": "nothing",
+    "wav_sha256": "92ec71990537fb9778709d3d3ffcbe5547378124648a63f38ae45c388d222ddb",
+    "mp4_sha256": "e611b0c1878df21af38dbcf3b0714e13e16d2eb8ab012ad79b25a1b561ee82e8"
+  },
+  "slovo_68": {
+    "text": "Жаңа",
+    "kind": "word",
+    "file": "new",
+    "wav_sha256": "d44634b81f261deb5d10bd3046aa5da83b767ca88d80a785dca2b6097e932e23",
+    "mp4_sha256": "ebaf6d6300ba349c4e4bc8305e2b473868f6352c1cc3e9479cf28baf2b4ae952"
+  },
+  "slovo_69": {
+    "text": "Киім",
+    "kind": "word",
+    "file": "clothes",
+    "wav_sha256": "d97b56a3a7ec2eb82840b29565b5f9d79762f31877a3f0ca1e6085a180dc417e",
+    "mp4_sha256": "a1d2a1afe656412f0c887135d99d417d0bfd151d1bd9c81fa1bf73a86f6c3725"
+  },
+  "slovo_71": {
+    "text": "Қате",
+    "kind": "word",
+    "file": "mistake",
+    "wav_sha256": "01aa040498985188b3b4edaa2d6cba0d42a16d6c4ed5fa1a5b24435d14bddb8c",
+    "mp4_sha256": "0b81b8e1e05662a5220da0ca8508fbf85cce0766e721f10c614df3b9a1c570aa"
+  },
+  "slovo_72": {
+    "text": "Ауа райы",
+    "kind": "word",
+    "file": "weather",
+    "wav_sha256": "7a462599908916758154badb718be54ab1f910ab15d2d120edca397219a4aa1c",
+    "mp4_sha256": "03ac275164e0e388774024b5735faba651377aa4cd47e125296bc4b190164be5"
+  },
+  "slovo_73": {
+    "text": "Масқара",
+    "kind": "word",
+    "file": "shame",
+    "wav_sha256": "30ab6d29e0112100539e134fbed476a568fbde530794015d0d6b616063d01619",
+    "mp4_sha256": "8572555cef88cd4788e3f0e1e29c93c51367ea311e91d711d981416326116734"
+  },
+  "slovo_74": {
+    "text": "Керемет",
+    "kind": "word",
+    "file": "amazing",
+    "wav_sha256": "d0a82c17bb4678502078e8aadd2d7035006157007559b1c06c7b9e46f3d729ab",
+    "mp4_sha256": "ea449dc555bb1b6c1f46e8439d5b088416e49a112524b71a5cf2e0d44f7cc34c"
+  },
+  "slovo_75": {
+    "text": "Неге",
+    "kind": "word",
+    "file": "why",
+    "wav_sha256": "798465b75ec6b9b234a3a0b239e0629e19f96db4d1025793c820437de27df45f",
+    "mp4_sha256": "3576e6ff38e3df4ded92e242e197bbaabdd9ae2648a595cf4ebf809addb48c13"
+  },
+  "slovo_79": {
+    "text": "Қуаныштымын",
+    "kind": "word",
+    "file": "i_am_glad",
+    "wav_sha256": "72581c1c1110a4ad45eaf51cd76f8ce2515512bccbc7f965f92e44e527be3f41",
+    "mp4_sha256": "cc413168a416142daa9d97618e61ff4342edf41aa19a0a21bf4fbfc8677d639c"
+  },
+  "slovo_80": {
+    "text": "Қол",
+    "kind": "word",
+    "file": "hand",
+    "wav_sha256": "4e6bd679cdf6d5398da20b038f354cbb594b5a48a11102da538923a62d82819a",
+    "mp4_sha256": "fac80739a9b02285d824ebf5bb3afd34e74c63f4b8e38ca50f842011e7d90644"
+  },
+  "slovo_82": {
+    "text": "Жарық",
+    "kind": "word",
+    "file": "light",
+    "wav_sha256": "5f7864f0a6a7f7e55880238333192cbb3a1bf2f470384068a89bdfb6eb1043c9",
+    "mp4_sha256": "f9637379a18a0cc17248b7873487c88a642bbef870c5b3ffc05bfecfe2871535"
+  },
+  "slovo_83": {
+    "text": "Бүгін",
+    "kind": "word",
+    "file": "today",
+    "wav_sha256": "dcb0fe4d400bb44ef9ad781d079b5bd47458409572788f4e5772d6168a39854c",
+    "mp4_sha256": "abe6d512d672bfcbb68c831c2b4f1f9d8f49e3c49cf00cb2ff8987471fef63b7"
+  },
+  "slovo_84": {
+    "text": "Жүрек",
+    "kind": "word",
+    "file": "heart",
+    "wav_sha256": "875081591dbc6c6a6d40875bebd94901a2b1b2ac7464e47f0decf8bb74bc8a3c",
+    "mp4_sha256": "0a40af5ce1c20025e14f86e38566b6e36fdf25d30cab9fb68c17aaa900df491b"
+  },
+  "slovo_85": {
+    "text": "Күшті",
+    "kind": "word",
+    "file": "strong",
+    "wav_sha256": "208ff6606bac3a1644bdf3cecb701af10db983473f62958e42ee7fe4c36af294",
+    "mp4_sha256": "be0c9a5b0a41078b1bbad256cee4366d5d403e0e0a2d691b3a8282c97139cd37"
+  },
+  "slovo_86": {
+    "text": "Қанша",
+    "kind": "word",
+    "file": "how_many",
+    "wav_sha256": "c46312a0898737193e43aa7b2ec48cdff297945b812f91a1d0821750a716feb1",
+    "mp4_sha256": "bafd17d60d9d14f93962d5864e3f207ca818f1408faa8ba252f0622e6bda585a"
+  },
+  "slovo_87": {
+    "text": "Қарау",
+    "kind": "word",
+    "file": "look",
+    "wav_sha256": "e81921ce316828a2177aa4927c382e2a7b3309e005887eed998e1de14cfaaab2",
+    "mp4_sha256": "71a8be0d5638ff45802bcbb52c327bbc50da514face9c34f7c947702cae76211"
+  },
+  "slovo_89": {
+    "text": "Ұяламын",
+    "kind": "word",
+    "file": "i_am_ashamed",
+    "wav_sha256": "24032d1474803445390c67428d0c10eeee7b38b0f67102861ec401591a3d577c",
+    "mp4_sha256": "89b2f763858ab5a9cf4f3a3ffc443960ddab7815f75d84b1b8f875a80a745eb3"
+  },
+  "slovo_90": {
+    "text": "Бақытты",
+    "kind": "word",
+    "file": "happy",
+    "wav_sha256": "824d2b2c45ffabaaf5cd619ba22ce22a702737c783891057fe5f4ea709b230a1",
+    "mp4_sha256": "c33c48e95295100b6fd5bbc49cc19dbb40f97b6ed81f6e39b36761170060ae41"
+  },
+  "slovo_92": {
+    "text": "Нан",
+    "kind": "word",
+    "file": "bread",
+    "wav_sha256": "6451d9180edd3aa4c5f432bfefda0b8b807f6cfdd285261ad9a0892399185586",
+    "mp4_sha256": "e2c2973dd01d18fe822d0d44cb355651fa3e7966a720256e51c540f5f23a511c"
+  },
+  "slovo_94": {
+    "text": "Не",
+    "kind": "word",
+    "file": "what",
+    "wav_sha256": "c800ab356ab4b10557a98a141b3a51b46f6f2b3bfc076b3f2dda510440acac7f",
+    "mp4_sha256": "ccd1d78594cb725b0b52560d7acf61c8b353de828d4a32cd0ea256e9b39bae5c"
+  },
+  "slovo_95": {
+    "text": "Бұл",
+    "kind": "word",
+    "file": "this",
+    "wav_sha256": "1aa247bab9146ea07c5253ba7d5301e96111909f2799734a7abb1fcab991e2a8",
+    "mp4_sha256": "856a23ba4e8f769fc48aff03faa213f389058aa52da5af3aee986023fa4ebb96"
+  },
+  "slovo_96": {
+    "text": "Тіл",
+    "kind": "word",
+    "file": "language",
+    "wav_sha256": "aa18365adcf796872dd2824901b6c2e4e1376917d6b830869e2dbc02edd3d8d8",
+    "mp4_sha256": "96c80abde1424e61eb922b5925c141d31d4f17f0c488292bc63d3e0432acabae"
+  },
+  "bukva_0410": {
+    "text": "А",
+    "kind": "letter",
+    "file": "letter_А",
+    "wav_sha256": "cc9a38558605dcdc1e60772a788ea220204c5d72c4d90740dfc80446de61c80f",
+    "mp4_sha256": "8a8fe549cb5cb9754c73598866dd06a0fbc38be50f741493d8980ae3aea15aff"
+  },
+  "bukva_0411": {
+    "text": "Б",
+    "kind": "letter",
+    "file": "letter_Б",
+    "wav_sha256": "f088e427669db549454d58877c2a30a5070b274d055c34c86f570f17d161a7ad",
+    "mp4_sha256": "0e4b791fddaefa28514cf1b4b3598112773cc23b86eaf797e4b329d4cee1b745"
+  },
+  "bukva_0412": {
+    "text": "В",
+    "kind": "letter",
+    "file": "letter_В",
+    "wav_sha256": "8c9fefa67813c9679706cadba6f9de6e3e1c1a2b9e39dbd69b5d3a549878b2dd",
+    "mp4_sha256": "6fd569e11a4ea53668aaaf15541c7769cd9068fea83f08f0b280f7e151df4b08"
+  },
+  "bukva_0413": {
+    "text": "Г",
+    "kind": "letter",
+    "file": "letter_Г",
+    "wav_sha256": "b4e1415b851df2fb58bdb509f242f4fca5cf745053711579bb4c344d18c76565",
+    "mp4_sha256": "28b53e2e02e28c77b599e85b0b21a8a8c098d4f291ef15c1fa4b9890769cf16f"
+  },
+  "bukva_0414": {
+    "text": "Д",
+    "kind": "letter",
+    "file": "letter_Д",
+    "wav_sha256": "b593941aa6cca8cc2500cd18ed84747481b60edc83c950e05ae945202eaab330",
+    "mp4_sha256": "b4426ce89cea634d0a187ca11398861b05def6e7acd1684ccc8656f97d2ebf8b"
+  },
+  "bukva_0415": {
+    "text": "Е",
+    "kind": "letter",
+    "file": "letter_Е",
+    "wav_sha256": "d527b0c18940529ab17182ee7bc7043dca092137a134ed506dd9bcc27c282ccb",
+    "mp4_sha256": "cfd4c0272b86da984e499351224252b56de3a420fc03452985734a0f9eb15e09"
+  },
+  "bukva_0401": {
+    "text": "Ё",
+    "kind": "letter",
+    "file": "letter_Ё",
+    "wav_sha256": "55283c1a54171312450a0e5f41cead653103bea30dc3b8ddac437138496e66a6",
+    "mp4_sha256": "6f809d2d2544fda20df47231f864d7fc7d35e977796886811cb884736ae384c8"
+  },
+  "bukva_0416": {
+    "text": "Ж",
+    "kind": "letter",
+    "file": "letter_Ж",
+    "wav_sha256": "1384a262ed7e7a4ac2bf5db36ca729977d2c012c1b15387928b9ab9e2cbc9756",
+    "mp4_sha256": "ce0d9c062432eb8428db1c681815486d993d11db01adf821333e00fc869a391c"
+  },
+  "bukva_0417": {
+    "text": "З",
+    "kind": "letter",
+    "file": "letter_З",
+    "wav_sha256": "bab1608fbce5db7f93665925f0a0b23f0be12a566f4bf440cdacf4a3d661bced",
+    "mp4_sha256": "543b68a4f171284ab395bda459695b21ef41f5b54be1e960c0d557e75c007227"
+  },
+  "bukva_0418": {
+    "text": "И",
+    "kind": "letter",
+    "file": "letter_И",
+    "wav_sha256": "376ec118470e6cfda673cefc6379c73474038ab21ea9965ddc106a9dfb5bbafd",
+    "mp4_sha256": "949e322c1c616320688a3a017b9bafa450b6d471374dd941a28b3323c013d18a"
+  },
+  "bukva_0419": {
+    "text": "Й",
+    "kind": "letter",
+    "file": "letter_Й",
+    "wav_sha256": "0e9b85be4abf67814ab31b2b324f0baae27b5104bfe81fec4ac9226fad91349e",
+    "mp4_sha256": "0886a342d8dca3e470d2e9f3139e398e88ee338b6c37531816cb775faca48a45"
+  },
+  "bukva_041a": {
+    "text": "К",
+    "kind": "letter",
+    "file": "letter_К",
+    "wav_sha256": "edb7ac5acf2bf2efe90b5ca4aa1d56be3b6cc074c766db3039dee39ba9c27645",
+    "mp4_sha256": "e6b40b95eb956f4a61a137e5f5c00974664209d40d740e0e1ddf137a6ca754ee"
+  },
+  "bukva_041b": {
+    "text": "Л",
+    "kind": "letter",
+    "file": "letter_Л",
+    "wav_sha256": "280332d0eb7e2ccf24f7cb6ef53e61add6106048c15acb904fc9f160d6558720",
+    "mp4_sha256": "b10faf8adc04be415869033400cb92008d7b1c72fd12a69f2e59a1b59e96c1aa"
+  },
+  "bukva_041c": {
+    "text": "М",
+    "kind": "letter",
+    "file": "letter_М",
+    "wav_sha256": "84995279413ec10672275c87a07627e9849d631dcb6685d2ef5ec370cefb5f4b",
+    "mp4_sha256": "eefb65387bd9ce2faad710cbef34058b1572f8a3bd1a4c9dbbd4672ebb05134e"
+  },
+  "bukva_041d": {
+    "text": "Н",
+    "kind": "letter",
+    "file": "letter_Н",
+    "wav_sha256": "e2db3048244318adf93dc52cf43e7c36cd9eb1ebd7dfe1b0078458c9ac258d38",
+    "mp4_sha256": "328a151c164c2a3221dd9d1e99bbf574a3ce2fe8a2b86c68c676c3b5f60319db"
+  },
+  "bukva_041e": {
+    "text": "О",
+    "kind": "letter",
+    "file": "letter_О",
+    "wav_sha256": "b064b1dceabb2157628c63033d7126acebb681c9701feaee6b84df68bee2d0da",
+    "mp4_sha256": "0c4c4cf01d55aa34f52eb50a521c3e7f53b64a6e4176724651879e13c37879b8"
+  },
+  "bukva_041f": {
+    "text": "П",
+    "kind": "letter",
+    "file": "letter_П",
+    "wav_sha256": "adf669a18c0bb5308bc101c3c23d1856b8c21d00fc7c9d4ce74f25666209e603",
+    "mp4_sha256": "63a1ab9b3e880b4667a7ab56e7d4f0e48ac61fa740c68165642289dd935b20f4"
+  },
+  "bukva_0420": {
+    "text": "Р",
+    "kind": "letter",
+    "file": "letter_Р",
+    "wav_sha256": "96a5cceadf8f232d67e569126dfe5c8716e615adea35e543f4bc20a9f8648b67",
+    "mp4_sha256": "df5f116c1836830d769f0afb1df5e2be23daa7b6c19e9bb007d72e3e3cca5a14"
+  },
+  "bukva_0421": {
+    "text": "С",
+    "kind": "letter",
+    "file": "letter_С",
+    "wav_sha256": "684992d8c2acedd776fbe6e59aafe4ccdadd42cc8f9d87c26dd6029057efe59e",
+    "mp4_sha256": "da8f60f215e305d31d03a7e9c4748d50652bddb8208d2a6a91013e1cc4e165be"
+  },
+  "bukva_0422": {
+    "text": "Т",
+    "kind": "letter",
+    "file": "letter_Т",
+    "wav_sha256": "56f72e80d2604d14f5fe0a05f528988c2e7ac513e1450d54c2abc47742e2f103",
+    "mp4_sha256": "bf7f4ea4f3eeea1a5fb4ea2c9d427d28d9ebb7683db82d653b73f876ad18a38a"
+  },
+  "bukva_0423": {
+    "text": "У",
+    "kind": "letter",
+    "file": "letter_У",
+    "wav_sha256": "fa6844cdb149557b57e340dbe7742649fea3ec633aa7386056ca0e46577e854f",
+    "mp4_sha256": "c27794e1809dc33e7466ba7409a7bb9ef34240a621d9ceb83fbd7b81a0ff3181"
+  },
+  "bukva_0424": {
+    "text": "Ф",
+    "kind": "letter",
+    "file": "letter_Ф",
+    "wav_sha256": "0da15b0ba08666e8096c6c2323e7a9ba665b969dc45026588f8ecfd3c06ce809",
+    "mp4_sha256": "ba5e338f6a8dcd4115d25818a7695799c27d9d22379e21015b1d6a35102448e4"
+  },
+  "bukva_0425": {
+    "text": "Х",
+    "kind": "letter",
+    "file": "letter_Х",
+    "wav_sha256": "dac85537e84c1828b46cd078a74d52b28aec9550c041f4a64370d35d2f200b43",
+    "mp4_sha256": "e1036afe998233ab6ddd282fb21587bb2cdd3a2f3891ea1abd63dd35850b0f9e"
+  },
+  "bukva_0426": {
+    "text": "Ц",
+    "kind": "letter",
+    "file": "letter_Ц",
+    "wav_sha256": "0190f0b23cba6c3be26208de729e9ca5d5f11fb2e324efed0c477d628523a267",
+    "mp4_sha256": "e5e12b3255f6cf7c841b1c8c34ea7675239e706dfa12aa91645f83e8c906a2d8"
+  },
+  "bukva_0427": {
+    "text": "Ч",
+    "kind": "letter",
+    "file": "letter_Ч",
+    "wav_sha256": "17f7da1ceef6c7af91e15a722351133d17e7f344cd0bf112a49b2cd7e6d1c4d5",
+    "mp4_sha256": "a1797d0d73a91b7d48038504069fa92b2c98fe3a0ec9625f709622f4aa094bc6"
+  },
+  "bukva_0428": {
+    "text": "Ш",
+    "kind": "letter",
+    "file": "letter_Ш",
+    "wav_sha256": "bd15ccd2a2870ce6e7642795bd15bd3c01817c5a9524a149bd686f8162492389",
+    "mp4_sha256": "e6290976c2f99bc9ca70d13ea6a38d797008fb1969e9d5421a2f10eeb6b1c05d"
+  },
+  "bukva_0429": {
+    "text": "Щ",
+    "kind": "letter",
+    "file": "letter_Щ",
+    "wav_sha256": "e69b28a46ed4c04239252733c104adf3ebfb1dd31d3d70877a4ecb5b71d49a6c",
+    "mp4_sha256": "1204503b3e64fcfd9f39cf26e9388ef294a35cc31fbd05feb6d6dd5953e778f1"
+  },
+  "bukva_042a": {
+    "text": "Ъ",
+    "kind": "letter",
+    "file": "letter_Ъ",
+    "wav_sha256": "3b2cac0342074504db990eda3ef6d242f1a94458452a27f9dbc6d85a91f6a552",
+    "mp4_sha256": "dd38fa6a82363488e791001750f1b405bcb44eac2cdc4a6c564f34f616c833ab"
+  },
+  "bukva_042b": {
+    "text": "Ы",
+    "kind": "letter",
+    "file": "letter_Ы",
+    "wav_sha256": "7f9d25e4c1dc875b69f3b3eab4e4552698fb27d919560604569b85b9eeb524b8",
+    "mp4_sha256": "617b220c3036e5e55fdec2b36ebcacf513def223a8ae570cb21fd7beeb23ddf1"
+  },
+  "bukva_042c": {
+    "text": "Ь",
+    "kind": "letter",
+    "file": "letter_Ь",
+    "wav_sha256": "3445aca751c58449f28357bf77c583e6b7099b7a88bb093c40c8bea8bcb852a7",
+    "mp4_sha256": "e21a033a1cc1e4ae030664a495ef6eabefcd6a9367ba29aa3e06d6212bde7472"
+  },
+  "bukva_042d": {
+    "text": "Э",
+    "kind": "letter",
+    "file": "letter_Э",
+    "wav_sha256": "a4eb38d8b432c3cdb82da64bcd0b64109756d9c88f623655e642b00bf7ebb614",
+    "mp4_sha256": "24592581642e5086dee5473e9be7b6f65b8f3794baacc9a19ec3d4c36c030a8a"
+  },
+  "bukva_042e": {
+    "text": "Ю",
+    "kind": "letter",
+    "file": "letter_Ю",
+    "wav_sha256": "36057e0dde5081c88116cb4229fb2d4c38b88ad93aa625bc11ee0bb2653a6b91",
+    "mp4_sha256": "ae0aca0b59f061e4a8e10c638ab2dfaffeaf5808dab5554f9ca612d6414cc26e"
+  },
+  "bukva_042f": {
+    "text": "Я",
+    "kind": "letter",
+    "file": "letter_Я",
+    "wav_sha256": "7cdec81d1bc5ef8c564d5c004da55671165fc54e588da0384b49c2c482904589",
+    "mp4_sha256": "fb83fa17ca4efd79a8c0967e104a57bed3ef989a38f7dad3d720b23cf0dc3601"
+  }
+}
