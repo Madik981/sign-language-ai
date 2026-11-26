@@ -9,7 +9,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev": "concurrently -k -n api,web,ml -c green,cyan,yellow \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:ml\"",
     "dev:frontend": "npm run dev -w @signa/web",
     "dev:backend": "npm run dev -w @signa/api",
     "build": "npm run build --workspaces",
@@ -19,7 +19,11 @@
     "db:stop": "docker compose stop db",
     "test": "node --env-file=.env --test tests/api.test.mjs tests/recognition.test.mjs tests/origins.test.mjs tests/calendar.test.mjs tests/motivation.test.mjs",
     "test:unit": "node --test tests/recognition.test.mjs tests/origins.test.mjs tests/calendar.test.mjs tests/motivation.test.mjs",
-    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" \"tests/*.mjs\""
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" \"tests/*.mjs\"",
+    "dev:ml": "node --env-file=.env scripts/ml.mjs serve",
+    "ml:setup": "node scripts/ml.mjs setup",
+    "media:pull": "node scripts/ml.mjs pull",
+    "media:pack": "node scripts/ml.mjs pack"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

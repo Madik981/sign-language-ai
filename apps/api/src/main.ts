@@ -11,6 +11,7 @@ import { CatalogController } from './catalog';
 import { TranslationController } from './translation';
 import { LearningController } from './learning';
 import { SafeErrors } from './validation';
+import { mlHealth } from './ml';
 import { webOrigins } from './origins';
 @Controller('health')
 class HealthController {
@@ -18,7 +19,11 @@ class HealthController {
   @Get() async health() {
     try {
       await this.db.query('SELECT 1 FROM app.lessons LIMIT 1');
-      return { status: 'ok', database: 'connected', recognition: 'unavailable' };
+      return {
+        status: 'ok',
+        database: 'connected',
+        recognition: (await mlHealth()) ? 'available' : 'unavailable',
+      };
     } catch {
       throw new ServiceUnavailableException('Database unavailable or migrations missing');
     }

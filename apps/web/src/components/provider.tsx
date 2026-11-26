@@ -52,7 +52,8 @@ type ContextValue = {
   isUnread: (item: string) => boolean;
   markRead: (...items: string[]) => void;
   draft: string;
-  setDraft: (v: string) => void;
+  draftSource: 'manual' | 'recognition';
+  setDraft: (v: string, source?: 'manual' | 'recognition') => void;
   clearPrivateState: () => void;
 };
 const Context = createContext<ContextValue | null>(null);
@@ -68,7 +69,12 @@ export function Provider({ children }: { children: ReactNode }) {
     [authOpen, setAuthOpen] = useState(false),
     [authMode, setAuthMode] = useState<'login' | 'register'>('login'),
     [toast, setToast] = useState(''),
-    [draft, setDraft] = useState('');
+    [draft, setDraftText] = useState('');
+  const [draftSource, setDraftSource] = useState<'manual' | 'recognition'>('manual');
+  const setDraft = useCallback((value: string, source: 'manual' | 'recognition' = 'manual') => {
+    setDraftText(value);
+    setDraftSource(source);
+  }, []);
   const notify = useCallback((message: string) => setToast(message), []);
   const refreshVersion = useRef(0);
   const pendingReads = useRef(new Set<string>());
@@ -264,6 +270,7 @@ export function Provider({ children }: { children: ReactNode }) {
             : !user.read_items.includes(item)),
         markRead,
         draft,
+        draftSource,
         setDraft,
         clearPrivateState,
       }}

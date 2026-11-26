@@ -22,11 +22,17 @@ const resultSchema = z
   .object({
     client_id: z.uuid(),
     final_text: z.string().trim().min(1).max(4000),
-    source: z.literal('manual'),
+    source: z.enum(['manual', 'recognition']),
     output_locale: locale,
     sign_language: track,
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) =>
+      value.source !== 'recognition' ||
+      (value.sign_language === 'rsl' && value.output_locale === 'kk'),
+    { message: 'Recognition supports RSL to Kazakh' },
+  );
 @Controller('translation-results')
 @UseGuards(AuthGuard)
 export class TranslationController {
@@ -65,13 +71,14 @@ export class TranslationController {
         if (
           existing.rows[0].final_text !== input.final_text ||
           existing.rows[0].output_locale !== input.output_locale ||
-          existing.rows[0].sign_language !== input.sign_language
+          existing.rows[0].sign_language !== input.sign_language ||
+          existing.rows[0].source !== input.source
         )
           throw new ConflictException('Ключ сохранения уже использован');
         return existing.rows[0];
       }
       const { rows } = await c.query(
-        "INSERT INTO app.translation_utterances(id,user_id,client_id,final_text,source,output_locale,sign_language,dictionary_version) VALUES($1,$2,$3,$4,'manual',$5,$6,'catalog-draft-1') RETURNING *",
+        'INSERT INTO app.translation_utterances(id,user_id,client_id,final_text,source,output_locale,sign_language,dictionary_version,model_version) VALUES($1,$2,$3,$4,$7,$5,$6,$8,$9) RETURNING *',
         [
           randomUUID(),
           req.userId,
@@ -79,6 +86,9 @@ export class TranslationController {
           input.final_text,
           input.output_locale,
           input.sign_language,
+          input.source,
+          input.source === 'recognition' ? 'rsl-kk-128-v1' : 'catalog-draft-1',
+          input.source === 'recognition' ? 'qolym-rsl-128-v1' : null,
         ],
       );
       return rows[0];
