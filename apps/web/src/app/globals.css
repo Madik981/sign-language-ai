@@ -1500,6 +1500,14 @@ a {
   object-fit: cover;
   display: block;
 }
+.hand-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
 .mirrored {
   transform: scaleX(-1);
 }

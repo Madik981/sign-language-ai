@@ -54,6 +54,7 @@ export function Translator() {
     [searching, setSearching] = useState(false),
     [matches, setMatches] = useState<Sign[] | null>(null);
   const video = useRef<HTMLVideoElement>(null),
+    handOverlay = useRef<HTMLCanvasElement>(null),
     stream = useRef<MediaStream | null>(null),
     generation = useRef(0),
     undo = useRef<string[]>([]),
@@ -326,6 +327,13 @@ export function Translator() {
                     className={facing === 'user' ? 'mirrored' : ''}
                     aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
                   />
+                  {cameraState === 'on' && (
+                    <canvas
+                      ref={handOverlay}
+                      className={facing === 'user' ? 'hand-overlay mirrored' : 'hand-overlay'}
+                      aria-hidden="true"
+                    />
+                  )}
                   {cameraState !== 'on' && (
                     <div className="camera-placeholder">
                       <div className="camera-hand">
@@ -389,6 +397,7 @@ export function Translator() {
                   <LiveSigns
                     key={track + outputLocale}
                     video={video}
+                    overlay={handOverlay}
                     track={track}
                     locale={outputLocale}
                     onCommit={appendSign}

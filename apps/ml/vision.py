@@ -35,7 +35,7 @@ class Tracker:
         hands = self.hand.detect_for_video(image, self.timestamp)
         poses = self.pose.detect_for_video(image, self.timestamp)
         result = np.zeros((POINTS, 3), dtype=np.float32)
-        drawing = []
+        drawing = [[(p.x, p.y) for p in hand] for hand in hands.hand_landmarks]
         if not poses.pose_landmarks:
             return result, drawing
         pose = poses.pose_landmarks[0]
@@ -60,7 +60,6 @@ class Tracker:
                 i = 13 + side * 21 + j
                 result[i, :2] = (np.array([point.x, point.y]) - origin) * correction / scale
                 result[i, 2] = 1
-                drawing.append((point.x, point.y))
         return result, drawing
 
     def close(self):

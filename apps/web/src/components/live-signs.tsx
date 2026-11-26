@@ -7,12 +7,56 @@ import { ErrorBox } from './ui';
 
 type Props = {
   video: RefObject<HTMLVideoElement | null>;
+  overlay: RefObject<HTMLCanvasElement | null>;
   track: Track;
   locale: Locale;
   onCommit: (token: RecognitionToken) => boolean;
 };
 
-export function LiveSigns({ video, track, locale, onCommit }: Props) {
+// MediaPipe orders the 21 points from wrist to fingertips on each hand.
+const handPaths = [
+  [0, 1, 2, 3, 4],
+  [0, 5, 6, 7, 8],
+  [5, 9, 10, 11, 12],
+  [9, 13, 14, 15, 16],
+  [13, 17, 18, 19, 20],
+  [17, 0],
+];
+
+function drawHands(
+  canvas: HTMLCanvasElement,
+  hands: [number, number][][],
+  width: number,
+  height: number,
+) {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineWidth = 2;
+  for (const hand of hands) {
+    if (hand.length !== 21) continue;
+    const points = hand.map(([x, y]) => ({ x: x * width, y: y * height }));
+    ctx.strokeStyle = '#56e6ce';
+    ctx.beginPath();
+    for (const [first, ...rest] of handPaths) {
+      ctx.moveTo(points[first].x, points[first].y);
+      for (const index of rest) ctx.lineTo(points[index].x, points[index].y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#5333a8';
+    for (const { x, y } of points) {
+      ctx.beginPath();
+      ctx.arc(x, y, 3.4, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
+export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
   const { t, setOutputLocale } = useApp();
   const [state, setState] = useState<'off' | 'starting' | 'on'>('off');
   const [error, setError] = useState('');
@@ -28,6 +72,8 @@ export function LiveSigns({ video, track, locale, onCommit }: Props) {
   const previewUrl = useRef('');
   function release() {
     session.current++;
+    const surface = overlay.current;
+    surface?.getContext('2d')?.clearRect(0, 0, surface.width, surface.height);
     clearTimeout(timer.current);
     socket.current?.close();
     socket.current = null;
@@ -117,6 +163,9 @@ export function LiveSigns({ video, track, locale, onCommit }: Props) {
         if (message.type === 'preview_missing') {
           setError(t('Образец не установлен.', 'Бейне үлгісі орнатылмаған.'));
           return;
+        }
+        if (overlay.current && Array.isArray(message.hands)) {
+          drawHands(overlay.current, message.hands, canvas.width, canvas.height);
         }
         if (message.type === 'ready') setState('on');
         timer.current = setTimeout(capture, Math.max(0, 83 - (performance.now() - sent)));

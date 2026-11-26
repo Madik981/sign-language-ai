@@ -36,7 +36,7 @@ class Session:
                 raise ValueError("Invalid frame dimensions")
             rgb = np.asarray(image.convert("RGB"))
         now = time.monotonic()
-        points, _ = self.tracker.process(rgb)
+        points, hands = self.tracker.process(rgb)
         label, _ = self.stream.update(rgb, points, now)
         event = {"type": "frame"}
         if label:
@@ -54,6 +54,7 @@ class Session:
                              preview=preview.is_file())
                 self.committed.add(label)
             self.last, self.seen = label, now
+        event["hands"] = hands
         return event
 
 
