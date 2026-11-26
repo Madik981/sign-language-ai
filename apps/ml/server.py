@@ -28,6 +28,7 @@ class Session:
         self.last = None
         self.seen = float("-inf")
         self.started = time.monotonic()
+        self.next_sign_sample = self.started
         self.committed = set()
 
     def frame(self, payload):
@@ -37,8 +38,12 @@ class Session:
             rgb = np.asarray(image.convert("RGB"))
         now = time.monotonic()
         points, hands = self.tracker.process(rgb)
+        event = {"type": "frame", "hands": hands}
+        # Track every frame; preserve the sign classifier's 12 Hz input cadence.
+        if now < self.next_sign_sample:
+            return event
+        self.next_sign_sample = max(now, self.next_sign_sample + 1 / 12)
         label, _ = self.stream.update(rgb, points, now)
-        event = {"type": "frame"}
         if label:
             if label != self.last or now - self.seen > 1.2:
                 sign = SIGNS[label]
@@ -49,12 +54,11 @@ class Session:
                              modelVersion=VERSION, dictionaryVersion=DICTIONARY)
                 audio = DATA / "audio" / (sign["file"] + ".wav")
                 preview = DATA / "previews" / (sign["file"] + ".mp4")
-                event = dict(type="token_committed", id=token["id"], token=token,
+                event = dict(type="token_committed", hands=hands, id=token["id"], token=token,
                              audio=base64.b64encode(audio.read_bytes()).decode() if audio.is_file() else None,
                              preview=preview.is_file())
                 self.committed.add(label)
             self.last, self.seen = label, now
-        event["hands"] = hands
         return event
 
 

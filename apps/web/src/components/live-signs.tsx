@@ -13,45 +13,26 @@ type Props = {
   onCommit: (token: RecognitionToken) => boolean;
 };
 
-// MediaPipe orders the 21 points from wrist to fingertips on each hand.
-const handPaths = [
-  [0, 1, 2, 3, 4],
-  [0, 5, 6, 7, 8],
-  [5, 9, 10, 11, 12],
-  [9, 13, 14, 15, 16],
-  [13, 17, 18, 19, 20],
-  [17, 0],
-];
-
-function drawHands(
+function showTrackedFrame(
   canvas: HTMLCanvasElement,
+  frame: HTMLCanvasElement,
   hands: [number, number][][],
-  width: number,
-  height: number,
 ) {
+  const { width, height } = frame;
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 2;
+  ctx.drawImage(frame, 0, 0);
+  const displayScale = Math.max(canvas.clientWidth / width, canvas.clientHeight / height);
+  if (!displayScale) return;
+  const radius = 2.6 / displayScale;
+  ctx.fillStyle = '#58dfc9';
   for (const hand of hands) {
-    if (hand.length !== 21) continue;
-    const points = hand.map(([x, y]) => ({ x: x * width, y: y * height }));
-    ctx.strokeStyle = '#56e6ce';
-    ctx.beginPath();
-    for (const [first, ...rest] of handPaths) {
-      ctx.moveTo(points[first].x, points[first].y);
-      for (const index of rest) ctx.lineTo(points[index].x, points[index].y);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#5333a8';
-    for (const { x, y } of points) {
+    for (const [x, y] of hand) {
       ctx.beginPath();
-      ctx.arc(x, y, 3.4, 0, 2 * Math.PI);
+      ctx.arc(x * width, y * height, radius, 0, 2 * Math.PI);
       ctx.fill();
-      ctx.stroke();
     }
   }
 }
@@ -128,17 +109,25 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
       ws.onopen = () => ws.send(JSON.stringify({ ticket: result.ticket }));
       ws.onerror = fail;
       ws.onclose = fail;
+      // Keep the original frame until its landmarks arrive; only one JPEG is in flight.
+      const frame = document.createElement('canvas');
+      const frameCtx = frame.getContext('2d');
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       let sent = 0;
       function capture() {
         const v = video.current;
         if (run !== session.current || ws.readyState !== WebSocket.OPEN) return;
-        if (!v?.videoWidth || !ctx) return fail();
+        if (!v?.videoWidth || !ctx || !frameCtx) return fail();
+        if (frame.width !== v.videoWidth) frame.width = v.videoWidth;
+        if (frame.height !== v.videoHeight) frame.height = v.videoHeight;
+        frameCtx.drawImage(v, 0, 0);
         const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
-        canvas.width = Math.max(1, Math.round(v.videoWidth * scale));
-        canvas.height = Math.max(1, Math.round(v.videoHeight * scale));
-        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const width = Math.max(1, Math.round(frame.width * scale));
+        const height = Math.max(1, Math.round(frame.height * scale));
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        ctx.drawImage(frame, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {
             if (run !== session.current || ws.readyState !== WebSocket.OPEN) return;
@@ -165,10 +154,10 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
           return;
         }
         if (overlay.current && Array.isArray(message.hands)) {
-          drawHands(overlay.current, message.hands, canvas.width, canvas.height);
+          showTrackedFrame(overlay.current, frame, message.hands);
         }
         if (message.type === 'ready') setState('on');
-        timer.current = setTimeout(capture, Math.max(0, 83 - (performance.now() - sent)));
+        timer.current = setTimeout(capture, Math.max(0, 1000 / 24 - (performance.now() - sent)));
         if (message.type !== 'token_committed' || !commit.current(message.token)) return;
         setLast(message.preview ? message.token : null);
         const version = ++audioVersion;
