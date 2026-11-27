@@ -15,9 +15,13 @@ DEFAULT = ROOT / ".local/qolym-media.zip"
 
 def entries():
     signs = json.loads((DATA / "signs.json").read_text(encoding="utf8"))
+    base = []
+    russian = []
     for item in signs.values():
         for folder, ext in (("audio", "wav"), ("previews", "mp4")):
-            yield f"{folder}/{item['file']}.{ext}", item[ext + "_sha256"]
+            base.append((f"{folder}/{item['file']}.{ext}", item[ext + "_sha256"]))
+        russian.append((f"audio/ru/{item['file']}.wav", item["ru_wav_sha256"]))
+    return base, russian
 
 
 def verified(content, name, expected):
@@ -32,6 +36,7 @@ def main():
     parser.add_argument("source", nargs="?")
     args = parser.parse_args()
     source = args.source or (os.getenv("QOLYM_MEDIA_SOURCE") if args.action == "pull" else None) or str(DEFAULT)
+    base, russian = entries()
     if args.action == "pack":
         path = Path(source)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -39,7 +44,8 @@ def main():
             staged = Path(file.name)
         try:
             with ZipFile(staged, "w", compression=ZIP_STORED) as archive:
-                for name, digest in entries():
+                files = base + russian if any((DATA / name).is_file() for name, _ in russian) else base
+                for name, digest in files:
                     archive.writestr(name, verified((DATA/name).read_bytes(), name, digest))
             staged.replace(path)
         finally:
@@ -58,15 +64,19 @@ def main():
         if not path.is_file():
             parser.exit(1, "Private archive required. Ask the team for qolym-media.zip and use npm run media:pull -- <path>.\n")
         with ZipFile(path) as archive:
-            for name, digest in entries():
+            archive_names = set(archive.namelist())
+            has_russian = any(name.startswith("audio/ru/") and name.endswith(".wav")
+                              for name in archive_names)
+            files = base + russian if has_russian else base
+            for name, digest in files:
                 if archive.getinfo(name).file_size > 16 * 1024 * 1024:
                     raise ValueError(f"Oversized asset: {name}")
                 target = folder/name
-                target.parent.mkdir(exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(verified(archive.read(name), name, digest))
-        for name, _ in entries():
+        for name, _ in files:
             target = DATA/name
-            target.parent.mkdir(exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             # Inherit the destination directory permissions on Windows.
             with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as file:
                 staged = Path(file.name)
@@ -75,7 +85,7 @@ def main():
                 staged.replace(target)
             finally:
                 staged.unlink(missing_ok=True)
-    print("Restored 128 WAV and 128 MP4 files.")
+    print(f"Restored {256 if has_russian else 128} WAV and 128 MP4 files.")
 
 
 if __name__ == "__main__":

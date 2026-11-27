@@ -38,7 +38,7 @@ function showTrackedFrame(
 }
 
 export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
-  const { t, setOutputLocale } = useApp();
+  const { t } = useApp();
   const [state, setState] = useState<'off' | 'starting' | 'on'>('off');
   const [error, setError] = useState('');
   const [last, setLast] = useState<RecognitionToken | null>(null);
@@ -192,12 +192,6 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
 
   if (track !== 'rsl')
     return <p>{t('Для камеры выберите РЖЯ.', 'Камерамен тану үшін РЖЯ таңдаңыз.')}</p>;
-  if (locale !== 'kk')
-    return (
-      <button className="button button-outline" onClick={() => setOutputLocale('kk')}>
-        {t('Выбрать казахский текст для распознавания', 'Тану үшін қазақша мәтінді таңдау')}
-      </button>
-    );
   return (
     <div className="camera-controls">
       <p>

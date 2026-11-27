@@ -20,7 +20,7 @@ import {
   VideoOff,
   History,
 } from './icons';
-import { useApp } from './provider';
+import { useApp, type TranslationDraft } from './provider';
 import { Select } from './select';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
@@ -57,19 +57,29 @@ export function Translator() {
     handOverlay = useRef<HTMLCanvasElement>(null),
     stream = useRef<MediaStream | null>(null),
     generation = useRef(0),
-    undo = useRef<string[]>([]),
+    undo = useRef<Record<Locale, TranslationDraft[]>>({ kk: [], ru: [] }),
     saveKey = useRef<{ text: string; id: string } | null>(null);
-  const previousLetter = useRef<string | null>(null);
+  const previousLetter = useRef<{ locale: Locale; text: string } | null>(null);
+  const undoHistory = undo.current[outputLocale];
+  function rememberDraft() {
+    undo.current[outputLocale] = [
+      ...undo.current[outputLocale].slice(-29),
+      { text: draft, source: draftSource },
+    ];
+  }
   function appendSign(token: RecognitionToken) {
-    const joinLetters = token.kind === 'letter' && previousLetter.current === draft;
+    const joinLetters =
+      token.kind === 'letter' &&
+      previousLetter.current?.locale === outputLocale &&
+      previousLetter.current.text === draft;
     const space = draft && !/\s$/.test(draft) && !joinLetters ? ' ' : '';
     const next = draft + space + token.text;
     if (next.length > 4000) {
       setError(t('Сообщение заполнено.', 'Хабарлама толды.'));
       return false;
     }
-    undo.current = [...undo.current.slice(-29), draft];
-    previousLetter.current = token.kind === 'letter' ? next : null;
+    rememberDraft();
+    previousLetter.current = token.kind === 'letter' ? { locale: outputLocale, text: next } : null;
     setDraft(next, 'recognition');
     return true;
   }
@@ -152,7 +162,7 @@ export function Translator() {
     }
   }
   function updateDraft(value: string) {
-    undo.current = [...undo.current.slice(-29), draft];
+    rememberDraft();
     previousLetter.current = null;
     setDraft(value);
     setError('');
@@ -173,11 +183,8 @@ export function Translator() {
     }
     setSaving(true);
     setError('');
-    const source =
-      draftSource === 'recognition' && outputLocale === 'kk' && track === 'rsl'
-        ? 'recognition'
-        : 'manual';
-    const signature = `${draft.trim()}|${outputLocale}|${track}|${source}`;
+    const signLanguage = draftSource === 'recognition' ? 'rsl' : track;
+    const signature = `${draft.trim()}|${outputLocale}|${signLanguage}|${draftSource}`;
     if (saveKey.current?.text !== signature)
       saveKey.current = { text: signature, id: crypto.randomUUID() };
     try {
@@ -186,9 +193,9 @@ export function Translator() {
         body: json({
           client_id: saveKey.current.id,
           final_text: draft.trim(),
-          source,
+          source: draftSource,
           output_locale: outputLocale,
-          sign_language: track,
+          sign_language: signLanguage,
         }),
       });
       notify(t('Сообщение сохранено в истории', 'Хабарлама тарихта сақталды'));
@@ -261,6 +268,7 @@ export function Translator() {
             <Select
               value={outputLocale}
               onChange={(value) => {
+                previousLetter.current = null;
                 setOutputLocale(value as Locale);
                 setMatches(null);
               }}
@@ -431,9 +439,11 @@ export function Translator() {
                   <div>
                     <button
                       className="icon-button"
-                      disabled={!undo.current.length}
+                      disabled={!undoHistory.length}
                       onClick={() => {
-                        setDraft(undo.current.pop() || '');
+                        const previous = undoHistory.pop();
+                        previousLetter.current = null;
+                        if (previous) setDraft(previous.text, previous.source);
                       }}
                       aria-label={t('Отменить изменение', 'Өзгерісті болдырмау')}
                     >

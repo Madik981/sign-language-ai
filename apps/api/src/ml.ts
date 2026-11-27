@@ -3,6 +3,7 @@ const mlBase = () => process.env.ML_URL || 'http://127.0.0.1:8765';
 export async function mlHealth(): Promise<{
   version: string;
   dictionary: string;
+  dictionaries?: Partial<Record<'kk' | 'ru', string>>;
   signs: number;
 } | null> {
   try {
@@ -15,14 +16,29 @@ export async function mlHealth(): Promise<{
   }
 }
 
-export async function mlTicket(): Promise<string | null> {
+export async function mlTicket(
+  outputLocale: 'kk' | 'ru',
+): Promise<{ ticket: string; modelVersion: string } | null> {
   try {
-    const res = await fetch(mlBase() + '/ticket', {
+    const res = await fetch(`${mlBase()}/ticket?output_locale=${outputLocale}`, {
       method: 'POST',
       headers: { 'X-Qolym-Internal': 'session' },
       signal: AbortSignal.timeout(2000),
     });
-    if (res.ok) return (await res.json()).ticket;
+    if (res.ok) {
+      const info = await res.json();
+      // Older ML services only issue Kazakh tickets without declaring a locale.
+      if (
+        typeof info.ticket === 'string' &&
+        (info.output_locale === outputLocale ||
+          (outputLocale === 'kk' && info.output_locale === undefined))
+      ) {
+        return {
+          ticket: info.ticket,
+          modelVersion: info.model_version ?? 'qolym-rsl-128-v1',
+        };
+      }
+    }
   } catch {
     /* Service may be starting. */
   }
