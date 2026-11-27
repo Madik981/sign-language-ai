@@ -81,23 +81,22 @@ export class CatalogController {
         .strict(),
       body,
     );
-    const supported =
-      input.sign_language === 'rsl' && input.output_locale === 'kk' && input.mode !== 'sentence';
-    const ticket = supported && input.camera_consent ? await mlTicket() : null;
+    const supported = input.sign_language === 'rsl' && input.mode !== 'sentence';
+    const session = supported && input.camera_consent ? await mlTicket(input.output_locale) : null;
     return {
-      status: ticket ? 'ready' : 'unavailable',
-      reason: ticket
+      status: session ? 'ready' : 'unavailable',
+      reason: session
         ? null
         : !supported
           ? 'unsupported_mode'
           : !input.camera_consent
             ? 'consent_required'
             : 'model_not_connected',
-      ...(ticket ? { ticket } : {}),
+      ...(session ? { ticket: session.ticket } : {}),
       hypothesis: null,
       committed: [],
       alternatives: [],
-      model_version: ticket ? 'qolym-rsl-128-v1' : null,
+      model_version: session?.modelVersion ?? null,
     };
   }
 }

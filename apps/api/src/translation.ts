@@ -27,12 +27,9 @@ const resultSchema = z
     sign_language: track,
   })
   .strict()
-  .refine(
-    (value) =>
-      value.source !== 'recognition' ||
-      (value.sign_language === 'rsl' && value.output_locale === 'kk'),
-    { message: 'Recognition supports RSL to Kazakh' },
-  );
+  .refine((value) => value.source !== 'recognition' || value.sign_language === 'rsl', {
+    message: 'Recognition supports RSL',
+  });
 @Controller('translation-results')
 @UseGuards(AuthGuard)
 export class TranslationController {
@@ -87,7 +84,7 @@ export class TranslationController {
           input.output_locale,
           input.sign_language,
           input.source,
-          input.source === 'recognition' ? 'rsl-kk-128-v1' : 'catalog-draft-1',
+          input.source === 'recognition' ? `rsl-${input.output_locale}-128-v1` : 'catalog-draft-1',
           input.source === 'recognition' ? 'qolym-rsl-128-v1' : null,
         ],
       );

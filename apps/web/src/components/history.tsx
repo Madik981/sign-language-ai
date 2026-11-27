@@ -163,7 +163,10 @@ export function History() {
                         }).format(new Date(item.created_at))}
                       </span>
                       <span className="pill pale">
-                        {t('Ручной ввод', 'Қолмен енгізу')} · {item.output_locale.toUpperCase()}
+                        {item.source === 'recognition'
+                          ? t('Распознавание', 'Тану')
+                          : t('Ручной ввод', 'Қолмен енгізу')}{' '}
+                        · {item.output_locale.toUpperCase()}
                       </span>
                     </div>
                     <p>{item.final_text}</p>

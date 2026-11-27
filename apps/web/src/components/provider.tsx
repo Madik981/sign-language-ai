@@ -27,6 +27,8 @@ const emptyProgress: Progress = {
   today_count: 0,
   motivation: null,
 };
+export type TranslationDraft = { text: string; source: 'manual' | 'recognition' };
+const emptyDraft: TranslationDraft = { text: '', source: 'manual' };
 type ContextValue = {
   user: User | null;
   locale: Locale;
@@ -52,8 +54,8 @@ type ContextValue = {
   isUnread: (item: string) => boolean;
   markRead: (...items: string[]) => void;
   draft: string;
-  draftSource: 'manual' | 'recognition';
-  setDraft: (v: string, source?: 'manual' | 'recognition') => void;
+  draftSource: TranslationDraft['source'];
+  setDraft: (v: string, source?: TranslationDraft['source']) => void;
   clearPrivateState: () => void;
 };
 const Context = createContext<ContextValue | null>(null);
@@ -68,13 +70,15 @@ export function Provider({ children }: { children: ReactNode }) {
     [offline, setOffline] = useState(false),
     [authOpen, setAuthOpen] = useState(false),
     [authMode, setAuthMode] = useState<'login' | 'register'>('login'),
-    [toast, setToast] = useState(''),
-    [draft, setDraftText] = useState('');
-  const [draftSource, setDraftSource] = useState<'manual' | 'recognition'>('manual');
-  const setDraft = useCallback((value: string, source: 'manual' | 'recognition' = 'manual') => {
-    setDraftText(value);
-    setDraftSource(source);
-  }, []);
+    [toast, setToast] = useState('');
+  const [drafts, setDrafts] = useState<Partial<Record<Locale, TranslationDraft>>>({});
+  const { text: draft, source: draftSource } = drafts[outputLocale] ?? emptyDraft;
+  const setDraft = useCallback(
+    (text: string, source: TranslationDraft['source'] = 'manual') => {
+      setDrafts((current) => ({ ...current, [outputLocale]: { text, source } }));
+    },
+    [outputLocale],
+  );
   const notify = useCallback((message: string) => setToast(message), []);
   const refreshVersion = useRef(0);
   const pendingReads = useRef(new Set<string>());
@@ -231,7 +235,7 @@ export function Provider({ children }: { children: ReactNode }) {
     setUser(null);
     setProgress(emptyProgress);
     setLessons([]);
-    setDraft('');
+    setDrafts({});
   };
   return (
     <Context.Provider

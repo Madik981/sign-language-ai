@@ -18,13 +18,14 @@ from slovo96_model import Slovo96Recognizer
 from vision import Tracker
 
 VERSION = "qolym-rsl-128-v1"
-DICTIONARY = "rsl-kk-128-v1"
+DICTIONARIES = {"kk": "rsl-kk-128-v1", "ru": "rsl-ru-128-v1"}
 
 
 class Session:
-    def __init__(self, model):
+    def __init__(self, model, locale="kk"):
         self.stream = MixedStream(model, LetterRecognizer())
         self.tracker = Tracker()
+        self.locale = locale
         self.last = None
         self.seen = float("-inf")
         self.started = time.monotonic()
@@ -49,10 +50,14 @@ class Session:
                 sign = SIGNS[label]
                 end = round((now - self.started) * 1000)
                 start = self.stream.window[0][0] if self.stream.window else now
-                token = dict(id=str(uuid4()), kind=sign["kind"], signId=label, text=sign["text"],
+                text = sign["text_ru"] if self.locale == "ru" and sign["kind"] == "word" else sign["text"]
+                token = dict(id=str(uuid4()), kind=sign["kind"], signId=label, text=text,
                              startMs=max(0, round((start-self.started)*1000)), endMs=end,
-                             modelVersion=VERSION, dictionaryVersion=DICTIONARY)
-                audio = DATA / "audio" / (sign["file"] + ".wav")
+                             modelVersion=VERSION, dictionaryVersion=DICTIONARIES[self.locale])
+                audio_dir = DATA / "audio"
+                if self.locale == "ru":
+                    audio_dir /= "ru"
+                audio = audio_dir / (sign["file"] + ".wav")
                 preview = DATA / "previews" / (sign["file"] + ".mp4")
                 event = dict(type="token_committed", hands=hands, id=token["id"], token=token,
                              audio=base64.b64encode(audio.read_bytes()).decode() if audio.is_file() else None,
@@ -72,19 +77,24 @@ def create_app():
     active = 0
 
     async def health(request):
-        return web.json_response(dict(version=VERSION, dictionary=DICTIONARY, signs=len(SIGNS)))
+        return web.json_response(dict(version=VERSION, dictionary=DICTIONARIES["kk"],
+                                      dictionaries=DICTIONARIES, signs=len(SIGNS)))
 
     async def ticket(request):
         if request.headers.get("Origin") or request.headers.get("X-Qolym-Internal") != "session":
             raise web.HTTPForbidden()
+        locale = request.query.get("output_locale", "kk")
+        if locale not in DICTIONARIES:
+            raise web.HTTPBadRequest()
         now = time.monotonic()
-        for key in [k for k, expiry in tickets.items() if expiry <= now]:
+        for key in [k for k, (expiry, _) in tickets.items() if expiry <= now]:
             del tickets[key]
         if active >= 8 or len(tickets) >= 64:
             raise web.HTTPServiceUnavailable()
         key = secrets.token_urlsafe(32)
-        tickets[key] = now + 30
-        return web.json_response({"ticket": key}, headers={"Cache-Control": "no-store"})
+        tickets[key] = (now + 30, locale)
+        return web.json_response({"ticket": key, "model_version": VERSION, "output_locale": locale},
+                                 headers={"Cache-Control": "no-store"})
 
     async def stream(request):
         nonlocal active
@@ -94,13 +104,16 @@ def create_app():
         counted = False
         try:
             hello = await ws.receive_json(timeout=5)
-            if (not isinstance(hello, dict) or not isinstance(hello.get("ticket"), str)
-                    or tickets.pop(hello["ticket"], 0) < time.monotonic() or active >= 8):
+            if not isinstance(hello, dict) or not isinstance(hello.get("ticket"), str):
+                await ws.close(code=1008)
+                return ws
+            ticket_data = tickets.pop(hello["ticket"], None)
+            if not ticket_data or ticket_data[0] <= time.monotonic() or active >= 8:
                 await ws.close(code=1008)
                 return ws
             active += 1
             counted = True
-            session = await asyncio.to_thread(Session, model)
+            session = await asyncio.to_thread(Session, model, ticket_data[1])
             await ws.send_json({"type": "ready"})
             async for msg in ws:
                 if msg.type == WSMsgType.BINARY:

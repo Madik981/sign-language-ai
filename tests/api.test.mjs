@@ -471,18 +471,23 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       assert.equal(manifest.camera_consent_required, true);
       assert.equal(manifest.camera_upload_enabled, manifest.status === 'available');
       assert.equal(manifest.training_upload_enabled, false);
-      const attempt = { mode: 'word', sign_language: 'rsl', output_locale: 'kk' };
-      const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
-      assert.equal(noConsent.body.reason, 'consent_required');
-      assert.equal(noConsent.body.ticket, undefined);
       if (manifest.status === 'available') {
         assert.equal(manifest.models[0].signs, 128);
+      }
+      for (const output_locale of ['kk', 'ru']) {
+        const attempt = { mode: 'word', sign_language: 'rsl', output_locale };
+        const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
+        assert.equal(noConsent.body.reason, 'consent_required');
+        assert.equal(noConsent.body.ticket, undefined);
         const ready = await call('recognition/attempts', {
           method: 'POST',
           body: { ...attempt, camera_consent: true },
         });
-        assert.equal(ready.body.status, 'ready');
-        assert.equal(typeof ready.body.ticket, 'string');
+        const supported =
+          manifest.status === 'available' &&
+          (output_locale === 'kk' || Boolean(manifest.models[0].dictionaries?.[output_locale]));
+        assert.equal(ready.body.status, supported ? 'ready' : 'unavailable');
+        assert.equal(typeof ready.body.ticket, supported ? 'string' : 'undefined');
       }
       const result = await call('recognition/attempts', {
         method: 'POST',
@@ -499,6 +504,29 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         ).body.status,
         'unsupported',
       );
+    });
+    await t.test('Russian recognition history keeps its source and language', async () => {
+      const member = await account();
+      const body = { ...payload, client_id: randomUUID(), source: 'recognition' };
+      const save = () =>
+        call('translation-results', { method: 'POST', cookie: member.cookie, body });
+      assert.equal((await save()).status, 403);
+      assert.equal(
+        (
+          await call('preferences', {
+            method: 'PATCH',
+            cookie: member.cookie,
+            body: { save_history: true },
+          })
+        ).status,
+        200,
+      );
+      const saved = await save();
+      assert.equal(saved.status, 201);
+      assert.equal(saved.body.source, 'recognition');
+      assert.equal(saved.body.output_locale, 'ru');
+      assert.equal(saved.body.dictionary_version, 'rsl-ru-128-v1');
+      assert.equal((await save()).body.id, saved.body.id);
     });
     await t.test(
       'unpublished lessons are unavailable and authenticated lessons hide answer keys',
