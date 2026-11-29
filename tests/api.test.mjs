@@ -474,20 +474,26 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       if (manifest.status === 'available') {
         assert.equal(manifest.models[0].signs, 128);
       }
-      for (const output_locale of ['kk', 'ru']) {
-        const attempt = { mode: 'word', sign_language: 'rsl', output_locale };
-        const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
-        assert.equal(noConsent.body.reason, 'consent_required');
-        assert.equal(noConsent.body.ticket, undefined);
-        const ready = await call('recognition/attempts', {
-          method: 'POST',
-          body: { ...attempt, camera_consent: true },
-        });
-        const supported =
-          manifest.status === 'available' &&
-          (output_locale === 'kk' || Boolean(manifest.models[0].dictionaries?.[output_locale]));
-        assert.equal(ready.body.status, supported ? 'ready' : 'unavailable');
-        assert.equal(typeof ready.body.ticket, supported ? 'string' : 'undefined');
+      for (const sign_language of ['rsl', 'krsl']) {
+        assert.equal(
+          manifest.tracks.find((track) => track.id === sign_language)?.status,
+          manifest.status,
+        );
+        for (const output_locale of ['kk', 'ru']) {
+          const attempt = { mode: 'word', sign_language, output_locale };
+          const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
+          assert.equal(noConsent.body.reason, 'consent_required');
+          assert.equal(noConsent.body.ticket, undefined);
+          const ready = await call('recognition/attempts', {
+            method: 'POST',
+            body: { ...attempt, camera_consent: true },
+          });
+          const supported =
+            manifest.status === 'available' &&
+            (output_locale === 'kk' || Boolean(manifest.models[0].dictionaries?.[output_locale]));
+          assert.equal(ready.body.status, supported ? 'ready' : 'unavailable');
+          assert.equal(typeof ready.body.ticket, supported ? 'string' : 'undefined');
+        }
       }
       const result = await call('recognition/attempts', {
         method: 'POST',
@@ -507,7 +513,12 @@ test('Qolym API integration with PostgreSQL', async (t) => {
     });
     await t.test('Russian recognition history keeps its source and language', async () => {
       const member = await account();
-      const body = { ...payload, client_id: randomUUID(), source: 'recognition' };
+      const body = {
+        ...payload,
+        client_id: randomUUID(),
+        source: 'recognition',
+        sign_language: 'krsl',
+      };
       const save = () =>
         call('translation-results', { method: 'POST', cookie: member.cookie, body });
       assert.equal((await save()).status, 403);
@@ -524,6 +535,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       const saved = await save();
       assert.equal(saved.status, 201);
       assert.equal(saved.body.source, 'recognition');
+      assert.equal(saved.body.sign_language, 'krsl');
       assert.equal(saved.body.output_locale, 'ru');
       assert.equal(saved.body.dictionary_version, 'rsl-ru-128-v1');
       assert.equal((await save()).body.id, saved.body.id);

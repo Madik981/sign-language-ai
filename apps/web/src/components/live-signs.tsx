@@ -8,36 +8,41 @@ import { ErrorBox } from './ui';
 type Props = {
   video: RefObject<HTMLVideoElement | null>;
   overlay: RefObject<HTMLCanvasElement | null>;
+  sound: RefObject<AudioContext | null>;
   track: Track;
   locale: Locale;
   onCommit: (token: RecognitionToken) => boolean;
 };
 
-function showTrackedFrame(
+// Discard old landmarks when the recognition round trip lags behind the live video.
+const landmarkLifetimeMs = 250;
+
+function drawLandmarks(
   canvas: HTMLCanvasElement,
-  frame: HTMLCanvasElement,
+  width: number,
+  height: number,
   hands: [number, number][][],
 ) {
-  const { width, height } = frame;
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  ctx.drawImage(frame, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   const displayScale = Math.max(canvas.clientWidth / width, canvas.clientHeight / height);
   if (!displayScale) return;
   const radius = 2.6 / displayScale;
   ctx.fillStyle = '#58dfc9';
+  ctx.beginPath();
   for (const hand of hands) {
     for (const [x, y] of hand) {
-      ctx.beginPath();
+      ctx.moveTo(x * width + radius, y * height);
       ctx.arc(x * width, y * height, radius, 0, 2 * Math.PI);
-      ctx.fill();
     }
   }
+  ctx.fill();
 }
 
-export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
+export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Props) {
   const { t } = useApp();
   const [state, setState] = useState<'off' | 'starting' | 'on'>('off');
   const [error, setError] = useState('');
@@ -45,26 +50,35 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
   const [preview, setPreview] = useState('');
   const session = useRef(0);
   const socket = useRef<WebSocket | null>(null);
-  const sound = useRef<AudioContext | null>(null);
   const playing = useRef<AudioBufferSourceNode | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const landmarkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const commit = useRef(onCommit);
   commit.current = onCommit;
   const previewUrl = useRef('');
-  function release() {
-    session.current++;
+  function clearLandmarks() {
     const surface = overlay.current;
     surface?.getContext('2d')?.clearRect(0, 0, surface.width, surface.height);
+  }
+  function release() {
+    session.current++;
+    clearTimeout(landmarkTimer.current);
+    clearLandmarks();
     clearTimeout(timer.current);
     socket.current?.close();
     socket.current = null;
-    if (sound.current) void sound.current.close().catch(() => {});
-    sound.current = null;
+    playing.current?.stop();
     playing.current = null;
     URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = '';
   }
-  useEffect(() => () => release(), []);
+  useEffect(() => {
+    const timerId = setTimeout(() => void start(), 0);
+    return () => {
+      clearTimeout(timerId);
+      release();
+    };
+  }, []);
   function stop() {
     release();
     setState('off');
@@ -87,9 +101,7 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
     }
     setState('starting');
     try {
-      const audio = new AudioContext();
-      sound.current = audio;
-      void audio.resume().catch(() => {});
+      const audio = sound.current;
       const result = await api<{ ticket?: string }>('recognition/attempts', {
         method: 'POST',
         body: json({
@@ -109,25 +121,22 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
       ws.onopen = () => ws.send(JSON.stringify({ ticket: result.ticket }));
       ws.onerror = fail;
       ws.onclose = fail;
-      // Keep the original frame until its landmarks arrive; only one JPEG is in flight.
-      const frame = document.createElement('canvas');
-      const frameCtx = frame.getContext('2d');
+      // Only one downsized frame is in flight. The video element handles the live preview.
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       let sent = 0;
+      let capturedAt = 0;
       function capture() {
         const v = video.current;
         if (run !== session.current || ws.readyState !== WebSocket.OPEN) return;
-        if (!v?.videoWidth || !ctx || !frameCtx) return fail();
-        if (frame.width !== v.videoWidth) frame.width = v.videoWidth;
-        if (frame.height !== v.videoHeight) frame.height = v.videoHeight;
-        frameCtx.drawImage(v, 0, 0);
+        if (!v?.videoWidth || !ctx) return fail();
         const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
-        const width = Math.max(1, Math.round(frame.width * scale));
-        const height = Math.max(1, Math.round(frame.height * scale));
+        const width = Math.max(1, Math.round(v.videoWidth * scale));
+        const height = Math.max(1, Math.round(v.videoHeight * scale));
         if (canvas.width !== width) canvas.width = width;
         if (canvas.height !== height) canvas.height = height;
-        ctx.drawImage(frame, 0, 0, width, height);
+        capturedAt = performance.now();
+        ctx.drawImage(v, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {
             if (run !== session.current || ws.readyState !== WebSocket.OPEN) return;
@@ -154,7 +163,14 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
           return;
         }
         if (overlay.current && Array.isArray(message.hands)) {
-          showTrackedFrame(overlay.current, frame, message.hands);
+          clearTimeout(landmarkTimer.current);
+          const remaining = capturedAt + landmarkLifetimeMs - performance.now();
+          if (remaining > 0 && message.hands.length > 0) {
+            drawLandmarks(overlay.current, canvas.width, canvas.height, message.hands);
+            landmarkTimer.current = setTimeout(clearLandmarks, remaining);
+          } else {
+            clearLandmarks();
+          }
         }
         if (message.type === 'ready') setState('on');
         timer.current = setTimeout(capture, Math.max(0, 1000 / 24 - (performance.now() - sent)));
@@ -171,6 +187,7 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
           return;
         }
         try {
+          if (!audio) return;
           const bytes = Uint8Array.from(atob(message.audio), (c) => c.charCodeAt(0));
           const buffer = await audio.decodeAudioData(bytes.buffer);
           if (run !== session.current || version !== audioVersion) return;
@@ -190,26 +207,21 @@ export function LiveSigns({ video, overlay, track, locale, onCommit }: Props) {
     }
   }
 
-  if (track !== 'rsl')
-    return <p>{t('Для камеры выберите РЖЯ.', 'Камерамен тану үшін РЖЯ таңдаңыз.')}</p>;
   return (
     <div className="camera-controls">
-      <p>
-        {t(
-          'Для распознавания кадры отправляются на сервер Qolym и обрабатываются без записи.',
-          'Тану кезінде кадрлар Qolym серверіне жіберіліп, сақтаусыз өңделеді.',
-        )}
-      </p>
-      <button
-        className="button button-primary"
-        onClick={state === 'off' ? () => void start() : stop}
-      >
-        {state === 'off'
-          ? t('Разрешить отправку кадров и начать', 'Кадр жіберуге рұқсат беру және тануды бастау')
-          : state === 'starting'
-            ? t('Отменить подключение', 'Қосылудан бас тарту')
-            : t('Остановить распознавание', 'Тануды тоқтату')}
-      </button>
+      {state === 'off' ? (
+        error && (
+          <button className="button button-outline" onClick={() => void start()}>
+            {t('Повторить подключение', 'Қайта қосылу')}
+          </button>
+        )
+      ) : (
+        <p role="status">
+          {state === 'starting'
+            ? t('Подключаем распознавание…', 'Тану сервисіне қосылуда…')
+            : t('Распознавание включено', 'Ымдарды тану қосулы')}
+        </p>
+      )}
       {last && (
         <button
           className="button button-outline"

@@ -14,7 +14,6 @@ import {
   Trash2,
   Maximize2,
   Hand,
-  Info,
   Search,
   Check,
   VideoOff,
@@ -24,7 +23,7 @@ import { useApp, type TranslationDraft } from './provider';
 import { Select } from './select';
 import { Modal, ErrorBox } from './ui';
 import { MovingHighlight } from './moving-highlight';
-import { api, json, type Track, type Locale, type Sign } from '@/lib/api';
+import { api, json, type Locale, type Track, type Sign } from '@/lib/api';
 import { LiveSigns } from './live-signs';
 import type { RecognitionToken } from '@/lib/recognition';
 
@@ -42,8 +41,7 @@ export function Translator() {
     openAuth,
     notify,
   } = useApp();
-  const [direction, setDirection] = useState<'forward' | 'reverse'>('forward'),
-    [inputMode, setInputMode] = useState<'text' | 'camera'>('text');
+  const [direction, setDirection] = useState<'forward' | 'reverse'>('forward');
   const [cameraState, setCameraState] = useState<'off' | 'requesting' | 'on'>('off'),
     [cameraError, setCameraError] = useState(''),
     [facing, setFacing] = useState<'user' | 'environment'>('user'),
@@ -56,6 +54,7 @@ export function Translator() {
   const video = useRef<HTMLVideoElement>(null),
     handOverlay = useRef<HTMLCanvasElement>(null),
     stream = useRef<MediaStream | null>(null),
+    sound = useRef<AudioContext | null>(null),
     generation = useRef(0),
     undo = useRef<Record<Locale, TranslationDraft[]>>({ kk: [], ru: [] }),
     saveKey = useRef<{ text: string; id: string } | null>(null);
@@ -88,8 +87,13 @@ export function Translator() {
     generation.current++;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    closeAudio();
     setCameraState('off');
     if (video.current) video.current.srcObject = null;
+  }
+  function closeAudio() {
+    if (sound.current) void sound.current.close().catch(() => {});
+    sound.current = null;
   }
   useEffect(() => {
     const onHidden = () => {
@@ -99,6 +103,7 @@ export function Translator() {
     return () => {
       generation.current++;
       stream.current?.getTracks().forEach((t) => t.stop());
+      closeAudio();
       document.removeEventListener('visibilitychange', onHidden);
     };
   }, []);
@@ -115,6 +120,11 @@ export function Translator() {
             'Камера HTTPS немесе localhost арқылы қолжетімді. Мәтіндік енгізуді пайдаланыңыз.',
           ),
         );
+      // Unlock speech playback while the camera button still has user activation.
+      if (typeof AudioContext !== 'undefined') {
+        sound.current = new AudioContext();
+        void sound.current.resume().catch(() => {});
+      }
       const current = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -183,8 +193,7 @@ export function Translator() {
     }
     setSaving(true);
     setError('');
-    const signLanguage = draftSource === 'recognition' ? 'rsl' : track;
-    const signature = `${draft.trim()}|${outputLocale}|${signLanguage}|${draftSource}`;
+    const signature = `${draft.trim()}|${outputLocale}|${track}|${draftSource}`;
     if (saveKey.current?.text !== signature)
       saveKey.current = { text: signature, id: crypto.randomUUID() };
     try {
@@ -195,7 +204,7 @@ export function Translator() {
           final_text: draft.trim(),
           source: draftSource,
           output_locale: outputLocale,
-          sign_language: signLanguage,
+          sign_language: track,
         }),
       });
       notify(t('Сообщение сохранено в истории', 'Хабарлама тарихта сақталды'));
@@ -251,15 +260,8 @@ export function Translator() {
         <div className="track-select">
           <label>
             {t('Жестовый трек', 'Ым тілі бағыты')}
-            <Select
-              value={track}
-              onChange={(value) => {
-                setTrack(value as Track);
-                setMatches(null);
-              }}
-            >
-              <option value="rsl">{t('РЖЯ · 128 жестов', 'РЖЯ · 128 ым')}</option>
-              <option value="krsl">KRSL · {t('готовится', 'дайындалуда')}</option>
+            <Select value={track} onChange={(value) => setTrack(value as Track)}>
+              <option value={track}>RSL/KRSL</option>
             </Select>
           </label>
           <ArrowRightLeft size={18} />
@@ -280,235 +282,197 @@ export function Translator() {
         </div>
       </div>
       <div className="translator-page-actions">
-        {direction === 'forward' ? (
-          <MovingHighlight
-            className="tab-buttons"
-            activeKey={inputMode}
-            label={t('Способ ввода', 'Енгізу тәсілі')}
-          >
-            <button
-              className={inputMode === 'text' ? 'active' : ''}
-              data-active={inputMode === 'text'}
-              aria-pressed={inputMode === 'text'}
-              onClick={() => {
-                setInputMode('text');
-                stopCamera();
-              }}
-            >
-              <Keyboard size={16} />
-              {t('Текст', 'Мәтін')}
-            </button>
-            <button
-              className={inputMode === 'camera' ? 'active' : ''}
-              data-active={inputMode === 'camera'}
-              aria-pressed={inputMode === 'camera'}
-              onClick={() => setInputMode('camera')}
-            >
-              <Camera size={16} />
-              {t('Камера', 'Камера')}
-            </button>
-          </MovingHighlight>
-        ) : (
-          <span />
-        )}
-
         <Link href="/history" className="text-link">
           <History size={18} />
           {t('История', 'Тарих')}
         </Link>
       </div>
       {direction === 'forward' ? (
-        <>
-          <div
-            className={
-              'translator-grid compact-translator ' + (inputMode === 'text' ? 'text-only' : '')
-            }
-          >
-            {inputMode === 'camera' && (
-              <section className="panel input-panel">
-                <div className="camera-viewport">
-                  <video
-                    ref={video}
-                    autoPlay
-                    muted
-                    playsInline
-                    className={facing === 'user' ? 'mirrored' : ''}
-                    aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
-                  />
-                  {cameraState === 'on' && (
-                    <canvas
-                      ref={handOverlay}
-                      className={facing === 'user' ? 'hand-overlay mirrored' : 'hand-overlay'}
-                      aria-hidden="true"
-                    />
-                  )}
-                  {cameraState !== 'on' && (
-                    <div className="camera-placeholder">
-                      <div className="camera-hand">
-                        <Hand size={60} />
-                      </div>
-                      <h3>{t('Предпросмотр камеры', 'Камера көрінісі')}</h3>
-                      <p>
-                        {t(
-                          'Расположите руки, лицо и плечи в кадре',
-                          'Қолдарыңыз, бетіңіз және иығыңыз кадрда болсын',
-                        )}
-                      </p>
-                      <button
-                        className="button button-primary"
-                        disabled={cameraState === 'requesting'}
-                        onClick={() => void startCamera()}
-                      >
-                        <Camera size={18} />
-                        {cameraState === 'requesting'
-                          ? t('Ожидаем разрешение…', 'Рұқсат күтілуде…')
-                          : t('Включить камеру', 'Камераны қосу')}
-                      </button>
-                      {cameraState === 'requesting' && (
-                        <button className="text-button" onClick={stopCamera}>
-                          {t('Отменить', 'Бас тарту')}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {cameraState === 'on' && (
-                    <>
-                      <div className="camera-frame" />
-                      <span className="camera-live">
-                        <span />
-                        {t('Камера включена', 'Камера қосулы')}
-                      </span>
-                      <button className="camera-stop button" onClick={stopCamera}>
-                        <CameraOff size={17} />
-                        {t('Остановить', 'Тоқтату')}
-                      </button>
-                    </>
-                  )}
-                </div>
-                <div className="camera-controls">
-                  <label>
-                    {t('Камера', 'Камера')}
-                    <Select
-                      value={facing}
-                      onChange={(value) => {
-                        stopCamera();
-                        setFacing(value as 'user' | 'environment');
-                      }}
-                    >
-                      <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
-                      <option value="environment">{t('Задняя', 'Артқы')}</option>
-                    </Select>
-                  </label>
-                </div>
-                {cameraError && <ErrorBox message={cameraError} />}
-                {cameraState === 'on' && (
-                  <LiveSigns
-                    key={track + outputLocale}
-                    video={video}
-                    overlay={handOverlay}
-                    track={track}
-                    locale={outputLocale}
-                    onCommit={appendSign}
-                  />
-                )}
-              </section>
-            )}
-            <section className="panel output-panel">
-              <div className="panel-header">
-                <h2>{t('Ваше сообщение', 'Хабарламаңыз')}</h2>
-                <span className="pill pale">
-                  <Keyboard size={13} />
-                  {draftSource === 'recognition'
-                    ? t('Распознано', 'Ымнан танылды')
-                    : t('Ручной ввод', 'Қолмен енгізу')}
-                </span>
-              </div>
-              <div className="output-body">
-                <label htmlFor="message" className="sr-only">
-                  {t('Текст для собеседника', 'Әңгімелесушіге арналған мәтін')}
-                </label>
-                <textarea
-                  id="message"
-                  value={draft}
-                  onChange={(e) => updateDraft(e.target.value)}
-                  maxLength={4000}
-                  placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
+        <div className="translator-grid compact-translator">
+          <section className="panel input-panel">
+            <div className="camera-viewport">
+              <video
+                ref={video}
+                autoPlay
+                muted
+                playsInline
+                className={facing === 'user' ? 'mirrored' : ''}
+                aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
+              />
+              {cameraState === 'on' && (
+                <canvas
+                  ref={handOverlay}
+                  className={facing === 'user' ? 'hand-overlay mirrored' : 'hand-overlay'}
+                  aria-hidden="true"
                 />
-                <div className="textarea-footer">
-                  <span>{draft.length}/4000</span>
-                  <div>
-                    <button
-                      className="icon-button"
-                      disabled={!undoHistory.length}
-                      onClick={() => {
-                        const previous = undoHistory.pop();
-                        previousLetter.current = null;
-                        if (previous) setDraft(previous.text, previous.source);
-                      }}
-                      aria-label={t('Отменить изменение', 'Өзгерісті болдырмау')}
-                    >
-                      <Undo2 size={17} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      disabled={!draft}
-                      onClick={() => updateDraft('')}
-                      aria-label={t('Очистить сообщение', 'Хабарламаны тазарту')}
-                    >
-                      <Trash2 size={17} />
-                    </button>
+              )}
+              {cameraState !== 'on' && (
+                <div className="camera-placeholder">
+                  <div className="camera-hand">
+                    <Hand size={60} />
                   </div>
+                  <h3>{t('Распознавание жестов', 'Ымдарды тану')}</h3>
+                  <p id="camera-processing">
+                    {t(
+                      'Кадры с камеры отправляются на сервер Qolym для распознавания без записи.',
+                      'Ымдарды тану үшін камера кадрлары Qolym серверіне жіберіледі және сақталмайды.',
+                    )}
+                  </p>
+                  <button
+                    className="button button-primary"
+                    aria-describedby="camera-processing"
+                    disabled={cameraState === 'requesting'}
+                    onClick={() => void startCamera()}
+                  >
+                    <Camera size={18} />
+                    {cameraState === 'requesting'
+                      ? t('Ожидаем разрешение…', 'Рұқсат күтілуде…')
+                      : t('Включить камеру и распознавание', 'Камераны қосып, тануды бастау')}
+                  </button>
+                  {cameraState === 'requesting' && (
+                    <button className="text-button" onClick={stopCamera}>
+                      {t('Отменить', 'Бас тарту')}
+                    </button>
+                  )}
                 </div>
-
-                <button
-                  className="button button-primary full"
-                  disabled={!draft.trim()}
-                  onClick={() => setPresent(true)}
+              )}
+              {cameraState === 'on' && (
+                <>
+                  <div className="camera-frame" />
+                  <span className="camera-live">
+                    <span />
+                    {t('Камера включена', 'Камера қосулы')}
+                  </span>
+                  <button className="camera-stop button" onClick={stopCamera}>
+                    <CameraOff size={17} />
+                    {t('Остановить', 'Тоқтату')}
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="camera-controls">
+              <label>
+                {t('Камера', 'Камера')}
+                <Select
+                  value={facing}
+                  onChange={(value) => {
+                    stopCamera();
+                    setFacing(value as 'user' | 'environment');
+                  }}
                 >
-                  <Maximize2 size={18} />
-                  {t('Показать собеседнику', 'Әңгімелесушіге көрсету')}
-                </button>
-                <div className="output-actions">
+                  <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
+                  <option value="environment">{t('Задняя', 'Артқы')}</option>
+                </Select>
+              </label>
+            </div>
+            {cameraError && <ErrorBox message={cameraError} />}
+            {cameraState === 'on' && (
+              <LiveSigns
+                key={track + outputLocale}
+                video={video}
+                overlay={handOverlay}
+                sound={sound}
+                track={track}
+                locale={outputLocale}
+                onCommit={appendSign}
+              />
+            )}
+          </section>
+          <section className="panel output-panel">
+            <div className="panel-header">
+              <h2>{t('Ваше сообщение', 'Хабарламаңыз')}</h2>
+              <span className="pill pale">
+                <Keyboard size={13} />
+                {draftSource === 'recognition'
+                  ? t('Распознано', 'Ымнан танылды')
+                  : t('Ручной ввод', 'Қолмен енгізу')}
+              </span>
+            </div>
+            <div className="output-body">
+              <label htmlFor="message" className="sr-only">
+                {t('Текст для собеседника', 'Әңгімелесушіге арналған мәтін')}
+              </label>
+              <textarea
+                id="message"
+                value={draft}
+                onChange={(e) => updateDraft(e.target.value)}
+                maxLength={4000}
+                placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
+              />
+              <div className="textarea-footer">
+                <span>{draft.length}/4000</span>
+                <div>
                   <button
-                    className="button button-outline"
-                    disabled={!draft.trim()}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(draft);
-                        notify(t('Скопировано', 'Көшірілді'));
-                      } catch {
-                        notify(
-                          t(
-                            'Не удалось скопировать. Выделите текст вручную.',
-                            'Көшіру мүмкін болмады. Мәтінді қолмен таңдаңыз.',
-                          ),
-                        );
-                      }
+                    className="icon-button"
+                    disabled={!undoHistory.length}
+                    onClick={() => {
+                      const previous = undoHistory.pop();
+                      previousLetter.current = null;
+                      if (previous) setDraft(previous.text, previous.source);
                     }}
+                    aria-label={t('Отменить изменение', 'Өзгерісті болдырмау')}
                   >
-                    <Copy size={16} />
-                    {t('Копировать', 'Көшіру')}
+                    <Undo2 size={17} />
                   </button>
                   <button
-                    className="button button-outline"
-                    disabled={!draft.trim() || saving}
-                    onClick={() => void save()}
+                    className="icon-button"
+                    disabled={!draft}
+                    onClick={() => updateDraft('')}
+                    aria-label={t('Очистить сообщение', 'Хабарламаны тазарту')}
                   >
-                    <Save size={16} />
-                    {saving ? t('Сохраняем…', 'Сақталуда…') : t('Сохранить', 'Сақтау')}
+                    <Trash2 size={17} />
                   </button>
                 </div>
-                {error && <ErrorBox message={error} />}
-                <Link href="/settings" className="history-hint">
-                  <ShieldCheck size={16} />
-                  {user?.save_history
-                    ? t('История включена', 'Тарих қосулы')
-                    : t('История выключена', 'Тарих өшірулі')}
-                </Link>
               </div>
-            </section>
-          </div>
-        </>
+
+              <button
+                className="button button-primary full"
+                disabled={!draft.trim()}
+                onClick={() => setPresent(true)}
+              >
+                <Maximize2 size={18} />
+                {t('Показать собеседнику', 'Әңгімелесушіге көрсету')}
+              </button>
+              <div className="output-actions">
+                <button
+                  className="button button-outline"
+                  disabled={!draft.trim()}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(draft);
+                      notify(t('Скопировано', 'Көшірілді'));
+                    } catch {
+                      notify(
+                        t(
+                          'Не удалось скопировать. Выделите текст вручную.',
+                          'Көшіру мүмкін болмады. Мәтінді қолмен таңдаңыз.',
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  <Copy size={16} />
+                  {t('Копировать', 'Көшіру')}
+                </button>
+                <button
+                  className="button button-outline"
+                  disabled={!draft.trim() || saving}
+                  onClick={() => void save()}
+                >
+                  <Save size={16} />
+                  {saving ? t('Сохраняем…', 'Сақталуда…') : t('Сохранить', 'Сақтау')}
+                </button>
+              </div>
+              {error && <ErrorBox message={error} />}
+              <Link href="/settings" className="history-hint">
+                <ShieldCheck size={16} />
+                {user?.save_history
+                  ? t('История включена', 'Тарих қосулы')
+                  : t('История выключена', 'Тарих өшірулі')}
+              </Link>
+            </div>
+          </section>
+        </div>
       ) : (
         <section className="panel reverse-panel">
           <div className="large-icon">
@@ -556,7 +520,6 @@ export function Translator() {
                   onClick={() => {
                     setDraft(phrase);
                     setDirection('forward');
-                    setInputMode('text');
                   }}
                 >
                   {t('Перейти к тексту', 'Мәтінге өту')}

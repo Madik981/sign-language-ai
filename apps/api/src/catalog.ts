@@ -61,7 +61,7 @@ export class CatalogController {
       dictionary_version: model?.dictionary ?? null,
       tracks: [
         { id: 'rsl', status: model ? 'available' : 'unavailable' },
-        { id: 'krsl', status: 'awaiting_language_review' },
+        { id: 'krsl', status: model ? 'available' : 'unavailable' },
       ],
       camera_upload_enabled: Boolean(model),
       camera_consent_required: true,
@@ -81,7 +81,7 @@ export class CatalogController {
         .strict(),
       body,
     );
-    const supported = input.sign_language === 'rsl' && input.mode !== 'sentence';
+    const supported = input.mode !== 'sentence';
     const session = supported && input.camera_consent ? await mlTicket(input.output_locale) : null;
     return {
       status: session ? 'ready' : 'unavailable',

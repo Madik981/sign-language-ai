@@ -26,10 +26,7 @@ const resultSchema = z
     output_locale: locale,
     sign_language: track,
   })
-  .strict()
-  .refine((value) => value.source !== 'recognition' || value.sign_language === 'rsl', {
-    message: 'Recognition supports RSL',
-  });
+  .strict();
 @Controller('translation-results')
 @UseGuards(AuthGuard)
 export class TranslationController {
