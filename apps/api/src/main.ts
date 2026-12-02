@@ -6,7 +6,14 @@ import { json, Request, Response, NextFunction } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Db } from './db';
-import { Identity, IdentityController, AuthGuard, EditorGuard } from './identity';
+import {
+  Identity,
+  IdentityController,
+  AuthGuard,
+  EditorGuard,
+  SessionAccessGuard,
+} from './identity';
+import { AccountsController } from './accounts';
 import { DictionaryDraftsController } from './dictionary-drafts';
 import { CatalogController } from './catalog';
 import { TranslationController } from './translation';
@@ -34,6 +41,7 @@ class HealthController {
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 180 }])],
   controllers: [
     HealthController,
+    AccountsController,
     IdentityController,
     CatalogController,
     DictionaryDraftsController,
@@ -46,6 +54,7 @@ class HealthController {
     AuthGuard,
     EditorGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: SessionAccessGuard },
   ],
 })
 class AppModule {}

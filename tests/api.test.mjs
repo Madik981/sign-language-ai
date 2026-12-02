@@ -899,6 +899,109 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         assert.equal((await call(draftPath, { cookie })).status, 403);
       },
     );
+    await t.test('admin manages accounts and can only use account administration', async () => {
+      const path = 'admin/accounts';
+      assert.equal((await call(path)).status, 401);
+      for (const method of ['GET', 'PATCH', 'DELETE']) {
+        assert.equal(
+          (
+            await call(method === 'GET' ? path : path + '/' + a.body.id, {
+              method,
+              cookie: b.cookie,
+              body: method === 'PATCH' ? { role: 'admin' } : undefined,
+            })
+          ).status,
+          403,
+        );
+      }
+      await pool.query("UPDATE app.users SET role='admin' WHERE id=$1", [b.body.id]);
+      const options = { cookie: b.cookie };
+      try {
+        const list = await call(path, options);
+        assert.equal(list.status, 200);
+        assert.deepEqual(Object.keys(list.body.items[0]).sort(), [
+          'display_name',
+          'email',
+          'id',
+          'role',
+        ]);
+        for (const route of [
+          'courses',
+          'progress',
+          'signs',
+          'editor/drafts',
+          'translation-results',
+          'models/manifest',
+          'account/export',
+        ])
+          assert.equal((await call(route, options)).status, 403);
+        assert.equal((await call('account', { ...options, method: 'DELETE' })).status, 403);
+        for (const method of ['PATCH', 'DELETE'])
+          assert.equal(
+            (
+              await call(path + '/' + b.body.id, {
+                ...options,
+                method,
+                body: method === 'PATCH' ? { role: 'learner' } : undefined,
+              })
+            ).status,
+            409,
+          );
+        const fixture = await pool.query('SELECT email FROM app.users WHERE id=$1', [created[2]]);
+        const target = await call('auth/login', {
+          method: 'POST',
+          body: { email: fixture.rows[0].email, password: 'Test-password-2026' },
+        });
+        assert.equal(target.status, 201);
+        for (const role of ['reviewer', 'editor', 'admin', 'learner']) {
+          assert.equal(
+            (
+              await call(path + '/' + target.body.id, {
+                ...options,
+                method: 'PATCH',
+                body: { role },
+              })
+            ).status,
+            200,
+          );
+          assert.equal((await call('auth/me', { cookie: target.cookie })).body.role, role);
+          assert.equal(
+            (await call(path, { cookie: target.cookie })).status,
+            role === 'admin' ? 200 : 403,
+          );
+        }
+        assert.equal(
+          (
+            await call(path + '/' + target.body.id, {
+              ...options,
+              method: 'PATCH',
+              body: { role: 'invalid' },
+            })
+          ).status,
+          400,
+        );
+        const reviewed = randomUUID();
+        try {
+          await pool.query(
+            `INSERT INTO app.signs (id,sign_language,kind,category,labels,description,version,status,video_url,reviewed_by)
+             VALUES ($1,'rsl','word','daily',$2,$2,'test','published','/sample.mp4',$3)`,
+            [reviewed, { ru: 'Тест', kk: 'Сынақ' }, target.body.id],
+          );
+          assert.equal(
+            (await call(path + '/' + target.body.id, { ...options, method: 'DELETE' })).status,
+            200,
+          );
+          const card = (await call('signs/' + reviewed)).body;
+          assert.equal(card.status, 'draft');
+          assert.equal(card.reviewed_by, null);
+        } finally {
+          await pool.query('DELETE FROM app.signs WHERE id=$1', [reviewed]);
+        }
+        assert.equal((await call('auth/me', { cookie: target.cookie })).status, 401);
+      } finally {
+        await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+      }
+    });
     await t.test('logout invalidates the old session', async () => {
       await call('auth/logout', { method: 'POST', cookie: b.cookie });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);

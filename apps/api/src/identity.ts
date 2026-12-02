@@ -17,6 +17,7 @@ import {
   ExecutionContext,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Reflector } from '@nestjs/core';
 import { Request, Response } from 'express';
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -59,7 +60,8 @@ const readItem = z.union([
   z.string().regex(/^sign:[a-z0-9-]{1,100}$/),
   z.string().regex(/^quests:(daily|weekly):\d{4}-\d{2}-\d{2}$/),
 ]);
-type SessionUser = { id: string; role: 'learner' | 'editor' | 'reviewer' };
+export const adminAccess = Reflector.createDecorator<'shared' | 'exclusive'>();
+type SessionUser = { id: string; role: 'learner' | 'editor' | 'reviewer' | 'admin' };
 export type UserRequest = Request & { userId: string; role: SessionUser['role'] };
 @Injectable()
 export class Identity {
@@ -109,14 +111,38 @@ export class Identity {
   }
 }
 @Injectable()
-export class AuthGuard implements CanActivate {
-  constructor(private readonly identity: Identity) {}
+export class SessionAccessGuard implements CanActivate {
+  constructor(
+    private readonly identity: Identity,
+    private readonly reflector: Reflector,
+  ) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<UserRequest>();
     const user = await this.identity.identify(req);
-    if (!user) throw new UnauthorizedException('Войдите в аккаунт');
-    req.userId = user.id;
-    req.role = user.role;
+    const access = this.reflector.getAllAndOverride(adminAccess, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (access === 'exclusive' && !user) throw new UnauthorizedException('Войдите в аккаунт');
+    if (access === 'exclusive' && user?.role !== 'admin')
+      throw new ForbiddenException('Нужна роль администратора');
+    if (!access && user?.role === 'admin')
+      throw new ForbiddenException({
+        code: 'admin_only_session',
+        message: 'Администратору доступно только управление аккаунтами',
+      });
+    if (user) {
+      req.userId = user.id;
+      req.role = user.role;
+    }
+    return true;
+  }
+}
+@Injectable()
+export class AuthGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (!context.switchToHttp().getRequest<UserRequest>().userId)
+      throw new UnauthorizedException('Войдите в аккаунт');
     return true;
   }
 }
@@ -177,6 +203,7 @@ export class IdentityController {
     return this.identity.profile(rows[0].id);
   }
   @Post('auth/logout')
+  @adminAccess('shared')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     if (typeof req.cookies?.signa_session === 'string')
       await this.db.query('DELETE FROM app.auth_sessions WHERE token_hash=$1', [
@@ -191,6 +218,7 @@ export class IdentityController {
     return { ok: true };
   }
   @Get('auth/me')
+  @adminAccess('shared')
   @UseGuards(AuthGuard)
   me(@Req() req: UserRequest) {
     return this.identity.profile(req.userId);

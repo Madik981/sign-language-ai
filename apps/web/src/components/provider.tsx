@@ -91,6 +91,12 @@ export function Provider({ children }: { children: ReactNode }) {
       setLocaleState(me.ui_locale);
       setOutputLocale(me.output_locale);
       setTrack(me.sign_language);
+      if (me.role === 'admin') {
+        setLessons([]);
+        setProgress(emptyProgress);
+        setOffline(false);
+        return;
+      }
       const [courses, nextProgress] = await Promise.all([
         api<{ lessons: Lesson[] }>('courses'),
         api<Progress>('progress'),
@@ -115,6 +121,8 @@ export function Provider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem('signa-locale');
     if (saved === 'kk' || saved === 'ru') setLocaleState(saved);
     void refresh();
+    window.addEventListener('qolym:session-changed', refresh);
+    return () => window.removeEventListener('qolym:session-changed', refresh);
   }, [refresh]);
   useEffect(() => {
     document.documentElement.lang = locale === 'kk' ? 'kk' : 'ru';
@@ -128,7 +136,7 @@ export function Provider({ children }: { children: ReactNode }) {
       Math.max(1000, deadline - Date.now() + 100),
     );
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && Date.now() >= deadline) void refresh();
+      if (document.visibilityState === 'visible') void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {

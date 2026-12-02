@@ -9,6 +9,9 @@
 | POST | `/auth/login` | Email/пароль; cookie сессии |
 | POST | `/auth/logout` | Отозвать текущую сессию |
 | GET | `/auth/me` | Свой профиль, роль из БД и настройки; 401 для гостя |
+| GET | `/admin/accounts` | Только администратор. В `items` возвращаются ID, имя, почта и роль аккаунтов |
+| PATCH | `/admin/accounts/:id` | Изменить роль другого аккаунта. Тело содержит `role` со значением `learner`, `editor`, `reviewer` или `admin` |
+| DELETE | `/admin/accounts/:id` | Удалить другой аккаунт. Для собственного ID обе операции изменения возвращают 409 |
 | POST | `/ui/read-items` | После входа: сохранить просмотр элементов, `{items: string[]}` (1–20); возвращает свои `read_items` |
 | PATCH | `/profile` | `display_name` своего аккаунта |
 | PATCH | `/preferences` | `ui_locale`, `output_locale`, `sign_language`, `save_history`, `daily_goal` (1–3) |
