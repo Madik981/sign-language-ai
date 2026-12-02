@@ -6,14 +6,17 @@ import { useApp } from './provider';
 import {
   ChevronLeft,
   Hand,
+  Info,
   LockKeyhole,
   MessageCircle,
   Pencil,
+  Play,
   Search,
   Text,
   Trash2,
 } from './icons';
 import { Empty, ErrorBox, Loading, Modal } from './ui';
+import { Select } from './select';
 
 type Draft = SignDraft;
 type DraftFields = Pick<Sign, 'sign_language' | 'kind' | 'category' | 'labels' | 'description'>;
@@ -292,6 +295,12 @@ function DraftDialog({
   return (
     <Modal
       wide={!removing}
+      className="draft-dialog"
+      icon={
+        <span className={`icon-tile ${removing ? 'peach' : 'lavender'}`}>
+          {removing ? <Trash2 size={21} /> : <Pencil size={22} />}
+        </span>
+      }
       title={
         removing
           ? t('Удалить черновик?', 'Жобаны жою керек пе?')
@@ -304,122 +313,131 @@ function DraftDialog({
       }}
     >
       <form className="form-stack draft-form" onSubmit={submit}>
-        {removing ? (
-          <p>
-            {t('Из словаря будет удалена карточка', 'Сөздіктен жойылатын карточка')} «
-            {source!.labels[locale]}».
-          </p>
-        ) : (
-          <>
-            {source?.review_note && (
-              <div className="notice draft-review-note">
+        <div className="draft-dialog-body">
+          {removing ? (
+            <p>
+              {t('Из словаря будет удалена карточка', 'Сөздіктен жойылатын карточка')} «
+              {source!.labels[locale]}».
+            </p>
+          ) : (
+            <>
+              {source?.review_note && (
+                <div className="notice draft-review-note">
+                  <Info size={20} />
+                  <div>
+                    <strong>{t('Замечание проверяющего', 'Тексерушінің ескертпесі')}</strong>
+                    <p>{source.review_note}</p>
+                  </div>
+                </div>
+              )}
+              <div className="draft-languages">
+                {(['ru', 'kk'] as const).map((lang) => (
+                  <fieldset key={lang}>
+                    <legend>
+                      {lang === 'ru'
+                        ? t('На русском', 'Орыс тілінде')
+                        : t('На казахском', 'Қазақ тілінде')}
+                    </legend>
+                    <label>
+                      {t('Название', 'Атауы')}
+                      <input
+                        lang={lang}
+                        required
+                        maxLength={100}
+                        value={fields.labels[lang]}
+                        onChange={(e) =>
+                          setFields({
+                            ...fields,
+                            labels: { ...fields.labels, [lang]: e.target.value },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t('Значение и контекст', 'Мағынасы мен мәнмәтіні')}
+                      <textarea
+                        lang={lang}
+                        required
+                        maxLength={2000}
+                        rows={3}
+                        value={fields.description[lang]}
+                        onChange={(e) =>
+                          setFields({
+                            ...fields,
+                            description: { ...fields.description, [lang]: e.target.value },
+                          })
+                        }
+                      />
+                    </label>
+                  </fieldset>
+                ))}
+              </div>
+              <div className="draft-classification">
                 <div>
-                  <strong>{t('Замечание проверяющего', 'Тексерушінің ескертпесі')}</strong>
-                  <p>{source.review_note}</p>
+                  <span>{t('Жестовый трек', 'Ым тілі бағыты')}</span>
+                  <Select
+                    label={t('Жестовый трек', 'Ым тілі бағыты')}
+                    value={fields.sign_language}
+                    onChange={(value) =>
+                      setFields({ ...fields, sign_language: value as Sign['sign_language'] })
+                    }
+                  >
+                    <option value="rsl">{t('РЖЯ', 'RSL')}</option>
+                    <option value="krsl">KRSL</option>
+                  </Select>
+                </div>
+                <div>
+                  <span>{t('Тема', 'Тақырып')}</span>
+                  <Select
+                    label={t('Тема', 'Тақырып')}
+                    value={fields.category}
+                    onChange={(value) => setFields({ ...fields, category: value })}
+                  >
+                    {Object.entries(categories).map(([key, [ru, kk]]) => (
+                      <option key={key} value={key}>
+                        {t(ru, kk)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <span>{t('Тип карточки', 'Карточка түрі')}</span>
+                  <Select
+                    label={t('Тип карточки', 'Карточка түрі')}
+                    value={fields.kind}
+                    onChange={(value) => setFields({ ...fields, kind: value as Sign['kind'] })}
+                  >
+                    {Object.entries(kinds).map(([key, [ru, kk]]) => (
+                      <option key={key} value={key}>
+                        {t(ru, kk)}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               </div>
-            )}
-            <div className="draft-languages">
-              {(['ru', 'kk'] as const).map((lang) => (
-                <fieldset key={lang}>
-                  <legend>
-                    {lang === 'ru'
-                      ? t('На русском', 'Орыс тілінде')
-                      : t('На казахском', 'Қазақ тілінде')}
-                  </legend>
-                  <label>
-                    {t('Название', 'Атауы')}
-                    <input
-                      lang={lang}
-                      required
-                      maxLength={100}
-                      value={fields.labels[lang]}
-                      onChange={(e) =>
-                        setFields({
-                          ...fields,
-                          labels: { ...fields.labels, [lang]: e.target.value },
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {t('Значение и контекст', 'Мағынасы мен мәнмәтіні')}
-                    <textarea
-                      lang={lang}
-                      required
-                      maxLength={2000}
-                      rows={4}
-                      value={fields.description[lang]}
-                      onChange={(e) =>
-                        setFields({
-                          ...fields,
-                          description: { ...fields.description, [lang]: e.target.value },
-                        })
-                      }
-                    />
-                  </label>
-                </fieldset>
-              ))}
-            </div>
-            <div className="draft-classification">
-              <label>
-                {t('Жестовый трек', 'Ым тілі бағыты')}
-                <select
-                  value={fields.sign_language}
-                  onChange={(e) =>
-                    setFields({ ...fields, sign_language: e.target.value as Sign['sign_language'] })
-                  }
-                >
-                  <option value="rsl">{t('РЖЯ', 'RSL')}</option>
-                  <option value="krsl">KRSL</option>
-                </select>
+              <label className="draft-video-field">
+                <span className="draft-field-heading">
+                  <Play size={17} />
+                  {t('Ссылка на эталонное видео', 'Үлгі бейнеге сілтеме')}
+                </span>
+                <input
+                  value={video}
+                  onChange={(event) => setVideo(event.target.value)}
+                  maxLength={2048}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="https://…"
+                />
+                <span className="small-muted">
+                  {t(
+                    'Добавьте прямую ссылку на видео, разрешённое к публикации.',
+                    'Жариялауға рұқсат етілген бейненің тікелей сілтемесін қосыңыз.',
+                  )}
+                </span>
               </label>
-              <label>
-                {t('Тема', 'Тақырып')}
-                <select
-                  value={fields.category}
-                  onChange={(e) => setFields({ ...fields, category: e.target.value })}
-                >
-                  {Object.entries(categories).map(([key, [ru, kk]]) => (
-                    <option key={key} value={key}>
-                      {t(ru, kk)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t('Тип карточки', 'Карточка түрі')}
-                <select
-                  value={fields.kind}
-                  onChange={(e) => setFields({ ...fields, kind: e.target.value as Sign['kind'] })}
-                >
-                  {Object.entries(kinds).map(([key, [ru, kk]]) => (
-                    <option key={key} value={key}>
-                      {t(ru, kk)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label>
-              {t('Ссылка на эталонное видео', 'Үлгі бейнеге сілтеме')}
-              <input
-                value={video}
-                onChange={(event) => setVideo(event.target.value)}
-                maxLength={2048}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="https://…"
-              />
-              <span className="small-muted">
-                {t(
-                  'Добавьте прямую ссылку на видео, разрешённое к публикации.',
-                  'Жариялауға рұқсат етілген бейненің тікелей сілтемесін қосыңыз.',
-                )}
-              </span>
-            </label>
-          </>
-        )}
+            </>
+          )}
+        </div>
         {error && <ErrorBox message={error} />}
         <div className="modal-actions">
           <button type="button" className="button button-outline" onClick={close} disabled={busy}>

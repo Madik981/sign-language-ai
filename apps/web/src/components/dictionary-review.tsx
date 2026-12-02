@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { api, ApiError, json, type SignDraft } from '@/lib/api';
 import {
@@ -195,6 +195,10 @@ function ReviewDialog({
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
   const [error, setError] = useState('');
+  const noteField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (returning) noteField.current?.focus();
+  }, [returning]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || stale || (returning ? !note.trim() : !videoReady || !confirmed)) return;
@@ -231,84 +235,102 @@ function ReviewDialog({
   return (
     <Modal
       wide
+      className="draft-dialog"
+      icon={
+        <span className="icon-tile lavender">
+          <ShieldCheck size={23} />
+        </span>
+      }
       title={draft.labels[locale]}
       onClose={() => {
         if (!busy) close();
       }}
     >
       <form className="form-stack draft-form review-form" onSubmit={submit}>
-        <div className="review-track">
-          <span className="pill pale">{draft.sign_language.toUpperCase()}</span>
-        </div>
-        {draft.video_url && !videoError ? (
-          <video
-            className="dictionary-video review-video"
-            src={draft.video_url}
-            controls
-            playsInline
-            preload="auto"
-            onCanPlay={() => setVideoReady(true)}
-            onError={() => {
-              setVideoError(true);
-              setVideoReady(false);
-            }}
-          />
-        ) : (
-          <div className="notice">
-            <VideoOff size={20} />
-            <p>
-              {videoError
-                ? t(
-                    'Видео не загрузилось. Верните карточку редактору с замечанием.',
-                    'Бейне жүктелмеді. Карточканы ескертпемен редакторға қайтарыңыз.',
-                  )
-                : t('Для публикации нужно эталонное видео.', 'Жариялау үшін үлгі бейне қажет.')}
-            </p>
-          </div>
-        )}
-        <div className="draft-languages review-copy">
-          {(['ru', 'kk'] as const).map((language) => (
-            <fieldset key={language}>
-              <legend>
-                {language === 'ru'
-                  ? t('На русском', 'Орыс тілінде')
-                  : t('На казахском', 'Қазақ тілінде')}
-              </legend>
-              <div lang={language}>
-                <strong>{draft.labels[language]}</strong>
-                <p>{draft.description[language]}</p>
-              </div>
-            </fieldset>
-          ))}
-        </div>
-        {returning ? (
-          <label>
-            {t('Что нужно доработать?', 'Нені түзету керек?')}
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              required
-              maxLength={1000}
-              rows={3}
-            />
-          </label>
-        ) : (
-          videoReady && (
-            <label className="review-confirm">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(event) => setConfirmed(event.target.checked)}
+        <div className="draft-dialog-body">
+          <div className="review-media">
+            <div className="review-media-header">
+              <h3 className="draft-field-heading">
+                <Play size={17} />
+                {t('Эталонное видео', 'Үлгі бейне')}
+              </h3>
+              <span className="pill pale">{draft.sign_language.toUpperCase()}</span>
+            </div>
+            {draft.video_url && !videoError ? (
+              <video
+                className="dictionary-video review-video"
+                src={draft.video_url}
+                controls
+                playsInline
+                preload="auto"
+                onCanPlay={() => setVideoReady(true)}
+                onError={() => {
+                  setVideoError(true);
+                  setVideoReady(false);
+                }}
               />
-              <span>
-                {t(
-                  'Я проверил(а) жест, подписи и описания на двух языках. Видео разрешено к публикации.',
-                  'Екі тілдегі атаулар мен сипаттамаларды және ымды тексердім. Бейнені жариялауға рұқсат бар.',
-                )}
+            ) : (
+              <div className="notice review-media-empty">
+                <VideoOff size={20} />
+                <p>
+                  {videoError
+                    ? t(
+                        'Видео не загрузилось. Верните карточку редактору с замечанием.',
+                        'Бейне жүктелмеді. Карточканы ескертпемен редакторға қайтарыңыз.',
+                      )
+                    : t('Для публикации нужно эталонное видео.', 'Жариялау үшін үлгі бейне қажет.')}
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="draft-languages review-copy">
+            {(['ru', 'kk'] as const).map((language) => (
+              <fieldset key={language}>
+                <legend>
+                  {language === 'ru'
+                    ? t('На русском', 'Орыс тілінде')
+                    : t('На казахском', 'Қазақ тілінде')}
+                </legend>
+                <div lang={language}>
+                  <strong>{draft.labels[language]}</strong>
+                  <p>{draft.description[language]}</p>
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          {returning ? (
+            <label className="review-feedback">
+              <span className="draft-field-heading">
+                <Info size={17} />
+                {t('Что нужно доработать?', 'Нені түзету керек?')}
               </span>
+              <textarea
+                ref={noteField}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                required
+                maxLength={1000}
+                rows={3}
+              />
             </label>
-          )
-        )}
+          ) : (
+            videoReady && (
+              <label className="review-confirm">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                />
+                <span>
+                  {t(
+                    'Я проверил(а) жест, подписи и описания на двух языках. Видео разрешено к публикации.',
+                    'Екі тілдегі атаулар мен сипаттамаларды және ымды тексердім. Бейнені жариялауға рұқсат бар.',
+                  )}
+                </span>
+              </label>
+            )
+          )}
+        </div>
         {error && <ErrorBox message={error} />}
         <div className="modal-actions">
           <button
