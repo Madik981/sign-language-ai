@@ -1,0 +1,37 @@
+.review-queue .draft-actions {
+  justify-content: flex-end;
+}
+.review-track {
+  margin: 0;
+}
+.review-form .review-video {
+  display: block;
+  margin: 0;
+  width: 100%;
+  max-height: min(310px, 42dvh);
+  background: var(--ink);
+}
+.review-copy p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0 0;
+}
+.review-copy strong {
+  overflow-wrap: anywhere;
+}
+.review-form .review-confirm {
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.review-confirm input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--green);
+}
+.review-form textarea {
+  min-height: 90px;
+}

@@ -41,6 +41,7 @@ export type Sign = {
   sign_language: Track;
   version: string;
 };
+export type SignDraft = Sign & { revision: number; review_note: string | null };
 export type Progress = {
   completed: string[];
   xp: number;

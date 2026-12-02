@@ -3,6 +3,8 @@ import { Controller, Get, Post, Body, Query, Param, NotFoundException } from '@n
 import { z } from 'zod';
 import { Db } from './db';
 import { parse, locale, track } from './validation';
+const publicSign = `id, sign_language, kind, category, labels, description, version, status,
+  CASE WHEN status='published' THEN video_url END AS video_url, reviewed_by, reviewed_at`;
 @Controller()
 export class CatalogController {
   constructor(private readonly db: Db) {}
@@ -19,7 +21,7 @@ export class CatalogController {
       query,
     );
     const { rows } = await this.db.query(
-      `SELECT * FROM app.signs WHERE sign_language=$1 AND ($2='all' OR category=$2) AND ($3='all' OR kind=$3) AND (labels->>'ru' ILIKE $4 OR labels->>'kk' ILIKE $4) ORDER BY id LIMIT 100`,
+      `SELECT ${publicSign} FROM app.signs WHERE sign_language=$1 AND ($2='all' OR category=$2) AND ($3='all' OR kind=$3) AND (labels->>'ru' ILIKE $4 OR labels->>'kk' ILIKE $4) ORDER BY id LIMIT 100`,
       [q.sign_language, q.category, q.kind, `%${q.q.replace(/[\\%_]/g, '\\$&')}%`],
     );
     return {
@@ -30,7 +32,7 @@ export class CatalogController {
   }
   @Get('signs/:id')
   async sign(@Param('id') id: string) {
-    const { rows } = await this.db.query('SELECT * FROM app.signs WHERE id=$1', [id]);
+    const { rows } = await this.db.query(`SELECT ${publicSign} FROM app.signs WHERE id=$1`, [id]);
     if (!rows[0]) throw new NotFoundException('Карточка не найдена');
     return rows[0];
   }
@@ -41,7 +43,7 @@ export class CatalogController {
       body,
     );
     const { rows } = await this.db.query(
-      "SELECT * FROM app.signs WHERE sign_language=$1 AND kind='phrase' AND status='published' AND labels->>$2 ILIKE $3",
+      `SELECT ${publicSign} FROM app.signs WHERE sign_language=$1 AND kind='phrase' AND status='published' AND labels->>$2 ILIKE $3`,
       [q.sign_language, q.locale, q.text],
     );
     return {

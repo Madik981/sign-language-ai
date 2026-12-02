@@ -811,7 +811,8 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           for (const extra of [
             { status: 'published' },
             { reviewed_by: b.body.id },
-            { video_url: '/video.mp4' },
+            { video_url: 'javascript:alert(1)' },
+            { video_url: '//example.test/video.mp4' },
           ]) {
             assert.equal(
               (await call(draftPath, { method: 'POST', cookie, body: { ...fields, ...extra } }))
@@ -899,6 +900,74 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         assert.equal((await call(draftPath, { cookie })).status, 403);
       },
     );
+    await t.test('only reviewer can return and publish a specific draft revision', async () => {
+      const queue = 'reviewer/drafts';
+      const reviewer = { cookie: a.cookie };
+      const editor = { cookie: b.cookie };
+      const promote = (id, role) =>
+        pool.query('UPDATE app.users SET role=$2 WHERE id=$1', [id, role]);
+      let id;
+      try {
+        assert.equal((await call(queue)).status, 401);
+        assert.equal((await call(queue, reviewer)).status, 403);
+        await promote(a.body.id, 'reviewer');
+        await promote(b.body.id, 'editor');
+        assert.equal((await call(queue, editor)).status, 403);
+        assert.equal((await call(draftPath, reviewer)).status, 403);
+        const draft = await call(draftPath, { ...editor, method: 'POST', body: fields });
+        assert.equal(draft.status, 201);
+        id = draft.body.id;
+        const decide = (body, session = {}) =>
+          call(queue + '/' + id + '/decision', { ...session, method: 'POST', body });
+        const publish = { action: 'publish', revision: draft.body.revision, confirmed: true };
+        assert.equal((await decide(publish)).status, 401);
+        assert.equal((await decide(publish, editor)).status, 403);
+        assert.equal((await decide({ ...publish, confirmed: false }, reviewer)).status, 400);
+        assert.equal((await decide(publish, reviewer)).status, 409);
+        const note = {
+          action: 'return',
+          revision: draft.body.revision,
+          note: 'Добавьте эталонное видео.',
+        };
+        assert.equal((await decide({ ...note, note: ' ' }, reviewer)).status, 400);
+        assert.equal((await decide(note, reviewer)).status, 201);
+        assert.ok(!(await call(queue, reviewer)).body.items.some((item) => item.id === id));
+        const returned = (await call(draftPath, editor)).body.items.find((item) => item.id === id);
+        assert.equal(returned.review_note, note.note);
+        assert.equal((await call('signs/' + id)).body.review_note, undefined);
+        const video_url = 'https://example.test/reference.mp4';
+        const updated = await call(draftPath + '/' + id, {
+          ...editor,
+          method: 'PUT',
+          body: { ...fields, revision: returned.revision, video_url },
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.body.review_note, null);
+        assert.equal((await call('signs/' + id)).body.video_url, null);
+        assert.ok((await call(queue, reviewer)).body.items.some((item) => item.id === id));
+        assert.equal((await decide(publish, reviewer)).status, 409);
+        const decision = { ...publish, revision: updated.body.revision };
+        const decisions = await Promise.all([
+          decide(decision, reviewer),
+          decide(decision, reviewer),
+        ]);
+        assert.deepEqual(decisions.map((response) => response.status).sort(), [201, 409]);
+        const published = (await call('signs/' + id)).body;
+        assert.equal(published.status, 'published');
+        assert.equal(published.video_url, video_url);
+        assert.equal(published.reviewed_by, a.body.id);
+        assert.ok(Date.parse(published.reviewed_at));
+        const lookup = await call('phrasebook/search', {
+          method: 'POST',
+          body: { text: fields.labels.ru, locale: 'ru', sign_language: 'krsl' },
+        });
+        assert.ok(lookup.body.items.some((item) => item.id === id));
+      } finally {
+        if (id) await pool.query('DELETE FROM app.signs WHERE id=$1', [id]);
+        await promote(a.body.id, 'learner');
+        await promote(b.body.id, 'learner');
+      }
+    });
     await t.test('admin manages accounts and can only use account administration', async () => {
       const path = 'admin/accounts';
       assert.equal((await call(path)).status, 401);

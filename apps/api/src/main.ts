@@ -11,10 +11,12 @@ import {
   IdentityController,
   AuthGuard,
   EditorGuard,
+  ReviewerGuard,
   SessionAccessGuard,
 } from './identity';
 import { AccountsController } from './accounts';
 import { DictionaryDraftsController } from './dictionary-drafts';
+import { DictionaryReviewController } from './dictionary-review';
 import { CatalogController } from './catalog';
 import { TranslationController } from './translation';
 import { LearningController } from './learning';
@@ -45,6 +47,7 @@ class HealthController {
     IdentityController,
     CatalogController,
     DictionaryDraftsController,
+    DictionaryReviewController,
     TranslationController,
     LearningController,
   ],
@@ -53,6 +56,7 @@ class HealthController {
     Identity,
     AuthGuard,
     EditorGuard,
+    ReviewerGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionAccessGuard },
   ],

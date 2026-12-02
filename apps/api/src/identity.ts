@@ -154,6 +154,14 @@ export class EditorGuard implements CanActivate {
     return true;
   }
 }
+@Injectable()
+export class ReviewerGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (context.switchToHttp().getRequest<UserRequest>().role !== 'reviewer')
+      throw new ForbiddenException('Для языковой проверки нужна роль проверяющего');
+    return true;
+  }
+}
 @Controller()
 export class IdentityController {
   constructor(

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { api, ApiError, json, type Sign } from '@/lib/api';
+import { api, ApiError, json, type Sign, type SignDraft } from '@/lib/api';
 import { useApp } from './provider';
 import {
   ChevronLeft,
@@ -15,7 +15,7 @@ import {
 } from './icons';
 import { Empty, ErrorBox, Loading, Modal } from './ui';
 
-type Draft = Sign & { revision: number };
+type Draft = SignDraft;
 type DraftFields = Pick<Sign, 'sign_language' | 'kind' | 'category' | 'labels' | 'description'>;
 type Action = { mode: 'create' } | { mode: 'edit' | 'delete'; draft: Draft };
 const categories = {
@@ -174,6 +174,9 @@ function DraftList() {
                 <div className="draft-name">
                   <strong lang={locale}>{d.labels[locale]}</strong>
                   <span lang={otherLocale}>{d.labels[otherLocale]}</span>
+                  {d.review_note && (
+                    <span className="draft-review-flag">{t('На доработке', 'Түзету қажет')}</span>
+                  )}
                 </div>
                 <div className="draft-meta">
                   <strong>{category ? t(category[0], category[1]) : d.category}</strong>
@@ -248,6 +251,7 @@ function DraftDialog({
     sign_language: source?.sign_language ?? track,
   }));
   const [busy, setBusy] = useState(false);
+  const [video, setVideo] = useState(source?.video_url ?? '');
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
   const removing = action.mode === 'delete';
@@ -263,8 +267,8 @@ function DraftDialog({
           removing
             ? { revision: source!.revision }
             : source
-              ? { ...fields, revision: source.revision }
-              : fields,
+              ? { ...fields, video_url: video.trim() || null, revision: source.revision }
+              : { ...fields, video_url: video.trim() || null },
         ),
       });
       saved();
@@ -307,6 +311,14 @@ function DraftDialog({
           </p>
         ) : (
           <>
+            {source?.review_note && (
+              <div className="notice draft-review-note">
+                <div>
+                  <strong>{t('Замечание проверяющего', 'Тексерушінің ескертпесі')}</strong>
+                  <p>{source.review_note}</p>
+                </div>
+              </div>
+            )}
             <div className="draft-languages">
               {(['ru', 'kk'] as const).map((lang) => (
                 <fieldset key={lang}>
@@ -389,6 +401,23 @@ function DraftDialog({
                 </select>
               </label>
             </div>
+            <label>
+              {t('Ссылка на эталонное видео', 'Үлгі бейнеге сілтеме')}
+              <input
+                value={video}
+                onChange={(event) => setVideo(event.target.value)}
+                maxLength={2048}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://…"
+              />
+              <span className="small-muted">
+                {t(
+                  'Добавьте прямую ссылку на видео, разрешённое к публикации.',
+                  'Жариялауға рұқсат етілген бейненің тікелей сілтемесін қосыңыз.',
+                )}
+              </span>
+            </label>
           </>
         )}
         {error && <ErrorBox message={error} />}
@@ -400,7 +429,11 @@ function DraftDialog({
             className={`button ${removing ? 'button-danger' : 'button-primary'}`}
             disabled={busy || stale}
           >
-            {removing ? t('Удалить', 'Жою') : t('Сохранить черновик', 'Жобаны сақтау')}
+            {removing
+              ? t('Удалить', 'Жою')
+              : source?.review_note
+                ? t('Сохранить и отправить на проверку', 'Сақтап, тексеруге жіберу')
+                : t('Сохранить черновик', 'Жобаны сақтау')}
           </button>
         </div>
       </form>

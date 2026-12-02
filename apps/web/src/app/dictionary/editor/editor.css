@@ -53,6 +53,13 @@
   color: var(--muted);
   font-size: var(--text-14);
 }
+.draft-name .draft-review-flag {
+  color: var(--peach-ink);
+}
+.draft-review-note p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .draft-actions {
   display: flex;
   gap: 6px;

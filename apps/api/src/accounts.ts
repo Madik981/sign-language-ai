@@ -51,10 +51,6 @@ export class AccountsController {
       if (role) {
         await c.query('UPDATE app.users SET role=$2 WHERE id=$1', [target, role]);
       } else {
-        await c.query(
-          "UPDATE app.signs SET status='draft',reviewed_by=NULL,revision=revision+1 WHERE reviewed_by=$1",
-          [target],
-        );
         await c.query('DELETE FROM app.users WHERE id=$1', [target]);
       }
       return { ok: true };
