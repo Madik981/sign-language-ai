@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, CircleAlert, RotateCcw, Star, Trophy, X } from './icons';
 import { useApp } from './provider';
@@ -58,7 +58,7 @@ export function LessonActionBar({
   reserve,
   actionRef,
 }: {
-  feedback?: { correct: boolean; title: string; detail?: string };
+  feedback?: { correct: boolean; title: string; detail?: ReactNode };
   action: string;
   onAction: () => void;
   busy?: boolean;

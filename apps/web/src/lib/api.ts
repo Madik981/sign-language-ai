@@ -37,6 +37,7 @@ export type LessonPractice = {
   steps: { letter: string; hint: Localized }[];
   familiar: boolean | null;
   camera_consent: boolean;
+  gesture_auto_retry: boolean | null;
 };
 export type LessonResult = {
   score: number;

@@ -636,6 +636,30 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       },
     );
     await t.test(
+      'gesture retry mode is saved and changed only for the signed-in account',
+      async () => {
+        const lesson = 'lessons/alphabet-practice';
+        const mode = async (cookie) =>
+          (await call(lesson, { cookie })).body.practice.gesture_auto_retry;
+        const saveMode = (cookie, value) =>
+          call('preferences', {
+            method: 'PATCH',
+            cookie,
+            body: { gesture_auto_retry: value },
+          });
+        assert.equal(await mode(a.cookie), null);
+        assert.equal(await mode(b.cookie), null);
+        assert.equal((await saveMode(undefined, true)).status, 401);
+        assert.equal((await saveMode(a.cookie, 'true')).status, 400);
+        assert.equal((await saveMode(a.cookie, true)).body.gesture_auto_retry, true);
+        assert.equal(await mode(a.cookie), true);
+        assert.equal(await mode(b.cookie), null);
+        assert.equal((await saveMode(a.cookie, false)).body.gesture_auto_retry, false);
+        assert.equal(await mode(a.cookie), false);
+        assert.equal(await mode(b.cookie), null);
+      },
+    );
+    await t.test(
       'instant answer feedback is authenticated, validated and does not award progress',
       async () => {
         const path = 'lessons/first-step/check';

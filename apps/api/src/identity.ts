@@ -46,6 +46,7 @@ const preferences = z
     sign_language: track.optional(),
     daily_goal: z.number().int().min(1).max(3).optional(),
     save_history: z.boolean().optional(),
+    gesture_auto_retry: z.boolean().optional(),
   })
   .strict();
 const readItem = z.union([
@@ -79,7 +80,7 @@ export class Identity {
   }
   async profile(id: string) {
     const { rows } = await this.db.query(
-      'SELECT u.id,u.role,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal,p.rsl_alphabet_familiar FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
+      'SELECT u.id,u.role,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal,p.rsl_alphabet_familiar,p.gesture_auto_retry FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
       [id],
     );
     if (!rows[0]) throw new UnauthorizedException('Войдите в аккаунт');

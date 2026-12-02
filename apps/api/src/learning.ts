@@ -68,12 +68,15 @@ export class LearningController {
     };
   }
 
-  private async alphabetFamiliarity(userId: string): Promise<boolean | null> {
+  private async gesturePreferences(userId: string): Promise<{
+    familiar: boolean | null;
+    gesture_auto_retry: boolean | null;
+  }> {
     const { rows } = await this.db.query(
-      'SELECT rsl_alphabet_familiar FROM app.user_preferences WHERE user_id=$1',
+      'SELECT rsl_alphabet_familiar AS familiar,gesture_auto_retry FROM app.user_preferences WHERE user_id=$1',
       [userId],
     );
-    return rows[0]?.rsl_alphabet_familiar ?? null;
+    return rows[0] ?? { familiar: null, gesture_auto_retry: null };
   }
   private async cameraConsent(userId: string) {
     const { rowCount } = await this.db.query(
@@ -128,15 +131,15 @@ export class LearningController {
       return { ...lesson, content: content.map(({ answer, ...step }) => step) };
     }
     const { steps, ...practice } = content;
-    const [familiar, camera_consent] = await Promise.all([
-      this.alphabetFamiliarity(req.userId),
+    const [preferences, camera_consent] = await Promise.all([
+      this.gesturePreferences(req.userId),
       this.cameraConsent(req.userId),
     ]);
     return {
       ...lesson,
       practice: {
         ...practice,
-        familiar,
+        ...preferences,
         camera_consent,
         steps: steps.map(({ letter, hint }) => ({ letter, hint })),
       },
@@ -162,7 +165,7 @@ export class LearningController {
     if (Array.isArray(content)) throw new BadRequestException('Урок не проверяет жесты');
     if (version !== input.version)
       throw new ConflictException('Урок обновлён. Откройте его заново.');
-    if ((await this.alphabetFamiliarity(userId)) === null)
+    if ((await this.gesturePreferences(userId)).familiar === null)
       throw new BadRequestException('Сначала ответьте на вопрос об алфавите');
     const target = content.steps[input.step];
     if (!target) throw new BadRequestException('Такого шага в уроке нет');

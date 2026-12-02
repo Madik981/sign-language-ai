@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   api,
   ApiError,
@@ -9,7 +9,7 @@ import {
   type LessonResult,
   type Localized,
 } from '@/lib/api';
-import { ArrowRight, BookOpen, Check, Hand } from './icons';
+import { ArrowRight, BookOpen, Check, Clock3, Hand, RotateCcw } from './icons';
 import { LessonActionBar, LessonExit, LessonFinish, LessonSessionHeader } from './lesson-session';
 import { CameraViewport } from './camera-viewport';
 import { useApp } from './provider';
@@ -23,6 +23,7 @@ type Recognition =
 type RecognitionStage = 'idle' | 'connecting' | 'listening' | 'grading';
 type RecognitionError = 'service' | 'connection' | 'expired';
 type GestureAttempt = { version: string; client_id: string; step: number; ticket: string };
+const autoRetrySeconds = 3;
 
 function watchGesture(
   video: HTMLVideoElement,
@@ -120,14 +121,19 @@ export function GestureLesson({
 }) {
   const { t } = useApp();
   const [familiar, setFamiliar] = useState(practice.familiar);
+  const [autoRetry, setAutoRetry] = useState(practice.gesture_auto_retry);
+  const [savingRetry, setSavingRetry] = useState(false);
+  const [retryFailed, setRetryFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const retryRequest = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (familiar === null) heading.current?.focus({ preventScroll: true });
     return () => request.current?.abort();
   }, [familiar]);
+  useEffect(() => () => retryRequest.current?.abort(), []);
 
   async function choose(value: boolean) {
     if (request.current) return;
@@ -147,6 +153,27 @@ export function GestureLesson({
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setSaving(false);
+    }
+  }
+
+  async function saveRetryMode(automatic: boolean) {
+    if (retryRequest.current) return;
+    const controller = new AbortController();
+    retryRequest.current = controller;
+    setSavingRetry(true);
+    setRetryFailed(false);
+    try {
+      const saved = await api<{ gesture_auto_retry: boolean }>('preferences', {
+        method: 'PATCH',
+        body: json({ gesture_auto_retry: automatic }),
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) setAutoRetry(saved.gesture_auto_retry);
+    } catch {
+      if (!controller.signal.aborted) setRetryFailed(true);
+    } finally {
+      retryRequest.current = null;
+      if (!controller.signal.aborted) setSavingRetry(false);
     }
   }
 
@@ -203,6 +230,8 @@ export function GestureLesson({
         )}
       </section>
     </>
+  ) : autoRetry === null ? (
+    <RetryModeChoice onChoose={saveRetryMode} saving={savingRetry} failed={retryFailed} />
   ) : (
     <CameraExercise
       id={id}
@@ -210,7 +239,83 @@ export function GestureLesson({
       version={version}
       practice={practice}
       familiar={familiar}
+      autoRetry={autoRetry}
+      onAutoRetryChange={saveRetryMode}
+      savingRetry={savingRetry}
+      retryFailed={retryFailed}
     />
+  );
+}
+
+function RetryModeChoice({
+  onChoose,
+  saving,
+  failed,
+}: {
+  onChoose: (automatic: boolean) => void;
+  saving: boolean;
+  failed: boolean;
+}) {
+  const { t } = useApp();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <>
+      <LessonExit />
+      <section className="lesson-question alphabet-intro" aria-busy={saving}>
+        <div className="alphabet-intro-mark" aria-hidden="true">
+          <RotateCcw size={32} />
+        </div>
+        <h1 ref={heading} tabIndex={-1}>
+          {t('Как повторять жест после ошибки?', 'Қатеден кейін ымды қалай қайталайсыз?')}
+        </h1>
+        <p className="alphabet-intro-description">
+          {t('Режим можно изменить во время урока.', 'Режимді сабақ кезінде өзгертуге болады.')}
+        </p>
+        <div className="lesson-choices">
+          <button
+            type="button"
+            className="lesson-choice"
+            disabled={saving}
+            onClick={() => onChoose(false)}
+          >
+            <span className="alphabet-choice-icon" aria-hidden="true">
+              <Hand size={21} />
+            </span>
+            <span>{t('Повторять вручную', 'Қолмен қайталау')}</span>
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="lesson-choice"
+            disabled={saving}
+            onClick={() => onChoose(true)}
+          >
+            <span className="alphabet-choice-icon" aria-hidden="true">
+              <Clock3 size={21} />
+            </span>
+            <span>{t('Повторять через 3 секунды', '3 секундтан кейін қайталау')}</span>
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+        </div>
+        {failed && <RetryPreferenceError />}
+      </section>
+    </>
+  );
+}
+
+function RetryPreferenceError() {
+  const { t } = useApp();
+  return (
+    <p className="alphabet-error alphabet-retry-error" role="alert">
+      {t(
+        'Режим повтора не сохранился. Попробуйте снова.',
+        'Қайталау режимі сақталмады. Қайталап көріңіз.',
+      )}
+    </p>
   );
 }
 
@@ -220,12 +325,20 @@ function CameraExercise({
   version,
   practice,
   familiar,
+  autoRetry,
+  onAutoRetryChange,
+  savingRetry,
+  retryFailed,
 }: {
   id: string;
   title: Localized;
   version: string;
   practice: LessonPractice;
   familiar: boolean;
+  autoRetry: boolean;
+  onAutoRetryChange: (automatic: boolean) => void;
+  savingRetry: boolean;
+  retryFailed: boolean;
 }) {
   const { t, locale, refresh } = useApp();
   const sounds = useLessonSounds();
@@ -238,6 +351,7 @@ function CameraExercise({
   const [error, setError] = useState<RecognitionError | null>(null);
   const [feedback, setFeedback] = useState<Recognition | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [retrySeconds, setRetrySeconds] = useState(autoRetrySeconds);
   const overlay = useRef<HTMLCanvasElement>(null);
   const checking = useRef(false);
   const consentRequest = useRef<AbortController | null>(null);
@@ -255,6 +369,7 @@ function CameraExercise({
   });
   const correct = feedback?.status === 'matched';
   const wrong = feedback?.status === 'different' && camera.state === 'on';
+  const countingDown = wrong && autoRetry && !savingRetry;
   const { letter, hint } = practice.steps[step];
   const total = practice.steps.length;
 
@@ -263,8 +378,30 @@ function CameraExercise({
     if (!showResult) heading.current?.focus({ preventScroll: true });
   }, [showResult, step]);
   useEffect(() => {
-    if (correct || wrong) actionButton.current?.focus({ preventScroll: true });
-  }, [correct, wrong]);
+    if (correct || (wrong && !autoRetry)) actionButton.current?.focus({ preventScroll: true });
+  }, [correct, wrong, autoRetry]);
+
+  const retryAutomatically = useEffectEvent(() => {
+    if (countingDown && !document.hidden) void recognize();
+  });
+  useEffect(() => {
+    setRetrySeconds(autoRetrySeconds);
+    if (!countingDown) return;
+    const deadline = performance.now() + autoRetrySeconds * 1000;
+    let timer: number;
+    function tick() {
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) {
+        retryAutomatically();
+        return;
+      }
+      const seconds = Math.ceil(remaining / 1000);
+      setRetrySeconds(seconds);
+      timer = window.setTimeout(tick, remaining - (seconds - 1) * 1000);
+    }
+    timer = window.setTimeout(tick, 1000);
+    return () => window.clearTimeout(timer);
+  }, [countingDown, feedback]);
 
   async function startCamera() {
     if ((!consented && !consentChecked) || consentRequest.current || correct || document.hidden)
@@ -438,10 +575,25 @@ function CameraExercise({
               </h1>
             </div>
           </div>
-          <details className="lesson-hint alphabet-hint" open={!familiar}>
-            <summary>{t('Как показать букву', 'Әріпті қалай көрсетуге болады')}</summary>
-            <p>{hint[locale]}</p>
-          </details>
+          <div className="alphabet-options">
+            <details className="lesson-hint alphabet-hint" open={!familiar}>
+              <summary>{t('Как показать букву', 'Әріпті қалай көрсетуге болады')}</summary>
+              <p>{hint[locale]}</p>
+            </details>
+            <button
+              type="button"
+              className="alphabet-auto-retry"
+              role="switch"
+              aria-checked={autoRetry}
+              aria-busy={savingRetry}
+              disabled={savingRetry}
+              onClick={() => onAutoRetryChange(!autoRetry)}
+            >
+              <span className="alphabet-retry-track" aria-hidden="true" />
+              {t('Автоповтор', 'Автоқайталау')}
+            </button>
+          </div>
+          {retryFailed && <RetryPreferenceError />}
         </div>
         <div className="alphabet-camera">
           <CameraViewport
@@ -522,9 +674,27 @@ function CameraExercise({
               ? {
                   correct: false,
                   title: wrongTitle,
-                  detail: t(
-                    `Модель распознала «${feedback.labels.ru}». Покажите «${letter}» ещё раз.`,
-                    `Модель «${feedback.labels.kk}» ымын таныды. «${letter}» әрпін қайта көрсетіңіз.`,
+                  detail: countingDown ? (
+                    <>
+                      {t(
+                        `Модель распознала «${feedback.labels.ru}».`,
+                        `Модель «${feedback.labels.kk}» ымын таныды.`,
+                      )}{' '}
+                      <span className="alphabet-retry-countdown" aria-hidden="true">
+                        {t('Повтор через', 'Қайталауға')} <b>{retrySeconds}</b> с
+                      </span>
+                      <span className="sr-only">
+                        {t(
+                          'Автоповтор через 3 секунды.',
+                          '3 секундтан кейін автоматты түрде қайталанады.',
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    t(
+                      `Модель распознала «${feedback.labels.ru}». Покажите «${letter}» ещё раз.`,
+                      `Модель «${feedback.labels.kk}» ымын таныды. «${letter}» әрпін қайта көрсетіңіз.`,
+                    )
                   ),
                 }
               : undefined
