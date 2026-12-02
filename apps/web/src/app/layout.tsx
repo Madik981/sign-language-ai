@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Provider } from '@/components/provider';
 import { Shell } from '@/components/shell';
-import '@fontsource-variable/noto-sans';
+import '@fontsource-variable/onest';
 import './globals.css';
 export const metadata: Metadata = {
   title: 'Qolym — пространство понимания',

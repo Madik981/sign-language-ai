@@ -31,7 +31,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Noto Sans Variable', 'Segoe UI', Arial, sans-serif;
+  font-family: 'Onest Variable', 'Segoe UI', Arial, sans-serif;
   font-size: var(--text-16);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -87,8 +87,8 @@ h2,
 h3,
 h4 {
   line-height: 1.3;
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-weight: 750;
+  letter-spacing: -0.015em;
 }
 h1 {
   font-size: 32px;
