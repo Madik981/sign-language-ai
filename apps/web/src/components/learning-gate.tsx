@@ -12,7 +12,7 @@ export function LearningGate({ compact = false }: { compact?: boolean }) {
         <SectionIcon name="learn" size={64} />
       </div>
       <div className="eyebrow">{t('ВАШЕ НОВОЕ НАЧАЛО', 'ЖАҢА БАСТАМАҢЫЗ')}</div>
-      <Heading>{t('Первый шаг — ваш аккаунт', 'Алғашқы қадам — тіркелгіңіз')}</Heading>
+      <Heading>{t('Первый шаг - ваш аккаунт', 'Алғашқы қадам - тіркелгіңіз')}</Heading>
       <p>
         {t(
           'Создайте аккаунт Qolym, чтобы открыть уроки, сохранять прогресс и продолжать с того места, где остановились.',

@@ -221,7 +221,7 @@ export function Profile({ settings = false }: { settings?: boolean }) {
             <section className="panel settings-panel">
               <h2>
                 <ShieldCheck size={21} />
-                {t('Ваши данные — ваш выбор', 'Деректеріңіз — өз таңдауыңыз')}
+                {t('Ваши данные - ваш выбор', 'Деректеріңіз - өз таңдауыңыз')}
               </h2>
               <label className="setting-row">
                 <span>
@@ -264,8 +264,8 @@ export function Profile({ settings = false }: { settings?: boolean }) {
                   <strong>{t('Записи для обучения модели', 'Модельді оқыту жазбалары')}</strong>
                   <small>
                     {t(
-                      'Сбор выключен · потребуется отдельное согласие',
-                      'Жинау өшірулі · бөлек келісім қажет',
+                      'Сбор выключен - потребуется отдельное согласие',
+                      'Жинау өшірулі - бөлек келісім қажет',
                     )}
                   </small>
                 </span>

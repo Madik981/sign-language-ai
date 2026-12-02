@@ -166,7 +166,7 @@ export function History() {
                         {item.source === 'recognition'
                           ? t('Распознавание', 'Тану')
                           : t('Ручной ввод', 'Қолмен енгізу')}{' '}
-                        · {item.output_locale.toUpperCase()}
+                        - {item.output_locale.toUpperCase()}
                       </span>
                     </div>
                     <p>{item.final_text}</p>

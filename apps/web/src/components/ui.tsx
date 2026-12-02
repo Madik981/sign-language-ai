@@ -104,7 +104,7 @@ export function Loading() {
   return (
     <div className="loading" role="status">
       <span className="spinner" />
-      {t('Загружаем ваше пространство…', 'Кеңістігіңіз жүктелуде…')}
+      {t('Загружаем ваше пространство...', 'Кеңістігіңіз жүктелуде...')}
     </div>
   );
 }

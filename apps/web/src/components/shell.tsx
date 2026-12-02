@@ -63,7 +63,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link
             href="/welcome"
             className="brand"
-            aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
+            aria-label={t('Qolym - приветственная страница', 'Qolym - қош келдіңіз')}
           >
             <BrandMark />
             <span className="brand-wordmark">
@@ -119,7 +119,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             )}
             <div className="sidebar-footer">
-              © 2026 Qolym · {t('Сделано для понимания', 'Түсіністік үшін жасалған')}
+              © 2026 Qolym - {t('Сделано для понимания', 'Түсіністік үшін жасалған')}
             </div>
           </div>
         </aside>
@@ -132,7 +132,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link
               href="/welcome"
               className="header-brand"
-              aria-label={t('Qolym — приветственная страница', 'Qolym — қош келдіңіз')}
+              aria-label={t('Qolym - приветственная страница', 'Qolym - қош келдіңіз')}
             >
               <span className="header-brand-content">
                 <BrandMark />
@@ -175,7 +175,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <span>© 2026 Qolym</span>
             <span>
               <ShieldCheck size={14} />
-              {t('Ваше общение — под вашим контролем', 'Қарым-қатынасыңыз өз бақылауыңызда')}
+              {t('Ваше общение - под вашим контролем', 'Қарым-қатынасыңыз өз бақылауыңызда')}
             </span>
             <Link href="/settings">
               <Settings2 size={14} />
@@ -292,7 +292,7 @@ function AccountDropdown({ user }: { user: User }) {
             onClick={() => void logout()}
           >
             <LogOut size={18} />
-            {busy ? t('Выходим…', 'Шығуда…') : t('Выйти', 'Шығу')}
+            {busy ? t('Выходим...', 'Шығуда...') : t('Выйти', 'Шығу')}
           </button>
         </div>
       )}
@@ -387,12 +387,12 @@ function AuthModal({ onClose }: { onClose: () => void }) {
             required
             placeholder={t('Не менее 10 символов', 'Кемінде 10 таңба')}
           />
-          <small className="auth-hint">{t('От 10 до 128 символов.', '10–128 таңба.')}</small>
+          <small className="auth-hint">{t('От 10 до 128 символов.', '10-128 таңба.')}</small>
         </label>
         {error && <ErrorBox message={error} />}
         <button className="button button-primary full" disabled={busy}>
           {busy
-            ? t('Подождите…', 'Күтіңіз…')
+            ? t('Подождите...', 'Күтіңіз...')
             : register
               ? t('Создать аккаунт', 'Тіркелгі жасау')
               : t('Войти', 'Кіру')}

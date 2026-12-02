@@ -147,7 +147,7 @@ function ReviewQueue() {
                   onClick={() => setSelected(draft)}
                 >
                   {t('Проверить', 'Тексеру')}
-                  <span className="sr-only"> · {draft.labels[locale]}</span>
+                  <span className="sr-only"> - {draft.labels[locale]}</span>
                 </button>
               </div>
             </li>

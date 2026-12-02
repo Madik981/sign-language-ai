@@ -88,8 +88,8 @@ export function Dictionary() {
             onChange={(e) => setQuery(e.target.value)}
             maxLength={100}
             placeholder={t(
-              'Найти слово на русском или қазақша…',
-              'Орысша немесе қазақша сөз табу…',
+              'Найти слово на русском или қазақша...',
+              'Орысша немесе қазақша сөз табу...',
             )}
           />
           {query && (
@@ -235,7 +235,7 @@ export function Dictionary() {
       {selected && (
         <Modal title={selected.labels[locale]} onClose={() => setSelected(null)}>
           <p className="muted">
-            {selected.labels[locale === 'ru' ? 'kk' : 'ru']} ·{' '}
+            {selected.labels[locale === 'ru' ? 'kk' : 'ru']} -{' '}
             {selected.sign_language.toUpperCase()}
           </p>
           {selected.video_url && selected.status === 'published' ? (
@@ -258,8 +258,8 @@ export function Dictionary() {
             <Info size={18} />
             <p>
               {t(
-                'Жестовый трек и язык подписи — разные настройки. Карточка не подтверждает употребление жеста в вашем регионе.',
-                'Ым тілі бағыты мен атау тілі — бөлек баптаулар. Карточка ымның өңіріңізде қолданылатынын растамайды.',
+                'Жестовый трек и язык подписи - разные настройки. Карточка не подтверждает употребление жеста в вашем регионе.',
+                'Ым тілі бағыты мен атау тілі - бөлек баптаулар. Карточка ымның өңіріңізде қолданылатынын растамайды.',
               )}
             </p>
           </div>

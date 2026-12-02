@@ -184,7 +184,7 @@ function DraftList() {
                 <div className="draft-meta">
                   <strong>{category ? t(category[0], category[1]) : d.category}</strong>
                   <span>
-                    {d.sign_language === 'rsl' ? t('РЖЯ', 'RSL') : 'KRSL'} ·{' '}
+                    {d.sign_language === 'rsl' ? t('РЖЯ', 'RSL') : 'KRSL'} -{' '}
                     {t(kinds[d.kind][0], kinds[d.kind][1])}
                   </span>
                 </div>
@@ -192,7 +192,7 @@ function DraftList() {
                   <button
                     className="icon-button"
                     onClick={() => setAction({ mode: 'edit', draft: d })}
-                    aria-label={`${t('Изменить', 'Өңдеу')} · ${d.labels[locale]}`}
+                    aria-label={`${t('Изменить', 'Өңдеу')} - ${d.labels[locale]}`}
                     title={t('Изменить', 'Өңдеу')}
                   >
                     <Pencil size={19} />
@@ -200,7 +200,7 @@ function DraftList() {
                   <button
                     className="icon-button"
                     onClick={() => setAction({ mode: 'delete', draft: d })}
-                    aria-label={`${t('Удалить', 'Жою')} · ${d.labels[locale]}`}
+                    aria-label={`${t('Удалить', 'Жою')} - ${d.labels[locale]}`}
                     title={t('Удалить', 'Жою')}
                   >
                     <Trash2 size={18} />
@@ -426,7 +426,7 @@ function DraftDialog({
                   maxLength={2048}
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder="https://…"
+                  placeholder="https://..."
                 />
                 <span className="small-muted">
                   {t(

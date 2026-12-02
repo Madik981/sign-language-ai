@@ -369,7 +369,7 @@ export function Translator() {
                   >
                     <Camera size={18} />
                     {cameraState === 'requesting'
-                      ? t('Ожидаем разрешение…', 'Рұқсат күтілуде…')
+                      ? t('Ожидаем разрешение...', 'Рұқсат күтілуде...')
                       : t('Включить камеру и распознавание', 'Камераны қосып, тануды бастау')}
                   </button>
                   {cameraState === 'requesting' && (
@@ -396,7 +396,7 @@ export function Translator() {
               )}
               {cameraState === 'switching' && (
                 <div className="camera-placeholder" role="status">
-                  {t('Переключаем камеру…', 'Камера ауыстырылуда…')}
+                  {t('Переключаем камеру...', 'Камера ауыстырылуда...')}
                 </div>
               )}
               {(cameraState === 'on' || cameraState === 'switching') && (
@@ -446,7 +446,7 @@ export function Translator() {
                   value={draft}
                   onChange={(e) => updateDraft(e.target.value)}
                   maxLength={4000}
-                  placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
+                  placeholder={t('Напишите сообщение...', 'Хабарлама жазыңыз...')}
                 />
                 <div className="textarea-footer">
                   <span>{draft.length}/4000</span>
@@ -512,7 +512,7 @@ export function Translator() {
                     onClick={() => void save()}
                   >
                     <Save size={16} />
-                    {saving ? t('Сохраняем…', 'Сақталуда…') : t('Сохранить', 'Сақтау')}
+                    {saving ? t('Сохраняем...', 'Сақталуда...') : t('Сохранить', 'Сақтау')}
                   </button>
                 </div>
                 <Link href="/settings" className="history-hint">

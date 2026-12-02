@@ -128,7 +128,7 @@ export function AdminAccounts({ user }: { user: User }) {
             <p>
               {user.display_name === adminLabel
                 ? adminLabel
-                : `${user.display_name} · ${adminLabel}`}
+                : `${user.display_name} - ${adminLabel}`}
             </p>
           </div>
         </header>
@@ -193,7 +193,7 @@ export function AdminAccounts({ user }: { user: User }) {
                       <button
                         className="icon-button"
                         title={t('Изменить роль', 'Рөлді өзгерту')}
-                        aria-label={t('Изменить роль', 'Рөлді өзгерту') + ' · ' + a.email}
+                        aria-label={t('Изменить роль', 'Рөлді өзгерту') + ' - ' + a.email}
                         onClick={() => open(a, false)}
                       >
                         <Pencil size={19} />
@@ -201,7 +201,7 @@ export function AdminAccounts({ user }: { user: User }) {
                       <button
                         className="icon-button"
                         title={t('Удалить аккаунт', 'Аккаунтты жою')}
-                        aria-label={t('Удалить аккаунт', 'Аккаунтты жою') + ' · ' + a.email}
+                        aria-label={t('Удалить аккаунт', 'Аккаунтты жою') + ' - ' + a.email}
                         onClick={() => open(a, true)}
                       >
                         <Trash2 size={18} />

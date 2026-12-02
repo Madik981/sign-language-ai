@@ -31,7 +31,7 @@ export function ActivityWeek({
       <div className="activity-week-caption">
         <span>{locale === 'ru' ? 'Эта неделя' : 'Осы апта'}</span>
         <span>
-          {shortDate(week.days[0].date)} — {shortDate(week.days[6].date)}
+          {shortDate(week.days[0].date)} - {shortDate(week.days[6].date)}
         </span>
       </div>
       <div className="activity-week-days">

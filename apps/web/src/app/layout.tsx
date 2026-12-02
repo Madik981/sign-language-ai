@@ -4,7 +4,7 @@ import { Shell } from '@/components/shell';
 import '@fontsource-variable/onest';
 import './globals.css';
 export const metadata: Metadata = {
-  title: 'Qolym — пространство понимания',
+  title: 'Qolym - пространство понимания',
   description:
     'Общайтесь, знакомьтесь с жестовым языком и учитесь в своём темпе. Переводчик, словарь и обучение.',
 };

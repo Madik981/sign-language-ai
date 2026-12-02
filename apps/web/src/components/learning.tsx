@@ -78,7 +78,7 @@ export function Learning() {
         <section>
           <div className="course-header">
             <div>
-              <span className="eyebrow">{t('МОДУЛЬ 01 · ВВЕДЕНИЕ', 'МОДУЛЬ 01 · КІРІСПЕ')}</span>
+              <span className="eyebrow">{t('МОДУЛЬ 01 - ВВЕДЕНИЕ', 'МОДУЛЬ 01 - КІРІСПЕ')}</span>
               <h2>{t('Начинаем понимать', 'Түсіне бастаймыз')}</h2>
               <p>
                 {t(
