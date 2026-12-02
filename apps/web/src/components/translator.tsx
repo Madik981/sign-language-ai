@@ -334,7 +334,7 @@ export function Translator() {
         </Link>
       </div>
       {direction === 'forward' ? (
-        <div className="translator-grid compact-translator">
+        <div className="translator-grid">
           <section className="panel input-panel">
             <div className="camera-viewport">
               <video
@@ -437,39 +437,41 @@ export function Translator() {
               </span>
             </div>
             <div className="output-body">
-              <label htmlFor="message" className="sr-only">
-                {t('Текст для собеседника', 'Әңгімелесушіге арналған мәтін')}
-              </label>
-              <textarea
-                id="message"
-                value={draft}
-                onChange={(e) => updateDraft(e.target.value)}
-                maxLength={4000}
-                placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
-              />
-              <div className="textarea-footer">
-                <span>{draft.length}/4000</span>
-                <div>
-                  <button
-                    className="icon-button"
-                    disabled={!undoHistory.length}
-                    onClick={() => {
-                      const previous = undoHistory.pop();
-                      previousLetter.current = null;
-                      if (previous) setDraft(previous.text, previous.source);
-                    }}
-                    aria-label={t('Отменить изменение', 'Өзгерісті болдырмау')}
-                  >
-                    <Undo2 size={17} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    disabled={!draft}
-                    onClick={() => updateDraft('')}
-                    aria-label={t('Очистить сообщение', 'Хабарламаны тазарту')}
-                  >
-                    <Trash2 size={17} />
-                  </button>
+              <div className="output-editor">
+                <label htmlFor="message" className="sr-only">
+                  {t('Текст для собеседника', 'Әңгімелесушіге арналған мәтін')}
+                </label>
+                <textarea
+                  id="message"
+                  value={draft}
+                  onChange={(e) => updateDraft(e.target.value)}
+                  maxLength={4000}
+                  placeholder={t('Напишите сообщение…', 'Хабарлама жазыңыз…')}
+                />
+                <div className="textarea-footer">
+                  <span>{draft.length}/4000</span>
+                  <div>
+                    <button
+                      className="icon-button"
+                      disabled={!undoHistory.length}
+                      onClick={() => {
+                        const previous = undoHistory.pop();
+                        previousLetter.current = null;
+                        if (previous) setDraft(previous.text, previous.source);
+                      }}
+                      aria-label={t('Отменить изменение', 'Өзгерісті болдырмау')}
+                    >
+                      <Undo2 size={17} />
+                    </button>
+                    <button
+                      className="icon-button"
+                      disabled={!draft}
+                      onClick={() => updateDraft('')}
+                      aria-label={t('Очистить сообщение', 'Хабарламаны тазарту')}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -481,43 +483,45 @@ export function Translator() {
                 <Maximize2 size={18} />
                 {t('Показать собеседнику', 'Әңгімелесушіге көрсету')}
               </button>
-              <div className="output-actions">
-                <button
-                  className="button button-outline"
-                  disabled={!draft.trim()}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(draft);
-                      notify(t('Скопировано', 'Көшірілді'));
-                    } catch {
-                      notify(
-                        t(
-                          'Не удалось скопировать. Выделите текст вручную.',
-                          'Көшіру мүмкін болмады. Мәтінді қолмен таңдаңыз.',
-                        ),
-                      );
-                    }
-                  }}
-                >
-                  <Copy size={16} />
-                  {t('Копировать', 'Көшіру')}
-                </button>
-                <button
-                  className="button button-outline"
-                  disabled={!draft.trim() || saving}
-                  onClick={() => void save()}
-                >
-                  <Save size={16} />
-                  {saving ? t('Сохраняем…', 'Сақталуда…') : t('Сохранить', 'Сақтау')}
-                </button>
-              </div>
               {error && <ErrorBox message={error} />}
-              <Link href="/settings" className="history-hint">
-                <ShieldCheck size={16} />
-                {user?.save_history
-                  ? t('История включена', 'Тарих қосулы')
-                  : t('История выключена', 'Тарих өшірулі')}
-              </Link>
+              <div className="output-footer">
+                <div className="output-actions">
+                  <button
+                    className="button button-outline"
+                    disabled={!draft.trim()}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(draft);
+                        notify(t('Скопировано', 'Көшірілді'));
+                      } catch {
+                        notify(
+                          t(
+                            'Не удалось скопировать. Выделите текст вручную.',
+                            'Көшіру мүмкін болмады. Мәтінді қолмен таңдаңыз.',
+                          ),
+                        );
+                      }
+                    }}
+                  >
+                    <Copy size={16} />
+                    {t('Копировать', 'Көшіру')}
+                  </button>
+                  <button
+                    className="button button-outline"
+                    disabled={!draft.trim() || saving}
+                    onClick={() => void save()}
+                  >
+                    <Save size={16} />
+                    {saving ? t('Сохраняем…', 'Сақталуда…') : t('Сохранить', 'Сақтау')}
+                  </button>
+                </div>
+                <Link href="/settings" className="history-hint">
+                  <ShieldCheck size={16} />
+                  {user?.save_history
+                    ? t('История включена', 'Тарих қосулы')
+                    : t('История выключена', 'Тарих өшірулі')}
+                </Link>
+              </div>
             </div>
           </section>
         </div>
