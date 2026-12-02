@@ -4,6 +4,8 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Req,
@@ -41,6 +43,7 @@ export class DictionaryReviewController {
   }
 
   @Post(':id/decision')
+  @HttpCode(HttpStatus.OK)
   async decide(@Req() req: UserRequest, @Param('id') id: string, @Body() body: unknown) {
     const input = parse(decision, body);
     return this.db.transaction(async (client) => {

@@ -2,6 +2,8 @@ import {
   Controller,
   Get,
   Post,
+  HttpCode,
+  HttpStatus,
   Param,
   Body,
   Req,
@@ -59,6 +61,7 @@ export class LearningController {
     return { ...rows[0], content: (rows[0].content as Step[]).map(({ answer, ...step }) => step) };
   }
   @Post('lessons/:id/check')
+  @HttpCode(HttpStatus.OK)
   async checkAnswer(@Param('id') id: string, @Body() body: unknown) {
     const input = parse(
       z

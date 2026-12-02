@@ -59,7 +59,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
             headers: { Origin: origin },
             body: { email, password: 'Test-password-2026' },
           });
-          assert.equal(login.status, 201);
+          assert.equal(login.status, 200);
           assert.equal(
             (await call('auth/me', { cookie: login.cookie })).body.id,
             registration.body.id,
@@ -120,7 +120,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           call('ui/read-items', { method: 'POST', cookie: a.cookie, body: { items: second } }),
           call('ui/read-items', { method: 'POST', cookie: a.cookie, body: { items: first } }),
         ]);
-        for (const response of responses) assert.equal(response.status, 201);
+        for (const response of responses) assert.equal(response.status, 200);
         const initial = (await call('auth/me', { cookie: b.cookie })).body;
         const expected = [
           ...first,
@@ -132,7 +132,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           method: 'POST',
           body: { email: a.email, password: 'Test-password-2026' },
         });
-        assert.equal(login.status, 201);
+        assert.equal(login.status, 200);
         assert.deepEqual(
           (await call('auth/me', { cookie: login.cookie })).body.read_items,
           expected,
@@ -209,14 +209,14 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           cookie: b.cookie,
           body: { items: allButLast },
         });
-        assert.equal(partial.status, 201);
+        assert.equal(partial.status, 200);
         assert.ok(partial.body.notifications.unread_items.includes('section:dictionary'));
         const last = await call('ui/read-items', {
           method: 'POST',
           cookie: b.cookie,
           body: { items: [`sign:${catalog.at(-1).id}`] },
         });
-        assert.equal(last.status, 201);
+        assert.equal(last.status, 200);
         assert.ok(!last.body.notifications.unread_items.includes('section:dictionary'));
         assert.ok(!last.body.notifications.unread_items.some((key) => key.startsWith('topic:')));
         assert.ok(last.body.notifications.unread_items.includes('section:quests'));
@@ -231,7 +231,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           cookie: b.cookie,
           body: { items: initial.notifications.quest_read_items },
         });
-        assert.equal(seen.status, 201);
+        assert.equal(seen.status, 200);
         assert.ok(!seen.body.notifications.unread_items.includes('section:quests'));
         const reloaded = (await call('auth/me', { cookie: b.cookie })).body;
         assert.ok(!reloaded.notifications.unread_items.includes('section:quests'));
@@ -482,6 +482,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         for (const output_locale of ['kk', 'ru']) {
           const attempt = { mode: 'word', sign_language, output_locale };
           const noConsent = await call('recognition/attempts', { method: 'POST', body: attempt });
+          assert.equal(noConsent.status, 200);
           assert.equal(noConsent.body.reason, 'consent_required');
           assert.equal(noConsent.body.ticket, undefined);
           const ready = await call('recognition/attempts', {
@@ -491,6 +492,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           const supported =
             manifest.status === 'available' &&
             (output_locale === 'kk' || Boolean(manifest.models[0].dictionaries?.[output_locale]));
+          assert.equal(ready.status, 200);
           assert.equal(ready.body.status, supported ? 'ready' : 'unavailable');
           assert.equal(typeof ready.body.ticket, supported ? 'string' : 'undefined');
         }
@@ -499,17 +501,15 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         method: 'POST',
         body: { mode: 'sentence', sign_language: 'rsl', output_locale: 'kk' },
       });
+      assert.equal(result.status, 200);
       assert.equal(result.body.hypothesis, null);
       assert.deepEqual(result.body.committed, []);
-      assert.equal(
-        (
-          await call('phrasebook/search', {
-            method: 'POST',
-            body: { text: 'Мне нужна помощь', locale: 'ru', sign_language: 'rsl' },
-          })
-        ).body.status,
-        'unsupported',
-      );
+      const phrase = await call('phrasebook/search', {
+        method: 'POST',
+        body: { text: 'Мне нужна помощь', locale: 'ru', sign_language: 'rsl' },
+      });
+      assert.equal(phrase.status, 200);
+      assert.equal(phrase.body.status, 'unsupported');
     });
     await t.test('Russian recognition history keeps its source and language', async () => {
       const member = await account();
@@ -558,13 +558,14 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         const before = (await call('progress', { cookie: a.cookie })).body;
         assert.equal((await call(path, { method: 'POST', body })).status, 401);
         const correct = await call(path, { method: 'POST', cookie: a.cookie, body });
-        assert.equal(correct.status, 201);
+        assert.equal(correct.status, 200);
         assert.deepEqual(correct.body, { correct: true, correct_answer: 0 });
         const wrong = await call(path, {
           method: 'POST',
           cookie: a.cookie,
           body: { ...body, answer: 2 },
         });
+        assert.equal(wrong.status, 200);
         assert.deepEqual(wrong.body, { correct: false, correct_answer: 0 });
         for (const patch of [
           { step: -1 },
@@ -930,7 +931,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           note: 'Добавьте эталонное видео.',
         };
         assert.equal((await decide({ ...note, note: ' ' }, reviewer)).status, 400);
-        assert.equal((await decide(note, reviewer)).status, 201);
+        assert.equal((await decide(note, reviewer)).status, 200);
         assert.ok(!(await call(queue, reviewer)).body.items.some((item) => item.id === id));
         const returned = (await call(draftPath, editor)).body.items.find((item) => item.id === id);
         assert.equal(returned.review_note, note.note);
@@ -951,7 +952,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           decide(decision, reviewer),
           decide(decision, reviewer),
         ]);
-        assert.deepEqual(decisions.map((response) => response.status).sort(), [201, 409]);
+        assert.deepEqual(decisions.map((response) => response.status).sort(), [200, 409]);
         const published = (await call('signs/' + id)).body;
         assert.equal(published.status, 'published');
         assert.equal(published.video_url, video_url);
@@ -961,6 +962,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           method: 'POST',
           body: { text: fields.labels.ru, locale: 'ru', sign_language: 'krsl' },
         });
+        assert.equal(lookup.status, 200);
         assert.ok(lookup.body.items.some((item) => item.id === id));
       } finally {
         if (id) await pool.query('DELETE FROM app.signs WHERE id=$1', [id]);
@@ -1021,7 +1023,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
           method: 'POST',
           body: { email: fixture.rows[0].email, password: 'Test-password-2026' },
         });
-        assert.equal(target.status, 201);
+        assert.equal(target.status, 200);
         for (const role of ['reviewer', 'editor', 'admin', 'learner']) {
           assert.equal(
             (
@@ -1124,7 +1126,9 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       }
     });
     await t.test('logout invalidates the old session', async () => {
-      await call('auth/logout', { method: 'POST', cookie: b.cookie });
+      const logout = await call('auth/logout', { method: 'POST', cookie: b.cookie });
+      assert.equal(logout.status, 200);
+      assert.deepEqual(logout.body, { ok: true });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);
       assert.equal((await call('courses', { cookie: b.cookie })).status, 401);
     });

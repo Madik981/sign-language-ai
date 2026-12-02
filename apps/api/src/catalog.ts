@@ -1,5 +1,15 @@
 import { mlHealth, mlTicket } from './ml';
-import { Controller, Get, Post, Body, Query, Param, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  HttpCode,
+  HttpStatus,
+  Body,
+  Query,
+  Param,
+  NotFoundException,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { Db } from './db';
 import { parse, locale, track } from './validation';
@@ -37,6 +47,7 @@ export class CatalogController {
     return rows[0];
   }
   @Post('phrasebook/search')
+  @HttpCode(HttpStatus.OK)
   async search(@Body() body: unknown) {
     const q = parse(
       z.object({ text: z.string().trim().min(1).max(200), locale, sign_language: track }).strict(),
@@ -71,6 +82,7 @@ export class CatalogController {
     };
   }
   @Post('recognition/attempts')
+  @HttpCode(HttpStatus.OK)
   async recognition(@Body() body: unknown) {
     const input = parse(
       z

@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Post,
+  HttpCode,
+  HttpStatus,
   Patch,
   Delete,
   Body,
@@ -195,6 +197,7 @@ export class IdentityController {
     return this.identity.profile(id);
   }
   @Post('auth/login')
+  @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async login(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
     const input = parse(credentials.strict(), body);
@@ -211,6 +214,7 @@ export class IdentityController {
     return this.identity.profile(rows[0].id);
   }
   @Post('auth/logout')
+  @HttpCode(HttpStatus.OK)
   @adminAccess('shared')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     if (typeof req.cookies?.signa_session === 'string')
@@ -232,6 +236,7 @@ export class IdentityController {
     return this.identity.profile(req.userId);
   }
   @Post('ui/read-items')
+  @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard)
   async readItems(@Req() req: UserRequest, @Body() body: unknown) {
     const input = parse(z.object({ items: z.array(readItem).min(1).max(20) }).strict(), body);

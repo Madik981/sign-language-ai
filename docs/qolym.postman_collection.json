@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Qolym API v1",
-    "description": "# Qolym API v1\n\nImport this HTTP collection into Postman. Open **Health** in **Service status** and click **Send**. `baseUrl` defaults to `http://127.0.0.1:4000/v1`. Use the same hostname for login and later requests. To use the Next.js proxy, set `baseUrl` to `http://localhost:3000/api`.\n\n## Sessions and roles\n\nSet `email` and `password` as local Postman variables, then send **Login** in **Authentication**. Login and registration set the `signa_session` cookie. Postman stores it in its cookie jar and sends it with later requests. The cookie lasts seven days and uses `HttpOnly`, `SameSite=Lax`, and `Path=/`. Production uses `Secure` and requires HTTPS. To switch roles, send **Logout**, **Login**, and **Current session**. With an admin session, you can manage accounts, view the current session, and log out. To test guest access, log out first.\n\n## Headers and errors\n\nAll `POST`, `PATCH`, `PUT`, and `DELETE` requests send `X-Signa-Client: web`, including login and requests without a body. A missing or incorrect header or a disallowed `Origin` returns 403 with a `message` field. Postman can omit `Origin`. If you include it, it must match `WEB_ORIGIN` subject to the local development exception in `docs/API.md`. The JSON limit is 32 KB.\n\nZod validation returns 400 with `message` and `fields: [{path, message}]`. Malformed JSON returns 400 with a parser message. Access errors use 401, 403, or 404. Revision and idempotency conflicts return 409. A request body above the limit returns 413. Rate limiting can return 429 and unexpected errors return 500. Health returns 503 if the database is unavailable or migrations are missing. The saved examples show response formats and retain the text returned by the API.\n\n## Using the collection\n\nUse a local test environment and send requests individually. Some requests delete data or publish dictionary cards. The saved examples use sample data. An administrator can assign `editor` and `reviewer` roles to separate test accounts. Use **Variables** to pass IDs and revisions between requests. Some variables are filled automatically from successful responses.\n\nSee `docs/API.md` for the `/ml-stream` WebSocket protocol. The collection includes the HTTP request that issues a ticket. Frame streaming runs over the WebSocket.",
+    "description": "# Qolym API v1\n\nImport this HTTP collection into Postman. Open **Health** in **Service status** and click **Send**. `baseUrl` defaults to `http://127.0.0.1:4000/v1`. Use the same hostname for login and later requests. To use the Next.js proxy, set `baseUrl` to `http://localhost:3000/api`.\n\n## Sessions and roles\n\nSet `email` and `password` as local Postman variables, then send **Login** in **Authentication**. Login and registration set the `signa_session` cookie. Postman stores it in its cookie jar and sends it with later requests. The cookie lasts seven days and uses `HttpOnly`, `SameSite=Lax`, and `Path=/`. Production uses `Secure` and requires HTTPS. To switch roles, send **Logout**, **Login**, and **Current session**. With an admin session, you can manage accounts, view the current session, and log out. To test guest access, log out first.\n\n## Headers and errors\n\nAll `POST`, `PATCH`, `PUT`, and `DELETE` requests send `X-Signa-Client: web`, including login and requests without a body. A missing or incorrect header or a disallowed `Origin` returns 403 with a `message` field. Postman can omit `Origin`. If you include it, it must match `WEB_ORIGIN` subject to the local development exception in `docs/API.md`. The JSON limit is 32 KB.\n\nZod validation returns 400 with `message` and `fields: [{path, message}]`. Malformed JSON returns 400 with a parser message. Access errors use 401, 403, or 404. Revision and idempotency conflicts return 409. A request body above the limit returns 413. Rate limiting can return 429 and unexpected errors return 500. Health returns 503 if the database is unavailable or migrations are missing. The API returns some `message` values in Russian. The saved examples preserve the original response text and use English labels.\n\n## Using the collection\n\nUse a local test environment and send requests individually. Some requests delete data or publish dictionary cards. The saved examples use sample data. An administrator can assign `editor` and `reviewer` roles to separate test accounts. Use **Variables** to pass IDs and revisions between requests. Some variables are filled automatically from successful responses.\n\nSee `docs/API.md` for the `/ml-stream` WebSocket protocol. The collection includes the HTTP request that issues a ticket. Frame streaming runs over the WebSocket.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -150,7 +150,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -169,7 +169,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}}\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<your test password>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -187,8 +187,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -204,7 +204,7 @@
                   "value": "signa_session=<session-token>; Max-Age=604800; Path=/; Expires=Wed, 09 Dec 2026 06:00:00 GMT; HttpOnly; SameSite=Lax"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<ваш тестовый пароль>\"\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Test User\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Invalid credentials (401)",
@@ -226,7 +226,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}}\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"wrong-password\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -257,7 +257,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"wrong-password\"\n}"
+              "body": "{\n  \"message\": \"Неверная почта или пароль\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
             },
             {
               "name": "Missing X-Signa-Client header (403)",
@@ -275,7 +275,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}}\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<your test password>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -306,7 +306,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<ваш тестовый пароль>\"\n}"
+              "body": "{\n  \"message\": \"Недопустимый источник запроса\"\n}"
             },
             {
               "name": "Login rate limit exceeded (429)",
@@ -328,7 +328,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}}\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<your test password>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -359,7 +359,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<ваш тестовый пароль>\"\n}"
+              "body": "{\n  \"message\": \"ThrottlerException: Too Many Requests\"\n}"
             }
           ],
           "event": [
@@ -432,7 +432,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Тестовый пользователь\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Test User\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Missing session (401)",
@@ -492,7 +492,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}},\n  \"display_name\": \"Тестовый пользователь\"\n}",
+              "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}},\n  \"display_name\": \"Test User\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -532,7 +532,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}},\n  \"display_name\": \"Тестовый пользователь\"\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<your test password>\",\n  \"display_name\": \"Test User\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -567,7 +567,7 @@
                   "value": "signa_session=<session-token>; Max-Age=604800; Path=/; Expires=Wed, 09 Dec 2026 06:00:00 GMT; HttpOnly; SameSite=Lax"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<ваш тестовый пароль>\",\n  \"display_name\": \"Тестовый пользователь\"\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Test User\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Email already registered (409)",
@@ -589,7 +589,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": {{emailJson}},\n  \"password\": {{passwordJson}},\n  \"display_name\": \"Тестовый пользователь\"\n}",
+                  "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<your test password>\",\n  \"display_name\": \"Test User\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -620,7 +620,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"<ваш тестовый пароль>\",\n  \"display_name\": \"Тестовый пользователь\"\n}"
+              "body": "{\n  \"message\": \"Не удалось создать аккаунт. Попробуйте войти.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ],
           "event": [
@@ -664,7 +664,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -688,8 +688,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -735,7 +735,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"display_name\": \"Әлия Қолым\"\n}",
+              "raw": "{\n  \"display_name\": \"Aliya Qolym\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -774,7 +774,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"display_name\": \"Әлия Қолым\"\n}",
+                  "raw": "{\n  \"display_name\": \"Aliya Qolym\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -804,7 +804,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Әлия Қолым\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Aliya Qolym\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Missing session (401)",
@@ -826,7 +826,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"display_name\": \"Әлия Қолым\"\n}",
+                  "raw": "{\n  \"display_name\": \"Aliya Qolym\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -949,7 +949,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Тестовый пользователь\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"kk\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 2,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Test User\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"kk\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": false,\n  \"daily_goal\": 2,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Missing session (401)",
@@ -1046,7 +1046,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -1083,8 +1083,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -1171,7 +1171,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"items\": [\n    \"section:learn\",\n    \"sign:hello\"\n  ]\n}",
+                  "raw": "{\n  \"items\": [\n    \"sign:missing-card\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1202,7 +1202,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"items\": [\n    \"sign:missing-card\"\n  ]\n}"
+              "body": "{\n  \"message\": \"Карточка не найдена\",\n  \"error\": \"Not Found\",\n  \"statusCode\": 404\n}"
             },
             {
               "name": "Quest period changed (409)",
@@ -1224,7 +1224,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"items\": [\n    \"section:learn\",\n    \"sign:hello\"\n  ]\n}",
+                  "raw": "{\n  \"items\": [\n    \"quests:daily:2000-01-01\"\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1255,7 +1255,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"items\": [\n    \"quests:daily:2000-01-01\"\n  ]\n}"
+              "body": "{\n  \"message\": \"Задания обновились. Откройте их ещё раз.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ]
         },
@@ -1316,7 +1316,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"profile\": {\n    \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n    \"role\": \"learner\",\n    \"email\": \"learner@example.test\",\n    \"display_name\": \"Тестовый пользователь\",\n    \"created_at\": \"2026-12-02T06:00:00.000Z\",\n    \"ui_locale\": \"ru\",\n    \"output_locale\": \"ru\",\n    \"sign_language\": \"rsl\",\n    \"save_history\": false,\n    \"daily_goal\": 1,\n    \"read_items\": [],\n    \"notifications\": {\n      \"unread_items\": [\n        \"section:learn\",\n        \"section:translate\",\n        \"section:dictionary\",\n        \"topic:greetings\",\n        \"topic:alphabet\",\n        \"topic:daily\",\n        \"section:quests\"\n      ],\n      \"quest_read_items\": [\n        \"quests:daily:2026-12-02\",\n        \"quests:weekly:2026-11-30\"\n      ],\n      \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n    }\n  },\n  \"history\": [],\n  \"progress\": [],\n  \"consents\": [],\n  \"attempts\": [],\n  \"quest_rewards\": [],\n  \"ui_read_items\": [],\n  \"corrections\": []\n}"
+              "body": "{\n  \"profile\": {\n    \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n    \"role\": \"learner\",\n    \"email\": \"learner@example.test\",\n    \"display_name\": \"Test User\",\n    \"created_at\": \"2026-12-02T06:00:00.000Z\",\n    \"ui_locale\": \"ru\",\n    \"output_locale\": \"ru\",\n    \"sign_language\": \"rsl\",\n    \"save_history\": false,\n    \"daily_goal\": 1,\n    \"read_items\": [],\n    \"notifications\": {\n      \"unread_items\": [\n        \"section:learn\",\n        \"section:translate\",\n        \"section:dictionary\",\n        \"topic:greetings\",\n        \"topic:alphabet\",\n        \"topic:daily\",\n        \"section:quests\"\n      ],\n      \"quest_read_items\": [\n        \"quests:daily:2026-12-02\",\n        \"quests:weekly:2026-11-30\"\n      ],\n      \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n    }\n  },\n  \"history\": [],\n  \"progress\": [],\n  \"consents\": [],\n  \"attempts\": [],\n  \"quest_rewards\": [],\n  \"ui_read_items\": [],\n  \"corrections\": []\n}"
             },
             {
               "name": "Missing session (401)",
@@ -1758,7 +1758,7 @@
           },
           "response": [
             {
-              "name": "No reviewed phrase found (201)",
+              "name": "No reviewed phrase found (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -1795,8 +1795,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -1956,7 +1956,7 @@
           },
           "response": [
             {
-              "name": "Camera consent required (201)",
+              "name": "Camera consent required (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -1993,8 +1993,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -2009,7 +2009,7 @@
               "body": "{\n  \"status\": \"unavailable\",\n  \"reason\": \"consent_required\",\n  \"hypothesis\": null,\n  \"committed\": [],\n  \"alternatives\": [],\n  \"model_version\": null\n}"
             },
             {
-              "name": "Camera ticket issued (201)",
+              "name": "Camera ticket issued (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -2028,7 +2028,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": false\n}",
+                  "raw": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2046,8 +2046,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -2059,10 +2059,10 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": true\n}"
+              "body": "{\n  \"status\": \"ready\",\n  \"reason\": null,\n  \"hypothesis\": null,\n  \"committed\": [],\n  \"alternatives\": [],\n  \"model_version\": \"qolym-rsl-128-v1\",\n  \"ticket\": \"<single-use ticket>\"\n}"
             },
             {
-              "name": "Unsupported mode (201)",
+              "name": "Unsupported mode (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -2081,7 +2081,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": false\n}",
+                  "raw": "{\n  \"mode\": \"sentence\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": false\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2099,8 +2099,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -2112,10 +2112,10 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"mode\": \"sentence\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": false\n}"
+              "body": "{\n  \"status\": \"unavailable\",\n  \"reason\": \"unsupported_mode\",\n  \"hypothesis\": null,\n  \"committed\": [],\n  \"alternatives\": [],\n  \"model_version\": null\n}"
             },
             {
-              "name": "Service or locale unavailable (201)",
+              "name": "Service or locale unavailable (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -2134,7 +2134,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": false\n}",
+                  "raw": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2152,8 +2152,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -2165,7 +2165,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"mode\": \"word\",\n  \"sign_language\": \"rsl\",\n  \"output_locale\": \"kk\",\n  \"camera_consent\": true\n}"
+              "body": "{\n  \"status\": \"unavailable\",\n  \"reason\": \"model_not_connected\",\n  \"hypothesis\": null,\n  \"committed\": [],\n  \"alternatives\": [],\n  \"model_version\": null\n}"
             }
           ]
         }
@@ -2264,7 +2264,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Тестовый пользователь\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": true,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"role\": \"learner\",\n  \"email\": \"learner@example.test\",\n  \"display_name\": \"Test User\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"ui_locale\": \"ru\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"save_history\": true,\n  \"daily_goal\": 1,\n  \"read_items\": [],\n  \"notifications\": {\n    \"unread_items\": [\n      \"section:learn\",\n      \"section:translate\",\n      \"section:dictionary\",\n      \"topic:greetings\",\n      \"topic:alphabet\",\n      \"topic:daily\",\n      \"section:quests\"\n    ],\n    \"quest_read_items\": [\n      \"quests:daily:2026-12-02\",\n      \"quests:weekly:2026-11-30\"\n    ],\n    \"expires_at\": \"2026-12-02T19:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "Missing session (401)",
@@ -2340,7 +2340,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
+              "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Hello!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2379,7 +2379,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
+                  "raw": "{\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Hello!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2409,7 +2409,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}"
+              "body": "{\n  \"id\": \"c59d93ad-2b6b-4fc6-8453-8a46a923cab9\",\n  \"user_id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Hello!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"items\": [],\n  \"model_version\": null,\n  \"dictionary_version\": \"catalog-draft-1\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"updated_at\": \"2026-12-02T06:00:00.000Z\"\n}"
             },
             {
               "name": "Missing session (401)",
@@ -2431,7 +2431,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
+                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Hello!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2483,7 +2483,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
+                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Hello!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2535,7 +2535,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"client_id\": \"{{historyClientId}}\",\n  \"final_text\": \"Здравствуйте!\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
+                  "raw": "{\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Different text\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2565,7 +2565,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Другой текст\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\"\n}"
+              "body": "{\n  \"message\": \"Ключ сохранения уже использован\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ],
           "event": [
@@ -2665,7 +2665,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"items\": [\n    {\n      \"id\": \"c59d93ad-2b6b-4fc6-8453-8a46a923cab9\",\n      \"user_id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n      \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n      \"final_text\": \"Здравствуйте!\",\n      \"source\": \"manual\",\n      \"output_locale\": \"ru\",\n      \"sign_language\": \"rsl\",\n      \"items\": [],\n      \"model_version\": null,\n      \"dictionary_version\": \"catalog-draft-1\",\n      \"created_at\": \"2026-12-02T06:00:00.000Z\",\n      \"updated_at\": \"2026-12-02T06:00:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"page\": 1\n}"
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"c59d93ad-2b6b-4fc6-8453-8a46a923cab9\",\n      \"user_id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n      \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n      \"final_text\": \"Hello!\",\n      \"source\": \"manual\",\n      \"output_locale\": \"ru\",\n      \"sign_language\": \"rsl\",\n      \"items\": [],\n      \"model_version\": null,\n      \"dictionary_version\": \"catalog-draft-1\",\n      \"created_at\": \"2026-12-02T06:00:00.000Z\",\n      \"updated_at\": \"2026-12-02T06:00:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"page\": 1\n}"
             },
             {
               "name": "Missing session (401)",
@@ -2731,7 +2731,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"final_text\": \"Здравствуйте, как дела?\"\n}",
+              "raw": "{\n  \"final_text\": \"Hello, how are you?\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2771,7 +2771,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"final_text\": \"Здравствуйте, как дела?\"\n}",
+                  "raw": "{\n  \"final_text\": \"Hello, how are you?\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2802,7 +2802,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"id\": \"c59d93ad-2b6b-4fc6-8453-8a46a923cab9\",\n  \"user_id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Здравствуйте, как дела?\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"items\": [],\n  \"model_version\": null,\n  \"dictionary_version\": \"catalog-draft-1\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"updated_at\": \"2026-12-02T06:02:00.000Z\"\n}"
+              "body": "{\n  \"id\": \"c59d93ad-2b6b-4fc6-8453-8a46a923cab9\",\n  \"user_id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\",\n  \"final_text\": \"Hello, how are you?\",\n  \"source\": \"manual\",\n  \"output_locale\": \"ru\",\n  \"sign_language\": \"rsl\",\n  \"items\": [],\n  \"model_version\": null,\n  \"dictionary_version\": \"catalog-draft-1\",\n  \"created_at\": \"2026-12-02T06:00:00.000Z\",\n  \"updated_at\": \"2026-12-02T06:02:00.000Z\"\n}"
             },
             {
               "name": "Missing session (401)",
@@ -2824,7 +2824,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"final_text\": \"Здравствуйте, как дела?\"\n}",
+                  "raw": "{\n  \"final_text\": \"Hello, how are you?\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2877,7 +2877,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"final_text\": \"Здравствуйте, как дела?\"\n}",
+                  "raw": "{\n  \"final_text\": \"Hello, how are you?\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2930,7 +2930,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"final_text\": \"Здравствуйте, как дела?\"\n}",
+                  "raw": "{\n  \"final_text\": \"Hello, how are you?\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3511,7 +3511,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -3530,7 +3530,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"{{lessonVersion}}\"\n}",
+                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"intro-2\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3549,8 +3549,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -3562,10 +3562,10 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"intro-2\"\n}"
+              "body": "{\n  \"correct\": true,\n  \"correct_answer\": 0\n}"
             },
             {
-              "name": "Incorrect answer (201)",
+              "name": "Incorrect answer (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -3584,7 +3584,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"{{lessonVersion}}\"\n}",
+                  "raw": "{\n  \"step\": 0,\n  \"answer\": 2,\n  \"version\": \"intro-2\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3603,8 +3603,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -3616,7 +3616,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"step\": 0,\n  \"answer\": 2,\n  \"version\": \"intro-2\"\n}"
+              "body": "{\n  \"correct\": false,\n  \"correct_answer\": 0\n}"
             },
             {
               "name": "Invalid index (400)",
@@ -3638,7 +3638,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"{{lessonVersion}}\"\n}",
+                  "raw": "{\n  \"step\": 999,\n  \"answer\": 0,\n  \"version\": \"intro-2\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3670,7 +3670,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"step\": 999,\n  \"answer\": 0,\n  \"version\": \"intro-2\"\n}"
+              "body": "{\n  \"message\": \"Недопустимый вопрос или ответ\",\n  \"error\": \"Bad Request\",\n  \"statusCode\": 400\n}"
             },
             {
               "name": "Missing session (401)",
@@ -3850,7 +3850,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"{{lessonVersion}}\"\n}",
+                  "raw": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"old-version\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3882,7 +3882,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"step\": 0,\n  \"answer\": 0,\n  \"version\": \"old-version\"\n}"
+              "body": "{\n  \"message\": \"Урок обновлён. Откройте его заново.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ]
         },
@@ -3947,7 +3947,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"answers\": [\n    0,\n    1\n  ],\n  \"client_id\": \"{{attemptClientId}}\"\n}",
+                  "raw": "{\n  \"answers\": [\n    0,\n    1\n  ],\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3979,7 +3979,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"answers\": [\n    0,\n    1\n  ],\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\"\n}"
+              "body": "{\n  \"score\": 2,\n  \"total\": 2,\n  \"passed\": true,\n  \"feedback\": [\n    {\n      \"correct\": true,\n      \"correct_answer\": 0\n    },\n    {\n      \"correct\": true,\n      \"correct_answer\": 1\n    }\n  ],\n  \"xp\": 20,\n  \"saved\": true,\n  \"changes\": {\n    \"before\": {\n      \"today\": \"2026-12-02\",\n      \"streak\": 0,\n      \"today_count\": 0,\n      \"active_days\": [],\n      \"quest_xp\": 0,\n      \"daily\": {\n        \"starts_on\": \"2026-12-02\",\n        \"resets_at\": \"2026-12-02T19:00:00.000Z\",\n        \"tasks\": [\n          {\n            \"id\": \"daily-first\",\n            \"title\": {\n              \"ru\": \"Пройдите один урок\",\n              \"kk\": \"Бір сабақты аяқтаңыз\"\n            },\n            \"current\": 0,\n            \"target\": 1,\n            \"completed\": false,\n            \"xp\": 10,\n            \"rewarded\": false\n          },\n          {\n            \"id\": \"daily-pair\",\n            \"title\": {\n              \"ru\": \"Пройдите два разных урока\",\n              \"kk\": \"Екі түрлі сабақты аяқтаңыз\"\n            },\n            \"current\": 0,\n            \"target\": 2,\n            \"completed\": false,\n            \"xp\": 10,\n            \"rewarded\": false\n          }\n        ],\n        \"bonus\": {\n          \"xp\": 25,\n          \"completed\": false,\n          \"rewarded\": false\n        }\n      },\n      \"weekly\": {\n        \"starts_on\": \"2026-11-30\",\n        \"resets_at\": \"2026-12-06T19:00:00.000Z\",\n        \"tasks\": [\n          {\n            \"id\": \"weekly-lessons\",\n            \"title\": {\n              \"ru\": \"Пройдите три разных урока\",\n              \"kk\": \"Үш түрлі сабақты аяқтаңыз\"\n            },\n            \"current\": 0,\n            \"target\": 3,\n            \"completed\": false,\n            \"xp\": 30,\n            \"rewarded\": false\n          },\n          {\n            \"id\": \"weekly-days\",\n            \"title\": {\n              \"ru\": \"Занимайтесь в три дня недели\",\n              \"kk\": \"Аптаның үш күнінде оқыңыз\"\n            },\n            \"current\": 0,\n            \"target\": 3,\n            \"completed\": false,\n            \"xp\": 30,\n            \"rewarded\": false\n          }\n        ],\n        \"bonus\": {\n          \"xp\": 75,\n          \"completed\": false,\n          \"rewarded\": false\n        }\n      },\n      \"achievements\": [\n        {\n          \"id\": \"first-step\",\n          \"title\": {\n            \"ru\": \"Первый шаг\",\n            \"kk\": \"Алғашқы қадам\"\n          },\n          \"current\": 0,\n          \"target\": 1,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Пройдите один урок\",\n            \"kk\": \"Бір сабақты аяқтаңыз\"\n          }\n        },\n        {\n          \"id\": \"explorer\",\n          \"title\": {\n            \"ru\": \"Исследователь\",\n            \"kk\": \"Зерттеуші\"\n          },\n          \"current\": 0,\n          \"target\": 3,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Пройдите три разных урока\",\n            \"kk\": \"Үш түрлі сабақты аяқтаңыз\"\n          }\n        },\n        {\n          \"id\": \"rhythm\",\n          \"title\": {\n            \"ru\": \"В ритме\",\n            \"kk\": \"Ырғақта\"\n          },\n          \"current\": 0,\n          \"target\": 3,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Занимайтесь три дня подряд\",\n            \"kk\": \"Үш күн қатарынан оқыңыз\"\n          }\n        },\n        {\n          \"id\": \"dedication\",\n          \"title\": {\n            \"ru\": \"Постоянство\",\n            \"kk\": \"Тұрақтылық\"\n          },\n          \"current\": 0,\n          \"target\": 7,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Занимайтесь в семь разных дней\",\n            \"kk\": \"Жеті түрлі күнде оқыңыз\"\n          }\n        }\n      ]\n    },\n    \"after\": {\n      \"today\": \"2026-12-02\",\n      \"streak\": 1,\n      \"today_count\": 1,\n      \"active_days\": [\n        \"2026-12-02\"\n      ],\n      \"quest_xp\": 10,\n      \"daily\": {\n        \"starts_on\": \"2026-12-02\",\n        \"resets_at\": \"2026-12-02T19:00:00.000Z\",\n        \"tasks\": [\n          {\n            \"id\": \"daily-first\",\n            \"title\": {\n              \"ru\": \"Пройдите один урок\",\n              \"kk\": \"Бір сабақты аяқтаңыз\"\n            },\n            \"current\": 1,\n            \"target\": 1,\n            \"completed\": true,\n            \"xp\": 10,\n            \"rewarded\": true\n          },\n          {\n            \"id\": \"daily-pair\",\n            \"title\": {\n              \"ru\": \"Пройдите два разных урока\",\n              \"kk\": \"Екі түрлі сабақты аяқтаңыз\"\n            },\n            \"current\": 1,\n            \"target\": 2,\n            \"completed\": false,\n            \"xp\": 10,\n            \"rewarded\": false\n          }\n        ],\n        \"bonus\": {\n          \"xp\": 25,\n          \"completed\": false,\n          \"rewarded\": false\n        }\n      },\n      \"weekly\": {\n        \"starts_on\": \"2026-11-30\",\n        \"resets_at\": \"2026-12-06T19:00:00.000Z\",\n        \"tasks\": [\n          {\n            \"id\": \"weekly-lessons\",\n            \"title\": {\n              \"ru\": \"Пройдите три разных урока\",\n              \"kk\": \"Үш түрлі сабақты аяқтаңыз\"\n            },\n            \"current\": 1,\n            \"target\": 3,\n            \"completed\": false,\n            \"xp\": 30,\n            \"rewarded\": false\n          },\n          {\n            \"id\": \"weekly-days\",\n            \"title\": {\n              \"ru\": \"Занимайтесь в три дня недели\",\n              \"kk\": \"Аптаның үш күнінде оқыңыз\"\n            },\n            \"current\": 1,\n            \"target\": 3,\n            \"completed\": false,\n            \"xp\": 30,\n            \"rewarded\": false\n          }\n        ],\n        \"bonus\": {\n          \"xp\": 75,\n          \"completed\": false,\n          \"rewarded\": false\n        }\n      },\n      \"achievements\": [\n        {\n          \"id\": \"first-step\",\n          \"title\": {\n            \"ru\": \"Первый шаг\",\n            \"kk\": \"Алғашқы қадам\"\n          },\n          \"current\": 1,\n          \"target\": 1,\n          \"completed\": true,\n          \"description\": {\n            \"ru\": \"Пройдите один урок\",\n            \"kk\": \"Бір сабақты аяқтаңыз\"\n          }\n        },\n        {\n          \"id\": \"explorer\",\n          \"title\": {\n            \"ru\": \"Исследователь\",\n            \"kk\": \"Зерттеуші\"\n          },\n          \"current\": 1,\n          \"target\": 3,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Пройдите три разных урока\",\n            \"kk\": \"Үш түрлі сабақты аяқтаңыз\"\n          }\n        },\n        {\n          \"id\": \"rhythm\",\n          \"title\": {\n            \"ru\": \"В ритме\",\n            \"kk\": \"Ырғақта\"\n          },\n          \"current\": 1,\n          \"target\": 3,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Занимайтесь три дня подряд\",\n            \"kk\": \"Үш күн қатарынан оқыңыз\"\n          }\n        },\n        {\n          \"id\": \"dedication\",\n          \"title\": {\n            \"ru\": \"Постоянство\",\n            \"kk\": \"Тұрақтылық\"\n          },\n          \"current\": 1,\n          \"target\": 7,\n          \"completed\": false,\n          \"description\": {\n            \"ru\": \"Занимайтесь в семь разных дней\",\n            \"kk\": \"Жеті түрлі күнде оқыңыз\"\n          }\n        }\n      ]\n    },\n    \"first_today\": true,\n    \"rewards\": [\n      {\n        \"period\": \"daily\",\n        \"starts_on\": \"2026-12-02\",\n        \"reward_id\": \"daily-first\",\n        \"xp\": 10\n      }\n    ]\n  }\n}"
             },
             {
               "name": "Missing session (401)",
@@ -4109,7 +4109,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"answers\": [\n    0,\n    1\n  ],\n  \"client_id\": \"{{attemptClientId}}\"\n}",
+                  "raw": "{\n  \"answers\": [\n    2,\n    1\n  ],\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4141,7 +4141,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"answers\": [\n    2,\n    1\n  ],\n  \"client_id\": \"a2eb9652-a271-4acf-837a-0f04c131742c\"\n}"
+              "body": "{\n  \"message\": \"Ключ попытки уже использован\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ],
           "event": [
@@ -4315,7 +4315,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"items\": [\n    {\n      \"id\": \"bfa0e902-cf48-442f-92ca-ab44e2fa3a91\",\n      \"sign_language\": \"rsl\",\n      \"category\": \"greetings\",\n      \"kind\": \"word\",\n      \"labels\": {\n        \"ru\": \"Тестовое приветствие\",\n        \"kk\": \"Сынақ сәлемдесуі\"\n      },\n      \"description\": {\n        \"ru\": \"Черновик для проверки API.\",\n        \"kk\": \"API тексеруге арналған жоба.\"\n      },\n      \"version\": \"catalog-draft-1\",\n      \"status\": \"draft\",\n      \"video_url\": null,\n      \"reviewed_by\": null,\n      \"revision\": 3,\n      \"review_note\": \"Уточните значение на казахском языке.\",\n      \"reviewed_at\": null\n    }\n  ]\n}"
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"bfa0e902-cf48-442f-92ca-ab44e2fa3a91\",\n      \"sign_language\": \"rsl\",\n      \"category\": \"greetings\",\n      \"kind\": \"word\",\n      \"labels\": {\n        \"ru\": \"Тестовое приветствие\",\n        \"kk\": \"Сынақ сәлемдесуі\"\n      },\n      \"description\": {\n        \"ru\": \"Черновик для проверки API.\",\n        \"kk\": \"API тексеруге арналған жоба.\"\n      },\n      \"version\": \"catalog-draft-1\",\n      \"status\": \"draft\",\n      \"video_url\": null,\n      \"reviewed_by\": null,\n      \"revision\": 3,\n      \"review_note\": \"Please clarify the meaning in Kazakh.\",\n      \"reviewed_at\": null\n    }\n  ]\n}"
             },
             {
               "name": "Missing session (401)",
@@ -4659,7 +4659,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Черновик для проверки API.\",\n    \"kk\": \"API тексеруге арналған жоба.\"\n  }\n}",
+                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\"\n  },\n  \"description\": {\n    \"ru\": \"Черновик для проверки API.\",\n    \"kk\": \"API тексеруге арналған жоба.\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4690,7 +4690,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\"\n  },\n  \"description\": {\n    \"ru\": \"Черновик для проверки API.\",\n    \"kk\": \"API тексеруге арналған жоба.\"\n  }\n}"
+              "body": "{\n  \"message\": \"Проверьте заполненные поля\",\n  \"fields\": [\n    {\n      \"path\": \"labels.kk\",\n      \"message\": \"Invalid input: expected string, received undefined\"\n    }\n  ]\n}"
             }
           ],
           "event": [
@@ -4772,7 +4772,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"revision\": {{draftRevision}}\n}",
+                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"video_url\": \"https://example.test/reference.mp4\",\n  \"revision\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4804,7 +4804,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"video_url\": \"https://example.test/reference.mp4\",\n  \"revision\": 1\n}"
+              "body": "{\n  \"id\": \"bfa0e902-cf48-442f-92ca-ab44e2fa3a91\",\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"version\": \"catalog-draft-1\",\n  \"status\": \"draft\",\n  \"video_url\": \"https://example.test/reference.mp4\",\n  \"reviewed_by\": null,\n  \"revision\": 2,\n  \"review_note\": null,\n  \"reviewed_at\": null\n}"
             },
             {
               "name": "Missing session (401)",
@@ -4934,7 +4934,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"revision\": {{draftRevision}}\n}",
+                  "raw": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"revision\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4966,7 +4966,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"sign_language\": \"rsl\",\n  \"category\": \"greetings\",\n  \"kind\": \"word\",\n  \"labels\": {\n    \"ru\": \"Тестовое приветствие\",\n    \"kk\": \"Сынақ сәлемдесуі\"\n  },\n  \"description\": {\n    \"ru\": \"Уточнённое описание тестового черновика.\",\n    \"kk\": \"Сынақ жобасының нақтыланған сипаттамасы.\"\n  },\n  \"revision\": 1\n}"
+              "body": "{\n  \"message\": \"Черновик изменён или удалён. Обновите список.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ],
           "event": [
@@ -5048,7 +5048,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"revision\": {{draftRevision}}\n}",
+                  "raw": "{\n  \"revision\": 2\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5080,7 +5080,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"revision\": 2\n}"
+              "body": "{\n  \"ok\": true\n}"
             },
             {
               "name": "Missing session (401)",
@@ -5210,7 +5210,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"revision\": {{draftRevision}}\n}",
+                  "raw": "{\n  \"revision\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5242,7 +5242,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"revision\": 1\n}"
+              "body": "{\n  \"message\": \"Черновик изменён или удалён. Обновите список.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ]
         }
@@ -5405,7 +5405,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Уточните значение на казахском языке.\"\n}",
+              "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Please clarify the meaning in Kazakh.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5428,7 +5428,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -5447,7 +5447,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Уточните значение на казахском языке.\"\n}",
+                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": 2,\n  \"note\": \"Please clarify the meaning in Kazakh.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5467,8 +5467,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -5480,7 +5480,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"action\": \"return\",\n  \"revision\": 2,\n  \"note\": \"Уточните значение на казахском языке.\"\n}"
+              "body": "{\n  \"ok\": true\n}"
             },
             {
               "name": "Missing session (401)",
@@ -5502,7 +5502,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Уточните значение на казахском языке.\"\n}",
+                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Please clarify the meaning in Kazakh.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5557,7 +5557,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Уточните значение на казахском языке.\"\n}",
+                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Please clarify the meaning in Kazakh.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5612,7 +5612,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": {{draftRevision}},\n  \"note\": \"Уточните значение на казахском языке.\"\n}",
+                  "raw": "{\n  \"action\": \"return\",\n  \"revision\": 1,\n  \"note\": \"Please clarify the meaning.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5645,7 +5645,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"action\": \"return\",\n  \"revision\": 1,\n  \"note\": \"Уточните значение.\"\n}"
+              "body": "{\n  \"message\": \"Карточка изменилась. Обновите список.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ]
         },
@@ -5692,7 +5692,7 @@
           },
           "response": [
             {
-              "name": "Success (201)",
+              "name": "Success (200)",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -5711,7 +5711,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": {{draftRevision}},\n  \"confirmed\": true\n}",
+                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": 2,\n  \"confirmed\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5731,8 +5731,8 @@
                   ]
                 }
               },
-              "status": "Created",
-              "code": 201,
+              "status": "OK",
+              "code": 200,
               "_postman_previewlanguage": "json",
               "header": [
                 {
@@ -5744,7 +5744,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"action\": \"publish\",\n  \"revision\": 2,\n  \"confirmed\": true\n}"
+              "body": "{\n  \"ok\": true\n}"
             },
             {
               "name": "Missing session (401)",
@@ -5876,7 +5876,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": {{draftRevision}},\n  \"confirmed\": true\n}",
+                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": 1,\n  \"confirmed\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5909,7 +5909,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"action\": \"publish\",\n  \"revision\": 1,\n  \"confirmed\": true\n}"
+              "body": "{\n  \"message\": \"Карточка изменилась. Обновите список.\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             },
             {
               "name": "Reference video missing (409)",
@@ -5931,7 +5931,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": {{draftRevision}},\n  \"confirmed\": true\n}",
+                  "raw": "{\n  \"action\": \"publish\",\n  \"revision\": 1,\n  \"confirmed\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5964,7 +5964,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"action\": \"publish\",\n  \"revision\": 1,\n  \"confirmed\": true\n}"
+              "body": "{\n  \"message\": \"Для публикации требуется эталонное видео\",\n  \"error\": \"Conflict\",\n  \"statusCode\": 409\n}"
             }
           ]
         }
@@ -6064,7 +6064,7 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"page\": 1,\n  \"total\": 1,\n  \"items\": [\n    {\n      \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n      \"email\": \"learner@example.test\",\n      \"role\": \"learner\",\n      \"display_name\": \"Тестовый пользователь\"\n    }\n  ],\n  \"page_size\": 10\n}"
+              "body": "{\n  \"page\": 1,\n  \"total\": 1,\n  \"items\": [\n    {\n      \"id\": \"9cde262d-5cb3-4ecf-a838-8602da763fd1\",\n      \"email\": \"learner@example.test\",\n      \"role\": \"learner\",\n      \"display_name\": \"Test User\"\n    }\n  ],\n  \"page_size\": 10\n}"
             },
             {
               "name": "Missing session (401)",
