@@ -34,9 +34,9 @@ export type Step = { title: Localized; body: Localized; question: Localized; opt
 export type LessonPractice = {
   kind: 'gesture';
   sign_language: 'rsl';
-  letter: string;
-  hint: Localized;
+  steps: { letter: string; hint: Localized }[];
   familiar: boolean | null;
+  camera_consent: boolean;
 };
 export type LessonResult = {
   score: number;

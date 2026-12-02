@@ -63,38 +63,41 @@ export function LessonActionBar({
   onAction: () => void;
   busy?: boolean;
   error?: string;
-  reserve: { title: string; details?: string[]; action: string };
+  reserve?: { title: string; details?: string[]; action: string };
   actionRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  if (!feedback && !reserve) return null;
   return (
     <footer
       className={`lesson-action-bar ${feedback ? (feedback.correct ? 'correct' : 'wrong') : 'is-pending'}`}
       aria-hidden={!feedback}
       inert={!feedback}
     >
-      <div className="lesson-action-inner lesson-action-reserve" aria-hidden="true" inert>
-        <div className="lesson-feedback">
-          <div className="lesson-feedback-message">
-            <span className="lesson-feedback-icon">
-              <CircleAlert size={28} />
-            </span>
-            <div>
-              <strong>{reserve.title}</strong>
-              {reserve.details?.length ? (
-                <div className="lesson-answer-reserve">
-                  {reserve.details.map((detail, index) => (
-                    <p key={index}>{detail}</p>
-                  ))}
-                </div>
-              ) : null}
+      {reserve && (
+        <div className="lesson-action-inner lesson-action-reserve" aria-hidden="true" inert>
+          <div className="lesson-feedback">
+            <div className="lesson-feedback-message">
+              <span className="lesson-feedback-icon">
+                <CircleAlert size={28} />
+              </span>
+              <div>
+                <strong>{reserve.title}</strong>
+                {reserve.details?.length ? (
+                  <div className="lesson-answer-reserve">
+                    {reserve.details.map((detail, index) => (
+                      <p key={index}>{detail}</p>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
+          <span className="button button-primary lesson-next">
+            {reserve.action}
+            <ArrowRight size={19} />
+          </span>
         </div>
-        <span className="button button-primary lesson-next">
-          {reserve.action}
-          <ArrowRight size={19} />
-        </span>
-      </div>
+      )}
       {feedback && (
         <div className="lesson-action-inner">
           <div className="lesson-feedback" role="status" aria-live="polite" aria-atomic="true">

@@ -14,6 +14,7 @@ export function CameraViewport({
   consent,
   error,
   startDisabled,
+  startLabel,
   switchDisabled,
   onStart,
   onSwitch,
@@ -22,11 +23,12 @@ export function CameraViewport({
 }: {
   camera: ReturnType<typeof useCamera>;
   overlay: RefObject<HTMLCanvasElement | null>;
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   consent?: ReactNode;
   error?: string;
   startDisabled?: boolean;
+  startLabel?: string;
   switchDisabled?: boolean;
   onStart?: () => void;
   onSwitch: () => void;
@@ -64,14 +66,14 @@ export function CameraViewport({
       )}
       {(camera.state === 'off' || requesting) && (
         <div className="camera-placeholder">
-          <h3>{title}</h3>
-          <p id={descriptionId}>{description}</p>
+          {title && <h3>{title}</h3>}
+          {description && <p id={descriptionId}>{description}</p>}
           {consent}
           {onStart && (
             <button
               type="button"
               className="button button-primary"
-              aria-describedby={descriptionId}
+              aria-describedby={description ? descriptionId : undefined}
               disabled={requesting || startDisabled}
               onClick={onStart}
             >
@@ -79,7 +81,8 @@ export function CameraViewport({
               <span>
                 {requesting
                   ? t('Ожидаем разрешение...', 'Рұқсат күтілуде...')
-                  : t('Включить камеру и распознавание', 'Камераны қосып, тануды бастау')}
+                  : (startLabel ??
+                    t('Включить камеру и распознавание', 'Камераны қосып, тануды бастау'))}
               </span>
             </button>
           )}

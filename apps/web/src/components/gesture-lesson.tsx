@@ -19,10 +19,10 @@ import { useCameraLandmarks, type HandLandmarks } from './use-camera-landmarks';
 import { useLessonSounds } from './use-lesson-sounds';
 
 type Recognition =
-  { status: 'different'; labels: Localized } | ({ status: 'matched' } & LessonResult);
+  { status: 'different'; labels: Localized } | { status: 'matched'; result?: LessonResult };
 type RecognitionStage = 'idle' | 'connecting' | 'listening' | 'grading';
 type RecognitionError = 'service' | 'connection' | 'expired';
-type GestureAttempt = { version: string; client_id: string; ticket: string };
+type GestureAttempt = { version: string; client_id: string; step: number; ticket: string };
 
 function watchGesture(
   video: HTMLVideoElement,
@@ -163,8 +163,8 @@ export function GestureLesson({
         </h1>
         <p className="alphabet-intro-description">
           {t(
-            'Начнём с одной буквы. Если вы только знакомитесь с алфавитом, покажем подсказку.',
-            'Бір әріптен бастайық. Әліпбиді енді үйреніп жүрсеңіз, кеңес көрсетеміз.',
+            'Начнём с трёх букв. Если вы только знакомитесь с алфавитом, покажем подсказки.',
+            'Үш әріптен бастайық. Әліпбиді енді үйреніп жүрсеңіз, кеңес көрсетеміз.',
           )}
         </p>
         <div className="lesson-choices">
@@ -229,13 +229,19 @@ function CameraExercise({
 }) {
   const { t, locale, refresh } = useApp();
   const sounds = useLessonSounds();
-  const [consent, setConsent] = useState(false);
+  const [consented, setConsented] = useState(practice.camera_consent);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+  const [savingConsent, setSavingConsent] = useState(false);
+  const [step, setStep] = useState(0);
   const [stage, setStage] = useState<RecognitionStage>('idle');
   const [error, setError] = useState<RecognitionError | null>(null);
   const [feedback, setFeedback] = useState<Recognition | null>(null);
   const [showResult, setShowResult] = useState(false);
   const overlay = useRef<HTMLCanvasElement>(null);
   const checking = useRef(false);
+  const consentRequest = useRef<AbortController | null>(null);
+  const runId = useRef('');
   const pending = useRef<GestureAttempt | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const actionButton = useRef<HTMLButtonElement>(null);
@@ -249,19 +255,46 @@ function CameraExercise({
   });
   const correct = feedback?.status === 'matched';
   const wrong = feedback?.status === 'different' && camera.state === 'on';
+  const { letter, hint } = practice.steps[step];
+  const total = practice.steps.length;
 
+  useEffect(() => () => consentRequest.current?.abort(), []);
   useEffect(() => {
     if (!showResult) heading.current?.focus({ preventScroll: true });
-  }, [showResult]);
+  }, [showResult, step]);
   useEffect(() => {
     if (correct || wrong) actionButton.current?.focus({ preventScroll: true });
   }, [correct, wrong]);
 
   async function startCamera() {
-    if (!consent || correct) return;
+    if ((!consented && !consentChecked) || consentRequest.current || correct || document.hidden)
+      return;
     sounds.unlock();
     setFeedback(null);
     setError(null);
+    if (!consented) {
+      const controller = new AbortController();
+      consentRequest.current = controller;
+      setSavingConsent(true);
+      setConsentError(false);
+      try {
+        await api('learning/camera-consent', {
+          method: 'POST',
+          body: json({ camera_consent: true }),
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setConsented(true);
+        setConsentChecked(false);
+      } catch {
+        if (!controller.signal.aborted) setConsentError(true);
+        return;
+      } finally {
+        consentRequest.current = null;
+        if (!controller.signal.aborted) setSavingConsent(false);
+      }
+    }
+    if (document.hidden) return;
     const signal = await camera.start();
     if (signal) void recognize(signal);
   }
@@ -272,9 +305,9 @@ function CameraExercise({
     if (signal && !feedback && !error) void recognize(signal);
   }
 
-  async function recognize(signal = camera.activeSignal()) {
+  async function recognize(signal = camera.activeSignal(), targetStep = step) {
     const video = camera.video.current;
-    if (!consent || !video || !signal || signal.aborted || checking.current) return;
+    if (!video || !signal || signal.aborted || checking.current) return;
     sounds.unlock();
     checking.current = true;
     setFeedback(null);
@@ -282,10 +315,11 @@ function CameraExercise({
     try {
       if (!pending.current) {
         setStage('connecting');
-        const attempt = { version, client_id: crypto.randomUUID() };
+        runId.current ||= crypto.randomUUID();
+        const attempt = { version, client_id: runId.current, step: targetStep };
         const { ticket } = await api<{ ticket: string }>(`lessons/${id}/gesture-session`, {
           method: 'POST',
-          body: json({ ...attempt, camera_consent: consent }),
+          body: json(attempt),
           signal,
         });
         await watchGesture(video, ticket, signal, () => setStage('listening'), landmarks.show);
@@ -303,10 +337,15 @@ function CameraExercise({
       pending.current = null;
       setFeedback(result);
       void sounds.play(result.status === 'matched' ? 'correct' : 'incorrect');
-      if (result.status === 'matched') void refresh();
+      if (result.status === 'matched' && result.result) void refresh();
     } catch (e) {
       if (!signal.aborted) {
         const status = e instanceof ApiError ? e.status : null;
+        if (status === 403) {
+          setConsented(false);
+          stopCamera();
+          return;
+        }
         if (status === 409) pending.current = null;
         setError(status === 503 ? 'service' : status === 409 ? 'expired' : 'connection');
       }
@@ -322,14 +361,15 @@ function CameraExercise({
   function stopCamera() {
     camera.stop();
     setStage('idle');
-    setConsent(false);
   }
 
-  if (showResult && correct) {
+  if (showResult && correct && feedback.result) {
     return (
       <LessonFinish
-        result={feedback}
+        result={feedback.result}
         onRepeat={() => {
+          runId.current = '';
+          setStep(0);
           setShowResult(false);
           setFeedback(null);
         }}
@@ -382,71 +422,92 @@ function CameraExercise({
   const retryLabel = t('Попробовать снова', 'Қайталап көру');
 
   return (
-    <>
+    <div className="alphabet-session">
       <LessonExit />
-      <LessonSessionHeader title={title[locale]} completed={correct ? 1 : 0} total={1} />
+      <LessonSessionHeader title={title[locale]} completed={step + Number(correct)} total={total} />
       <section className="lesson-question alphabet-exercise">
-        <div className="alphabet-exercise-heading">
-          <span className="alphabet-letter" aria-hidden="true">
-            {practice.letter}
-          </span>
-          <div>
-            <p className="alphabet-track">{t('Русский жестовый язык', 'Орыс ым тілі')}</p>
-            <h1 ref={heading} tabIndex={-1}>
-              {t(`Покажите букву «${practice.letter}»`, `«${practice.letter}» әрпін көрсетіңіз`)}
-            </h1>
+        <div className="alphabet-prompt">
+          <div className="alphabet-exercise-heading">
+            <span className="alphabet-letter" aria-hidden="true">
+              {letter}
+            </span>
+            <div>
+              <p className="alphabet-track">{t('Русский жестовый язык', 'Орыс ым тілі')}</p>
+              <h1 ref={heading} tabIndex={-1}>
+                {t(`Покажите букву «${letter}»`, `«${letter}» әрпін көрсетіңіз`)}
+              </h1>
+            </div>
           </div>
+          <details className="lesson-hint alphabet-hint" open={!familiar}>
+            <summary>{t('Как показать букву', 'Әріпті қалай көрсетуге болады')}</summary>
+            <p>{hint[locale]}</p>
+          </details>
         </div>
-        <details className="lesson-hint alphabet-hint" open={!familiar}>
-          <summary>{t('Как показать букву', 'Әріпті қалай көрсетуге болады')}</summary>
-          <p>{practice.hint[locale]}</p>
-        </details>
-        <CameraViewport
-          camera={camera}
-          overlay={overlay}
-          title={
-            correct
-              ? t('Камера выключена', 'Камера өшірулі')
-              : t('Распознавание жестов', 'Ымдарды тану')
-          }
-          description={
-            correct
-              ? t('Продолжите, чтобы увидеть итог.', 'Нәтижені көру үшін жалғастырыңыз.')
-              : t(
-                  'Кадры с камеры отправляются на сервер Qolym для проверки жеста без записи.',
-                  'Ымды тексеру үшін камера кадрлары Qolym серверіне жіберіледі және сақталмайды.',
-                )
-          }
-          consent={
-            !correct && (
-              <label className="alphabet-consent">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={camera.state === 'requesting'}
-                  onChange={(event) => setConsent(event.target.checked)}
-                />
-                {t(
-                  'Разрешаю отправку кадров для проверки жеста.',
-                  'Ымды тексеру үшін кадрларды жіберуге келісемін.',
-                )}
-              </label>
-            )
-          }
-          error={!correct && camera.error ? cameraErrors[camera.error.reason] : undefined}
-          startDisabled={!consent}
-          switchDisabled={stage === 'grading'}
-          onStart={correct ? undefined : () => void startCamera()}
-          onSwitch={() => void switchCamera()}
-          onStop={stopCamera}
-        />
-        <div className="alphabet-status" role="status" aria-live="polite" aria-atomic="true">
-          {camera.state === 'on' &&
-            (error ? (
-              <ErrorBox message={errors[error]} retry={() => void recognize()} />
-            ) : (
-              status[stage]
-            ))}
+        <div className="alphabet-camera">
+          <CameraViewport
+            camera={camera}
+            overlay={overlay}
+            title={
+              correct
+                ? t('Камера выключена', 'Камера өшірулі')
+                : !consented
+                  ? t('Распознавание жестов', 'Ымдарды тану')
+                  : undefined
+            }
+            description={
+              !consented && !correct
+                ? t(
+                    'Кадры с камеры отправляются на сервер Qolym для проверки жеста без записи.',
+                    'Ымды тексеру үшін камера кадрлары Qolym серверіне жіберіледі және сақталмайды.',
+                  )
+                : undefined
+            }
+            consent={
+              !correct &&
+              !consented && (
+                <label className="alphabet-consent">
+                  <input
+                    type="checkbox"
+                    checked={consentChecked}
+                    disabled={savingConsent}
+                    onChange={(event) => setConsentChecked(event.target.checked)}
+                  />
+                  {t(
+                    'Разрешаю отправку кадров для проверки жеста.',
+                    'Ымды тексеру үшін кадрларды жіберуге келісемін.',
+                  )}
+                </label>
+              )
+            }
+            error={
+              consentError
+                ? t(
+                    'Согласие не сохранилось. Попробуйте снова.',
+                    'Келісім сақталмады. Қайталап көріңіз.',
+                  )
+                : !correct && camera.error
+                  ? cameraErrors[camera.error.reason]
+                  : undefined
+            }
+            startLabel={
+              savingConsent
+                ? t('Сохраняем согласие…', 'Келісім сақталуда…')
+                : t('Включить камеру', 'Камераны қосу')
+            }
+            startDisabled={savingConsent || (!consented && !consentChecked)}
+            switchDisabled={stage === 'grading'}
+            onStart={correct ? undefined : () => void startCamera()}
+            onSwitch={() => void switchCamera()}
+            onStop={stopCamera}
+          />
+          <div className="alphabet-status" role="status" aria-live="polite" aria-atomic="true">
+            {camera.state === 'on' &&
+              (error ? (
+                <ErrorBox message={errors[error]} retry={() => void recognize()} />
+              ) : (
+                status[stage]
+              ))}
+          </div>
         </div>
       </section>
       <LessonActionBar
@@ -455,18 +516,15 @@ function CameraExercise({
             ? {
                 correct: true,
                 title: t('Верно! Отлично!', 'Дұрыс! Жарайсыз!'),
-                detail: t(
-                  `Вы показали букву «${practice.letter}».`,
-                  `«${practice.letter}» әрпін көрсеттіңіз.`,
-                ),
+                detail: t(`Вы показали букву «${letter}».`, `«${letter}» әрпін көрсеттіңіз.`),
               }
             : wrong
               ? {
                   correct: false,
                   title: wrongTitle,
                   detail: t(
-                    `Модель распознала «${feedback.labels.ru}». Покажите «${practice.letter}» ещё раз.`,
-                    `Модель «${feedback.labels.kk}» ымын таныды. «${practice.letter}» әрпін қайта көрсетіңіз.`,
+                    `Модель распознала «${feedback.labels.ru}». Покажите «${letter}» ещё раз.`,
+                    `Модель «${feedback.labels.kk}» ымын таныды. «${letter}» әрпін қайта көрсетіңіз.`,
                   ),
                 }
               : undefined
@@ -476,24 +534,20 @@ function CameraExercise({
         onAction={() => {
           if (correct) {
             sounds.unlock();
-            stopCamera();
-            setShowResult(true);
-            void sounds.play('results');
+            if (feedback.result) {
+              stopCamera();
+              setShowResult(true);
+              void sounds.play('results');
+            } else if (step + 1 < total) {
+              setStep(step + 1);
+              setFeedback(null);
+              if (camera.state === 'on') void recognize(camera.activeSignal(), step + 1);
+            }
           } else {
             void recognize();
           }
         }}
-        reserve={{
-          title: wrongTitle,
-          details: [
-            t(
-              `Покажите на камеру букву «${practice.letter}» и попробуйте ещё раз.`,
-              `Камераға «${practice.letter}» әрпін көрсетіп, қайталап көріңіз.`,
-            ),
-          ],
-          action: retryLabel,
-        }}
       />
-    </>
+    </div>
   );
 }

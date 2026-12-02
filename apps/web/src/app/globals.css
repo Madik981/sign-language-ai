@@ -5569,43 +5569,86 @@ a[href]:active {
 .alphabet-intro .lesson-choice > svg {
   color: var(--green-dark);
 }
-.alphabet-exercise {
+.alphabet-session {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: clip;
+}
+.alphabet-session > .lesson-action-bar {
+  position: static;
+}
+.lesson-question.alphabet-exercise {
   width: min(100%, 660px);
-  padding-bottom: 24px;
+  min-height: 0;
+  margin: 0 auto;
+  padding-block: clamp(8px, 2dvh, 22px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 1.6dvh, 16px);
 }
 .alphabet-exercise-heading {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 .alphabet-exercise-heading h1 {
   margin: 0;
 }
 .alphabet-letter {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: clamp(46px, 8dvh, 64px);
+  height: clamp(46px, 8dvh, 64px);
+  border-radius: 16px;
   font-size: 2rem;
   font-weight: 750;
 }
 .alphabet-hint {
-  margin: 0 0 16px;
+  margin: 0;
+}
+.alphabet-hint p {
+  padding: 10px 14px;
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.alphabet-camera {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
 }
 .alphabet-exercise .camera-viewport {
-  --camera-aspect-ratio: 16 / 10;
+  align-self: center;
+  height: 100%;
+  max-height: 54dvh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
   border: 1px solid var(--line);
   border-radius: 18px;
 }
-@media (max-width: 760px) {
-  .alphabet-exercise .camera-viewport {
-    --camera-aspect-ratio: 4 / 3;
-  }
+.alphabet-exercise .camera-viewport::before {
+  display: none;
+}
+.alphabet-exercise .camera-placeholder {
+  min-height: 0;
+  padding: clamp(10px, 2dvh, 22px);
+  justify-content: safe center;
+  overflow: auto;
+}
+.alphabet-exercise .camera-placeholder h3 {
+  margin-top: 0;
+}
+.alphabet-exercise .camera-placeholder p {
+  max-width: 42ch;
+  margin-bottom: 12px;
 }
 .alphabet-status {
-  min-height: 1.5rem;
-  margin-top: 12px;
+  margin-top: 8px;
   color: var(--muted);
+  font-size: 0.875rem;
+}
+.alphabet-status:empty {
+  display: none;
 }
 .alphabet-status > .error-box {
   margin: 0;
@@ -5617,12 +5660,26 @@ a[href]:active {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   cursor: pointer;
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.45;
   text-align: start;
+}
+@media (max-height: 560px) and (min-width: 560px) {
+  .lesson-question.alphabet-exercise {
+    width: min(100%, 840px);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+  .alphabet-camera {
+    height: 100%;
+  }
+  .alphabet-exercise .camera-viewport {
+    max-height: 100%;
+  }
 }
 .alphabet-consent input {
   flex: none;

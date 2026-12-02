@@ -12,6 +12,7 @@ import {
   UseGuards,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -21,7 +22,7 @@ import { Db } from './db';
 import { AuthGuard, UserRequest } from './identity';
 import { parse } from './validation';
 import { motivation, pendingQuestRewards, type Activity, type QuestReward } from './motivation';
-import { mlLessonResult, mlLessonTicket, streamTicket } from './ml';
+import { mlLessonResult, mlLessonTicket, streamTicket, type LessonBinding } from './ml';
 
 type Localized = Record<'ru' | 'kk', string>;
 type Question = {
@@ -31,18 +32,18 @@ type Question = {
   question: Localized;
   options: Localized[];
 };
-type Gesture = {
-  kind: 'gesture';
-  sign_language: 'rsl';
+type GestureStep = {
   sign_id: string;
   letter: string;
   hint: Localized;
 };
+type Gesture = { kind: 'gesture'; sign_language: 'rsl'; steps: GestureStep[] };
 
 const gestureAttempt = z
   .object({
     version: z.string().min(1).max(100),
     client_id: z.uuid(),
+    step: z.number().int().nonnegative(),
   })
   .strict();
 
@@ -74,6 +75,29 @@ export class LearningController {
     );
     return rows[0]?.rsl_alphabet_familiar ?? null;
   }
+  private async cameraConsent(userId: string) {
+    const { rowCount } = await this.db.query(
+      `SELECT 1 FROM app.consent_records WHERE user_id=$1 AND purpose='cloud_processing'
+       AND policy_version='lesson-camera-v1' AND revoked_at IS NULL`,
+      [userId],
+    );
+    return !!rowCount;
+  }
+
+  @Post('learning/camera-consent')
+  @HttpCode(HttpStatus.OK)
+  async grantCameraConsent(@Req() req: UserRequest, @Body() body: unknown) {
+    parse(z.object({ camera_consent: z.literal(true) }).strict(), body);
+    await this.db.query(
+      `INSERT INTO app.consent_records(id,user_id,purpose,policy_version)
+       VALUES($1,$2,'cloud_processing','lesson-camera-v1')
+       ON CONFLICT(user_id,purpose) WHERE revoked_at IS NULL DO NOTHING`,
+      [randomUUID(), req.userId],
+    );
+    if (!(await this.cameraConsent(req.userId)))
+      throw new ConflictException('Не удалось сохранить согласие на отправку кадров');
+    return { camera_consent: true };
+  }
   private async motivationFor(userId: string, db: Pick<Db, 'query'> = this.db, now = new Date()) {
     const { rows } = await db.query(
       "SELECT DISTINCT lesson_id, (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed",
@@ -89,7 +113,7 @@ export class LearningController {
   async courses() {
     return {
       id: 'getting-started',
-      version: 'intro-3',
+      version: 'intro-4',
       lessons: (
         await this.db.query(
           'SELECT id,position,title,description,duration,published,version FROM app.lessons ORDER BY position',
@@ -103,10 +127,19 @@ export class LearningController {
     if (Array.isArray(content)) {
       return { ...lesson, content: content.map(({ answer, ...step }) => step) };
     }
-    const { sign_id, ...practice } = content;
+    const { steps, ...practice } = content;
+    const [familiar, camera_consent] = await Promise.all([
+      this.alphabetFamiliarity(req.userId),
+      this.cameraConsent(req.userId),
+    ]);
     return {
       ...lesson,
-      practice: { ...practice, familiar: await this.alphabetFamiliarity(req.userId) },
+      practice: {
+        ...practice,
+        familiar,
+        camera_consent,
+        steps: steps.map(({ letter, hint }) => ({ letter, hint })),
+      },
     };
   }
 
@@ -124,28 +157,62 @@ export class LearningController {
     return rows[0];
   }
 
-  private async gestureLesson(id: string, userId: string, expectedVersion: string) {
+  private async gestureLesson(id: string, userId: string, input: z.infer<typeof gestureAttempt>) {
     const { content, version } = await this.publishedLesson(id);
     if (Array.isArray(content)) throw new BadRequestException('Урок не проверяет жесты');
-    if (version !== expectedVersion)
+    if (version !== input.version)
       throw new ConflictException('Урок обновлён. Откройте его заново.');
     if ((await this.alphabetFamiliarity(userId)) === null)
       throw new BadRequestException('Сначала ответьте на вопрос об алфавите');
-    return content;
+    const target = content.steps[input.step];
+    if (!target) throw new BadRequestException('Такого шага в уроке нет');
+    const binding = {
+      user_id: userId,
+      lesson_id: id,
+      version,
+      client_id: input.client_id,
+      step: String(input.step),
+    };
+    return { target, total: content.steps.length, binding };
+  }
+
+  private async matchedSteps(
+    binding: LessonBinding,
+    db: Pick<Db, 'query'> = this.db,
+  ): Promise<number | null> {
+    const { rows } = await db.query(
+      `SELECT completed_steps FROM app.gesture_lesson_runs
+       WHERE user_id=$1 AND lesson_id=$2 AND client_id=$3 AND lesson_version=$4`,
+      [binding.user_id, binding.lesson_id, binding.client_id, binding.version],
+    );
+    return rows[0]?.completed_steps ?? null;
   }
 
   @Post('lessons/:id/gesture-session')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   async gestureSession(@Param('id') id: string, @Req() req: UserRequest, @Body() body: unknown) {
-    const input = parse(gestureAttempt.extend({ camera_consent: z.literal(true) }), body);
-    await this.gestureLesson(id, req.userId, input.version);
-    const ticket = await mlLessonTicket({
-      user_id: req.userId,
-      lesson_id: id,
-      version: input.version,
-      client_id: input.client_id,
-    });
+    const input = parse(gestureAttempt, body);
+    const { binding } = await this.gestureLesson(id, req.userId, input);
+    if (!(await this.cameraConsent(req.userId)))
+      throw new ForbiddenException({
+        code: 'lesson_camera_consent_required',
+        message: 'Разрешите отправку кадров для проверки жестов',
+      });
+    if (input.step === 0) {
+      await this.db.query(
+        `INSERT INTO app.gesture_lesson_runs(user_id,lesson_id,client_id,lesson_version)
+         VALUES($1,$2,$3,$4)
+         ON CONFLICT(user_id,lesson_id) DO UPDATE SET
+           client_id=EXCLUDED.client_id, lesson_version=EXCLUDED.lesson_version, completed_steps=0
+         WHERE gesture_lesson_runs.client_id <> EXCLUDED.client_id
+            OR gesture_lesson_runs.lesson_version <> EXCLUDED.lesson_version`,
+        [req.userId, id, input.client_id, input.version],
+      );
+    }
+    if ((await this.matchedSteps(binding)) !== input.step)
+      throw new ConflictException('Откройте текущий шаг урока');
+    const ticket = await mlLessonTicket(binding);
     if (!ticket) throw new ServiceUnavailableException('Сервис распознавания недоступен');
     return { ticket };
   }
@@ -154,30 +221,52 @@ export class LearningController {
   @HttpCode(HttpStatus.OK)
   async checkGesture(@Param('id') id: string, @Req() req: UserRequest, @Body() body: unknown) {
     const input = parse(gestureAttempt.extend({ ticket: streamTicket }), body);
-    const { sign_id } = await this.gestureLesson(id, req.userId, input.version);
-
-    const { rows } = await this.db.query(
-      'SELECT 1 FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
-      [req.userId, input.client_id],
-    );
-    if (!rows.length) {
-      const result = await mlLessonResult(
-        {
-          user_id: req.userId,
-          lesson_id: id,
-          version: input.version,
-          client_id: input.client_id,
-        },
-        input.ticket,
+    const { target, total, binding } = await this.gestureLesson(id, req.userId, input);
+    const last = input.step === total - 1;
+    const completed = await this.matchedSteps(binding);
+    if (completed !== null && completed > input.step && !last) return { status: 'matched' };
+    if (last && completed !== input.step) {
+      const { rowCount } = await this.db.query(
+        `SELECT 1 FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2 AND lesson_id=$3
+         AND lesson_version=$4 AND passed AND total=$5`,
+        [req.userId, input.client_id, id, input.version, total],
       );
-      if (result.status === 'unavailable')
-        throw new ServiceUnavailableException('Сервис распознавания недоступен');
-      if (result.status === 'missing')
-        throw new ConflictException('Результат распознавания недоступен. Повторите попытку.');
-      if (result.sign_id !== sign_id) return { status: 'different', labels: result.labels };
+      if (rowCount)
+        return {
+          status: 'matched',
+          result: await this.saveAttempt(
+            req.userId,
+            input.client_id,
+            id,
+            input.version,
+            total,
+            total,
+          ),
+        };
     }
-    const saved = await this.saveAttempt(req.userId, input.client_id, id, input.version, 1, 1);
-    return { status: 'matched', ...saved };
+    if (completed !== input.step) throw new ConflictException('Откройте текущий шаг урока');
+    const recognized = await mlLessonResult(binding, input.ticket);
+    if (recognized.status === 'unavailable')
+      throw new ServiceUnavailableException('Сервис распознавания недоступен');
+    if (recognized.status === 'missing')
+      throw new ConflictException('Результат распознавания недоступен. Повторите попытку.');
+    if (recognized.sign_id !== target.sign_id)
+      return { status: 'different', labels: recognized.labels };
+
+    return this.db.transaction(async (db) => {
+      await db.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [req.userId]);
+      const { rowCount } = await db.query(
+        `UPDATE app.gesture_lesson_runs SET completed_steps=completed_steps+1
+         WHERE user_id=$1 AND lesson_id=$2 AND client_id=$3 AND lesson_version=$4 AND completed_steps=$5`,
+        [req.userId, id, input.client_id, input.version, input.step],
+      );
+      if (!rowCount && ((await this.matchedSteps(binding, db)) ?? 0) <= input.step)
+        throw new ConflictException('Откройте текущий шаг урока');
+      const result = last
+        ? await this.saveAttempt(req.userId, input.client_id, id, input.version, total, total, db)
+        : undefined;
+      return { status: 'matched', result };
+    });
   }
   @Post('lessons/:id/check')
   @HttpCode(HttpStatus.OK)
@@ -239,9 +328,10 @@ export class LearningController {
     version: string,
     score: number,
     total: number,
+    db?: Pick<Db, 'query'>,
   ) {
     const passed = score === total;
-    const { xp, changes } = await this.db.transaction(async (c) => {
+    const record = async (c: Pick<Db, 'query'>) => {
       await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [userId]);
       const now = new Date();
       const before = await this.motivationFor(userId, c, now);
@@ -287,7 +377,8 @@ export class LearningController {
           rewards,
         },
       };
-    });
+    };
+    const { xp, changes } = db ? await record(db) : await this.db.transaction(record);
     return { score, total, passed, xp, saved: true, changes };
   }
   @Get('progress')

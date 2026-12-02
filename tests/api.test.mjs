@@ -550,7 +550,7 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       },
     );
     await t.test(
-      'alphabet practice is first and familiarity belongs to the signed-in learner',
+      'alphabet practice has three ordered steps and remembers consent only for its owner',
       async () => {
         const path = 'lessons/alphabet-practice';
         const save = (cookie, familiar) =>
@@ -562,20 +562,26 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         const lesson = await call(path, { cookie: a.cookie });
         assert.equal(lesson.body.practice.familiar, null);
         assert.equal(lesson.body.practice.sign_language, 'rsl');
-        assert.equal(lesson.body.practice.letter, 'А');
-        assert.equal(lesson.body.practice.sign_id, undefined);
+        assert.deepEqual(
+          lesson.body.practice.steps.map(({ letter }) => letter),
+          ['А', 'Б', 'В'],
+        );
+        assert.ok(lesson.body.practice.steps.every(({ sign_id }) => sign_id === undefined));
+        assert.equal(lesson.body.practice.camera_consent, false);
         const attempt = {
           version: lesson.body.version,
           client_id: randomUUID(),
-          camera_consent: true,
+          step: 0,
         };
         const start = (cookie, body = attempt) =>
           call(`${path}/gesture-session`, { method: 'POST', cookie, body });
-        const proof = {
-          version: attempt.version,
-          client_id: attempt.client_id,
-          ticket: 'a'.repeat(43),
-        };
+        const grant = (cookie, value) =>
+          call('learning/camera-consent', {
+            method: 'POST',
+            cookie,
+            body: { camera_consent: value },
+          });
+        const proof = { ...attempt, ticket: 'a'.repeat(43) };
         const check = (cookie, body = proof) =>
           call(`${path}/gesture`, { method: 'POST', cookie, body });
         assert.equal((await start(undefined)).status, 401);
@@ -585,14 +591,29 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         assert.deepEqual((await save(a.cookie, true)).body, { familiar: false });
         assert.equal((await call(path, { cookie: a.cookie })).body.practice.familiar, false);
         assert.equal((await call(path, { cookie: b.cookie })).body.practice.familiar, null);
+        assert.equal((await grant(undefined, true)).status, 401);
+        assert.equal((await grant(a.cookie, false)).status, 400);
+        assert.equal((await start(a.cookie)).status, 403);
+        assert.deepEqual((await grant(a.cookie, true)).body, { camera_consent: true });
+        assert.equal((await grant(a.cookie, true)).status, 200);
+        assert.equal((await call(path, { cookie: a.cookie })).body.practice.camera_consent, true);
+        assert.equal((await call(path, { cookie: b.cookie })).body.practice.camera_consent, false);
+        await save(b.cookie, true);
+        assert.equal((await start(b.cookie)).status, 403);
         const exported = await call('account/export', { cookie: a.cookie });
         assert.equal(exported.body.profile.rsl_alphabet_familiar, false);
-        assert.equal((await start(a.cookie, { ...attempt, camera_consent: false })).status, 400);
+        assert.equal(
+          exported.body.consents.filter(({ purpose }) => purpose === 'cloud_processing').length,
+          1,
+        );
         assert.equal(
           (await check(a.cookie, { ...proof, predicted_sign: 'bukva_0410' })).status,
           400,
         );
         assert.equal((await start(a.cookie, { ...attempt, version: 'old' })).status, 409);
+        assert.equal((await start(a.cookie, { ...attempt, step: 3 })).status, 400);
+        assert.equal((await start(a.cookie, { ...attempt, step: 2 })).status, 409);
+        assert.equal((await check(a.cookie, { ...proof, step: 2 })).status, 409);
         const candidate = await start(a.cookie);
         assert.ok([200, 503].includes(candidate.status));
         if (candidate.status === 200) {

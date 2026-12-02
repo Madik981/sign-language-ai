@@ -19,7 +19,7 @@ from vision import Tracker
 
 VERSION = "qolym-rsl-128-v1"
 DICTIONARIES = {"kk": "rsl-kk-128-v1", "ru": "rsl-ru-128-v1"}
-LESSON_BINDING = {"user_id", "lesson_id", "version", "client_id"}
+LESSON_BINDING = {"user_id", "lesson_id", "version", "client_id", "step"}
 
 
 def decode_frame(payload, max_size=1280):

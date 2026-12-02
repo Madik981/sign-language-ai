@@ -7,6 +7,7 @@ export type LessonBinding = {
   lesson_id: string;
   version: string;
   client_id: string;
+  step: string;
 };
 export const streamTicket = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const gestureResult = z.object({
