@@ -65,6 +65,8 @@ export function Learning() {
       />
     );
   const selectedLesson = lessons.find((lesson) => lesson.id === expandedLesson);
+  const published = lessons.filter((lesson) => lesson.published);
+  const completed = published.filter((lesson) => progress.completed.includes(lesson.id)).length;
   function closePreview() {
     document.getElementById('lesson-trigger-' + expandedLesson)?.focus();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setExpandedLesson(null);
@@ -89,11 +91,10 @@ export function Learning() {
             </div>
             <BookOpen size={40} />
             <div className="course-progress">
-              <div style={{ width: `${(progress.completed.length / 3) * 100}%` }} />
+              <div style={{ width: `${(completed / Math.max(published.length, 1)) * 100}%` }} />
             </div>
             <small>
-              {progress.completed.length} / 3{' '}
-              {t('вводных урока пройдено', 'кіріспе сабақ аяқталды')}
+              {completed} / {published.length} {t('уроков пройдено', 'сабақ аяқталды')}
             </small>
             <span className="pill pale course-xp">
               <Star size={16} />
@@ -165,13 +166,13 @@ export function Learning() {
                     {complete ? (
                       <Check size={24} />
                     ) : lesson.published ? (
-                      <span>{lesson.position}</span>
+                      <span>{i + 1}</span>
                     ) : (
                       <LockKeyhole size={20} />
                     )}
                   </button>
                   <strong>
-                    {t('Урок', 'Сабақ')} {String(lesson.position).padStart(2, '0')}
+                    {t('Урок', 'Сабақ')} {String(i + 1).padStart(2, '0')}
                   </strong>
                   <span>
                     {complete

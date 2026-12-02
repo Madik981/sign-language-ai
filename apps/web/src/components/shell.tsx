@@ -327,7 +327,7 @@ function AuthModal({ onClose }: { onClose: () => void }) {
       await refresh();
       onClose();
       if (me.role === 'admin') router.replace('/admin');
-      else if (register) router.push('/learn/first-step');
+      else if (register) router.push('/learn/alphabet-practice');
       else if (pathname === '/welcome') router.push('/learn');
       notify(t('Добро пожаловать в Qolym', 'Qolym-ға қош келдіңіз'));
     } catch (e) {

@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Patch,
   Post,
   HttpCode,
   HttpStatus,
@@ -11,24 +12,68 @@ import {
   UseGuards,
   ConflictException,
   BadRequestException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Db } from './db';
 import { AuthGuard, UserRequest } from './identity';
 import { parse } from './validation';
 import { motivation, pendingQuestRewards, type Activity, type QuestReward } from './motivation';
-type Step = {
+import { mlLessonResult, mlLessonTicket, streamTicket } from './ml';
+
+type Localized = Record<'ru' | 'kk', string>;
+type Question = {
   answer: number;
-  title: Record<string, string>;
-  body: Record<string, string>;
-  question: Record<string, string>;
-  options: Record<string, string>[];
+  title: Localized;
+  body: Localized;
+  question: Localized;
+  options: Localized[];
 };
+type Gesture = {
+  kind: 'gesture';
+  sign_language: 'rsl';
+  sign_id: string;
+  letter: string;
+  hint: Localized;
+};
+
+const gestureAttempt = z
+  .object({
+    version: z.string().min(1).max(100),
+    client_id: z.uuid(),
+  })
+  .strict();
+
 @Controller()
 @UseGuards(AuthGuard)
 export class LearningController {
   constructor(private readonly db: Db) {}
+  private async publishedLesson(id: string) {
+    const { rows } = await this.db.query('SELECT * FROM app.lessons WHERE id=$1 AND published', [
+      id,
+    ]);
+    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
+    return rows[0] as {
+      id: string;
+      position: number;
+      title: Localized;
+      description: Localized;
+      duration: number;
+      published: boolean;
+      version: string;
+      content: Question[] | Gesture;
+    };
+  }
+
+  private async alphabetFamiliarity(userId: string): Promise<boolean | null> {
+    const { rows } = await this.db.query(
+      'SELECT rsl_alphabet_familiar FROM app.user_preferences WHERE user_id=$1',
+      [userId],
+    );
+    return rows[0]?.rsl_alphabet_familiar ?? null;
+  }
   private async motivationFor(userId: string, db: Pick<Db, 'query'> = this.db, now = new Date()) {
     const { rows } = await db.query(
       "SELECT DISTINCT lesson_id, (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed",
@@ -44,7 +89,7 @@ export class LearningController {
   async courses() {
     return {
       id: 'getting-started',
-      version: 'intro-2',
+      version: 'intro-3',
       lessons: (
         await this.db.query(
           'SELECT id,position,title,description,duration,published,version FROM app.lessons ORDER BY position',
@@ -53,12 +98,86 @@ export class LearningController {
     };
   }
   @Get('lessons/:id')
-  async lesson(@Param('id') id: string) {
-    const { rows } = await this.db.query('SELECT * FROM app.lessons WHERE id=$1 AND published', [
-      id,
-    ]);
-    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
-    return { ...rows[0], content: (rows[0].content as Step[]).map(({ answer, ...step }) => step) };
+  async lesson(@Param('id') id: string, @Req() req: UserRequest) {
+    const { content, ...lesson } = await this.publishedLesson(id);
+    if (Array.isArray(content)) {
+      return { ...lesson, content: content.map(({ answer, ...step }) => step) };
+    }
+    const { sign_id, ...practice } = content;
+    return {
+      ...lesson,
+      practice: { ...practice, familiar: await this.alphabetFamiliarity(req.userId) },
+    };
+  }
+
+  @Patch('lessons/:id/familiarity')
+  async familiarity(@Param('id') id: string, @Req() req: UserRequest, @Body() body: unknown) {
+    const { content } = await this.publishedLesson(id);
+    if (Array.isArray(content)) throw new BadRequestException('Урок не проверяет жесты');
+    const { familiar } = parse(z.object({ familiar: z.boolean() }).strict(), body);
+    const { rows } = await this.db.query(
+      `UPDATE app.user_preferences
+       SET rsl_alphabet_familiar=COALESCE(rsl_alphabet_familiar,$2)
+       WHERE user_id=$1 RETURNING rsl_alphabet_familiar AS familiar`,
+      [req.userId, familiar],
+    );
+    return rows[0];
+  }
+
+  private async gestureLesson(id: string, userId: string, expectedVersion: string) {
+    const { content, version } = await this.publishedLesson(id);
+    if (Array.isArray(content)) throw new BadRequestException('Урок не проверяет жесты');
+    if (version !== expectedVersion)
+      throw new ConflictException('Урок обновлён. Откройте его заново.');
+    if ((await this.alphabetFamiliarity(userId)) === null)
+      throw new BadRequestException('Сначала ответьте на вопрос об алфавите');
+    return content;
+  }
+
+  @Post('lessons/:id/gesture-session')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async gestureSession(@Param('id') id: string, @Req() req: UserRequest, @Body() body: unknown) {
+    const input = parse(gestureAttempt.extend({ camera_consent: z.literal(true) }), body);
+    await this.gestureLesson(id, req.userId, input.version);
+    const ticket = await mlLessonTicket({
+      user_id: req.userId,
+      lesson_id: id,
+      version: input.version,
+      client_id: input.client_id,
+    });
+    if (!ticket) throw new ServiceUnavailableException('Сервис распознавания недоступен');
+    return { ticket };
+  }
+
+  @Post('lessons/:id/gesture')
+  @HttpCode(HttpStatus.OK)
+  async checkGesture(@Param('id') id: string, @Req() req: UserRequest, @Body() body: unknown) {
+    const input = parse(gestureAttempt.extend({ ticket: streamTicket }), body);
+    const { sign_id } = await this.gestureLesson(id, req.userId, input.version);
+
+    const { rows } = await this.db.query(
+      'SELECT 1 FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
+      [req.userId, input.client_id],
+    );
+    if (!rows.length) {
+      const result = await mlLessonResult(
+        {
+          user_id: req.userId,
+          lesson_id: id,
+          version: input.version,
+          client_id: input.client_id,
+        },
+        input.ticket,
+      );
+      if (result.status === 'unavailable')
+        throw new ServiceUnavailableException('Сервис распознавания недоступен');
+      if (result.status === 'missing')
+        throw new ConflictException('Результат распознавания недоступен. Повторите попытку.');
+      if (result.sign_id !== sign_id) return { status: 'different', labels: result.labels };
+    }
+    const saved = await this.saveAttempt(req.userId, input.client_id, id, input.version, 1, 1);
+    return { status: 'matched', ...saved };
   }
   @Post('lessons/:id/check')
   @HttpCode(HttpStatus.OK)
@@ -73,14 +192,11 @@ export class LearningController {
         .strict(),
       body,
     );
-    const { rows } = await this.db.query(
-      'SELECT content,version FROM app.lessons WHERE id=$1 AND published',
-      [id],
-    );
-    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
-    if (rows[0].version !== input.version)
+    const { content, version } = await this.publishedLesson(id);
+    if (version !== input.version)
       throw new ConflictException('Урок обновлён. Откройте его заново.');
-    const step = (rows[0].content as Step[])[input.step];
+    if (!Array.isArray(content)) throw new BadRequestException('Для этого урока нужна камера');
+    const step = content[input.step];
     if (!step || input.answer >= step.options.length)
       throw new BadRequestException('Недопустимый вопрос или ответ');
     // Feedback alone never awards XP or records a completed lesson.
@@ -97,91 +213,82 @@ export class LearningController {
         .strict(),
       body,
     );
-    const { rows } = await this.db.query(
-      'SELECT content,version FROM app.lessons WHERE id=$1 AND published',
-      [id],
-    );
-    if (!rows[0]) throw new NotFoundException('Урок ещё не опубликован');
-    const steps = rows[0].content as Step[];
+    const { content: steps, version } = await this.publishedLesson(id);
+    if (!Array.isArray(steps)) throw new BadRequestException('Для этого урока нужна камера');
     parse(z.array(z.number()).length(steps.length), input.answers);
     const feedback = steps.map((s, i) => ({
       correct: s.answer === input.answers[i],
       correct_answer: s.answer,
     }));
     const score = feedback.filter((x) => x.correct).length;
-    const passed = score === steps.length;
-    const userId = req.userId;
-    let xp = 0;
-    let changes:
-      | {
-          before: ReturnType<typeof motivation>;
-          after: ReturnType<typeof motivation>;
-          first_today: boolean;
-          rewards: QuestReward[];
-        }
-      | undefined;
-    if (userId) {
-      const result = await this.db.transaction(async (c) => {
-        await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [userId]);
-        const now = new Date();
-        const before = await this.motivationFor(userId, c, now);
-        const existing = await c.query(
-          'SELECT * FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
-          [userId, input.client_id],
+    const saved = await this.saveAttempt(
+      req.userId,
+      input.client_id,
+      id,
+      version,
+      score,
+      steps.length,
+    );
+    return { ...saved, feedback };
+  }
+
+  private async saveAttempt(
+    userId: string,
+    clientId: string,
+    lessonId: string,
+    version: string,
+    score: number,
+    total: number,
+  ) {
+    const passed = score === total;
+    const { xp, changes } = await this.db.transaction(async (c) => {
+      await c.query('SELECT id FROM app.users WHERE id=$1 FOR UPDATE', [userId]);
+      const now = new Date();
+      const before = await this.motivationFor(userId, c, now);
+      const existing = await c.query(
+        'SELECT * FROM app.learning_attempts WHERE user_id=$1 AND client_id=$2',
+        [userId, clientId],
+      );
+      if (existing.rows[0]) {
+        if (existing.rows[0].lesson_id !== lessonId || existing.rows[0].score !== score)
+          throw new ConflictException('Ключ попытки уже использован');
+        return { xp: 0, changes: { before, after: before, first_today: false, rewards: [] } };
+      }
+      await c.query(
+        'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [randomUUID(), userId, clientId, lessonId, score, total, passed, version, now],
+      );
+      let earnedXp = 0;
+      if (passed) {
+        const progress = await c.query(
+          'INSERT INTO app.lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+          [userId, lessonId],
         );
-        if (existing.rows[0]) {
-          if (existing.rows[0].lesson_id !== id || existing.rows[0].score !== score)
-            throw new ConflictException('Ключ попытки уже использован');
-          return { xp: 0, changes: { before, after: before, first_today: false, rewards: [] } };
-        }
-        await c.query(
-          'INSERT INTO app.learning_attempts(id,user_id,client_id,lesson_id,score,total,passed,lesson_version,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-          [
-            randomUUID(),
-            userId,
-            input.client_id,
-            id,
-            score,
-            steps.length,
-            passed,
-            rows[0].version,
-            now,
-          ],
-        );
-        let earnedXp = 0;
-        if (passed) {
-          const progress = await c.query(
-            'INSERT INTO app.lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
-            [userId, id],
+        earnedXp = progress.rowCount ? 20 : 0;
+      }
+      let after = await this.motivationFor(userId, c, now);
+      const rewards: QuestReward[] = [];
+      if (passed) {
+        for (const reward of pendingQuestRewards(after)) {
+          const inserted = await c.query(
+            'INSERT INTO app.quest_rewards(user_id,period,starts_on,reward_id,xp,earned_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
+            [userId, reward.period, reward.starts_on, reward.reward_id, reward.xp, now],
           );
-          earnedXp = progress.rowCount ? 20 : 0;
+          if (inserted.rowCount) rewards.push(reward);
         }
-        let after = await this.motivationFor(userId, c, now);
-        const rewards: QuestReward[] = [];
-        if (passed) {
-          for (const reward of pendingQuestRewards(after)) {
-            const inserted = await c.query(
-              'INSERT INTO app.quest_rewards(user_id,period,starts_on,reward_id,xp,earned_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
-              [userId, reward.period, reward.starts_on, reward.reward_id, reward.xp, now],
-            );
-            if (inserted.rowCount) rewards.push(reward);
-          }
-          if (rewards.length) after = await this.motivationFor(userId, c, now);
-        }
-        return {
-          xp: earnedXp,
-          changes: {
-            before,
-            after,
-            first_today: passed && before.today_count === 0 && after.today_count > 0,
-            rewards,
-          },
-        };
-      });
-      xp = result.xp;
-      changes = result.changes;
-    }
-    return { score, total: steps.length, passed, feedback, xp, saved: !!userId, changes };
+        if (rewards.length) after = await this.motivationFor(userId, c, now);
+      }
+      return {
+        xp: earnedXp,
+        changes: {
+          before,
+          after,
+          first_today: passed && before.today_count === 0 && after.today_count > 0,
+          rewards,
+        },
+      };
+    });
+    return { score, total, passed, xp, saved: true, changes };
   }
   @Get('progress')
   @UseGuards(AuthGuard)

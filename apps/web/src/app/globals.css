@@ -1497,12 +1497,18 @@ a {
   color: #5b7a4d;
 }
 .camera-viewport {
+  --camera-aspect-ratio: 4 / 3;
   position: relative;
   display: grid;
-  min-height: min-content;
+  grid-template-columns: minmax(0, 1fr);
   background: #edf0e8;
-  aspect-ratio: 4/3;
   overflow: hidden;
+}
+.camera-viewport::before {
+  content: '';
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  aspect-ratio: var(--camera-aspect-ratio);
 }
 .camera-viewport video {
   position: absolute;
@@ -1525,6 +1531,7 @@ a {
 }
 .camera-placeholder {
   position: relative;
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1540,6 +1547,16 @@ a {
 .camera-placeholder p {
   font-size: var(--text-15);
   margin: 0 0 20px;
+}
+.camera-placeholder > .button {
+  max-inline-size: 100%;
+}
+.camera-placeholder > .button > svg {
+  flex: none;
+}
+.camera-placeholder > .button > span {
+  min-inline-size: 0;
+  text-wrap: balance;
 }
 .camera-placeholder .error-box {
   margin: 14px 0 0;
@@ -3113,7 +3130,7 @@ a {
     margin-top: 22px;
   }
   .camera-viewport {
-    aspect-ratio: 16/10;
+    --camera-aspect-ratio: 16 / 10;
   }
   .learning-layout {
     grid-template-columns: 1fr;
@@ -3501,7 +3518,7 @@ a {
     text-align: left;
   }
   .camera-viewport {
-    aspect-ratio: 4/3;
+    --camera-aspect-ratio: 4 / 3;
   }
   .camera-placeholder h3 {
     font-size: var(--text-16);
@@ -5507,6 +5524,118 @@ a[href]:active {
   background: #f7f3ff;
   font-size: 0.9375rem;
   line-height: 1.7;
+}
+.alphabet-intro {
+  width: min(100%, 560px);
+  padding-top: 76px;
+  padding-bottom: 76px;
+}
+.alphabet-intro-mark,
+.alphabet-letter,
+.alphabet-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--green-dark);
+  background: #f1e8fe;
+}
+.alphabet-intro-mark {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  margin-bottom: 24px;
+}
+.alphabet-track {
+  margin: 0 0 6px;
+  color: var(--green-dark);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.alphabet-intro h1 {
+  margin-bottom: 10px;
+  text-wrap: balance;
+}
+.alphabet-intro-description {
+  margin: 0 0 26px;
+  max-width: 42ch;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.alphabet-choice-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.alphabet-intro .lesson-choice > svg {
+  color: var(--green-dark);
+}
+.alphabet-exercise {
+  width: min(100%, 660px);
+  padding-bottom: 24px;
+}
+.alphabet-exercise-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.alphabet-exercise-heading h1 {
+  margin: 0;
+}
+.alphabet-letter {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 2rem;
+  font-weight: 750;
+}
+.alphabet-hint {
+  margin: 0 0 16px;
+}
+.alphabet-exercise .camera-viewport {
+  --camera-aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+@media (max-width: 760px) {
+  .alphabet-exercise .camera-viewport {
+    --camera-aspect-ratio: 4 / 3;
+  }
+}
+.alphabet-status {
+  min-height: 1.5rem;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.alphabet-status > .error-box {
+  margin: 0;
+}
+.alphabet-error {
+  color: #a34121;
+}
+.alphabet-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: start;
+}
+.alphabet-consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--green-dark);
+}
+@media (max-width: 520px) {
+  .lesson-question.alphabet-intro {
+    padding-top: 68px;
+    padding-bottom: 52px;
+  }
 }
 .lesson-choices {
   display: grid;

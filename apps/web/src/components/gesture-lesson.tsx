@@ -1,0 +1,499 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  api,
+  ApiError,
+  json,
+  type LessonPractice,
+  type LessonResult,
+  type Localized,
+} from '@/lib/api';
+import { ArrowRight, BookOpen, Check, Hand } from './icons';
+import { LessonActionBar, LessonExit, LessonFinish, LessonSessionHeader } from './lesson-session';
+import { CameraViewport } from './camera-viewport';
+import { useApp } from './provider';
+import { ErrorBox } from './ui';
+import { useCamera } from './use-camera';
+import { useCameraLandmarks, type HandLandmarks } from './use-camera-landmarks';
+import { useLessonSounds } from './use-lesson-sounds';
+
+type Recognition =
+  { status: 'different'; labels: Localized } | ({ status: 'matched' } & LessonResult);
+type RecognitionStage = 'idle' | 'connecting' | 'listening' | 'grading';
+type RecognitionError = 'service' | 'connection' | 'expired';
+type GestureAttempt = { version: string; client_id: string; ticket: string };
+
+function watchGesture(
+  video: HTMLVideoElement,
+  ticket: string,
+  signal: AbortSignal,
+  onReady: () => void,
+  onFrame: (hands: HandLandmarks, width: number, height: number, capturedAt: number) => void,
+) {
+  signal.throwIfAborted();
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Canvas not available');
+  const url = new URL('/ml-stream', window.location.href);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+
+  return new Promise<void>((resolve, reject) => {
+    const socket = new WebSocket(url);
+    let settled = false;
+    let nextFrame: ReturnType<typeof setTimeout>;
+    let sentAt = 0;
+    let capturedAt = 0;
+    let reply = setTimeout(disconnected, 10000);
+
+    function finish(error?: unknown) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(nextFrame);
+      clearTimeout(reply);
+      signal.removeEventListener('abort', abort);
+      socket.close();
+      if (error) reject(error);
+      else resolve();
+    }
+    function abort() {
+      finish(signal.reason);
+    }
+    function disconnected() {
+      finish(new Error('Recognition connection closed'));
+    }
+    function capture() {
+      if (settled || socket.readyState !== WebSocket.OPEN) return;
+      if (!video.videoWidth || !video.videoHeight) return disconnected();
+      const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+      const width = Math.round(video.videoWidth * scale);
+      const height = Math.round(video.videoHeight * scale);
+      if (width !== canvas.width) canvas.width = width;
+      if (height !== canvas.height) canvas.height = height;
+      capturedAt = performance.now();
+      context!.drawImage(video, 0, 0, width, height);
+      canvas.toBlob(
+        (frame) => {
+          if (settled || socket.readyState !== WebSocket.OPEN) return;
+          if (!frame) return disconnected();
+          sentAt = performance.now();
+          socket.send(frame);
+          reply = setTimeout(disconnected, 10000);
+        },
+        'image/jpeg',
+        0.72,
+      );
+    }
+
+    signal.addEventListener('abort', abort, { once: true });
+    socket.onopen = () => socket.send(JSON.stringify({ ticket }));
+    socket.onerror = disconnected;
+    socket.onclose = disconnected;
+    socket.onmessage = ({ data }) => {
+      if (settled) return;
+      clearTimeout(reply);
+      try {
+        const { type, hands } = JSON.parse(data);
+        if (type === 'gesture_detected') return finish();
+        if (type === 'ready') onReady();
+        else if (type !== 'frame') return disconnected();
+        if (Array.isArray(hands)) onFrame(hands, canvas.width, canvas.height, capturedAt);
+        // Wait for the previous reply before sending a new frame.
+        nextFrame = setTimeout(capture, Math.max(0, 1000 / 15 - (performance.now() - sentAt)));
+      } catch {
+        disconnected();
+      }
+    };
+  });
+}
+
+export function GestureLesson({
+  id,
+  title,
+  version,
+  practice,
+}: {
+  id: string;
+  title: Localized;
+  version: string;
+  practice: LessonPractice;
+}) {
+  const { t } = useApp();
+  const [familiar, setFamiliar] = useState(practice.familiar);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (familiar === null) heading.current?.focus({ preventScroll: true });
+    return () => request.current?.abort();
+  }, [familiar]);
+
+  async function choose(value: boolean) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const saved = await api<{ familiar: boolean }>(`lessons/${id}/familiarity`, {
+        method: 'PATCH',
+        body: json({ familiar: value }),
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) setFamiliar(saved.familiar);
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setSaving(false);
+    }
+  }
+
+  return familiar === null ? (
+    <>
+      <LessonExit />
+      <section className="lesson-question alphabet-intro" aria-busy={saving}>
+        <div className="alphabet-intro-mark" aria-hidden="true">
+          <Hand size={32} />
+        </div>
+        <p className="alphabet-track">{t('Русский жестовый язык', 'Орыс ым тілі')}</p>
+        <h1 ref={heading} tabIndex={-1}>
+          {t('Вы знаете жестовый алфавит?', 'Ым әліпбиін білесіз бе?')}
+        </h1>
+        <p className="alphabet-intro-description">
+          {t(
+            'Начнём с одной буквы. Если вы только знакомитесь с алфавитом, покажем подсказку.',
+            'Бір әріптен бастайық. Әліпбиді енді үйреніп жүрсеңіз, кеңес көрсетеміз.',
+          )}
+        </p>
+        <div className="lesson-choices">
+          <button
+            type="button"
+            className="lesson-choice"
+            disabled={saving}
+            onClick={() => void choose(true)}
+          >
+            <span className="alphabet-choice-icon">
+              <Check size={21} />
+            </span>
+            <span>{t('Да, знаю', 'Иә, білемін')}</span>
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="lesson-choice"
+            disabled={saving}
+            onClick={() => void choose(false)}
+          >
+            <span className="alphabet-choice-icon">
+              <BookOpen size={21} />
+            </span>
+            <span>{t('Пока не знаю', 'Әлі білмеймін')}</span>
+            <ArrowRight size={19} aria-hidden="true" />
+          </button>
+        </div>
+        {failed && (
+          <p className="alphabet-error" role="alert">
+            {t(
+              'Не удалось сохранить ответ. Выберите ещё раз.',
+              'Жауап сақталмады. Қайта таңдаңыз.',
+            )}
+          </p>
+        )}
+      </section>
+    </>
+  ) : (
+    <CameraExercise
+      id={id}
+      title={title}
+      version={version}
+      practice={practice}
+      familiar={familiar}
+    />
+  );
+}
+
+function CameraExercise({
+  id,
+  title,
+  version,
+  practice,
+  familiar,
+}: {
+  id: string;
+  title: Localized;
+  version: string;
+  practice: LessonPractice;
+  familiar: boolean;
+}) {
+  const { t, locale, refresh } = useApp();
+  const sounds = useLessonSounds();
+  const [consent, setConsent] = useState(false);
+  const [stage, setStage] = useState<RecognitionStage>('idle');
+  const [error, setError] = useState<RecognitionError | null>(null);
+  const [feedback, setFeedback] = useState<Recognition | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const checking = useRef(false);
+  const pending = useRef<GestureAttempt | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const actionButton = useRef<HTMLButtonElement>(null);
+  const landmarks = useCameraLandmarks(overlay);
+  const camera = useCamera({
+    onRelease() {
+      checking.current = false;
+      pending.current = null;
+      landmarks.clear();
+    },
+  });
+  const correct = feedback?.status === 'matched';
+  const wrong = feedback?.status === 'different' && camera.state === 'on';
+
+  useEffect(() => {
+    if (!showResult) heading.current?.focus({ preventScroll: true });
+  }, [showResult]);
+  useEffect(() => {
+    if (correct || wrong) actionButton.current?.focus({ preventScroll: true });
+  }, [correct, wrong]);
+
+  async function startCamera() {
+    if (!consent || correct) return;
+    sounds.unlock();
+    setFeedback(null);
+    setError(null);
+    const signal = await camera.start();
+    if (signal) void recognize(signal);
+  }
+
+  async function switchCamera() {
+    if (stage === 'grading') return;
+    const signal = await camera.switchCamera();
+    if (signal && !feedback && !error) void recognize(signal);
+  }
+
+  async function recognize(signal = camera.activeSignal()) {
+    const video = camera.video.current;
+    if (!consent || !video || !signal || signal.aborted || checking.current) return;
+    sounds.unlock();
+    checking.current = true;
+    setFeedback(null);
+    setError(null);
+    try {
+      if (!pending.current) {
+        setStage('connecting');
+        const attempt = { version, client_id: crypto.randomUUID() };
+        const { ticket } = await api<{ ticket: string }>(`lessons/${id}/gesture-session`, {
+          method: 'POST',
+          body: json({ ...attempt, camera_consent: consent }),
+          signal,
+        });
+        await watchGesture(video, ticket, signal, () => setStage('listening'), landmarks.show);
+        signal.throwIfAborted();
+        pending.current = { ...attempt, ticket };
+      }
+      setStage('grading');
+      landmarks.clear();
+      const result = await api<Recognition>(`lessons/${id}/gesture`, {
+        method: 'POST',
+        body: json(pending.current),
+        signal,
+      });
+      if (signal.aborted) return;
+      pending.current = null;
+      setFeedback(result);
+      void sounds.play(result.status === 'matched' ? 'correct' : 'incorrect');
+      if (result.status === 'matched') void refresh();
+    } catch (e) {
+      if (!signal.aborted) {
+        const status = e instanceof ApiError ? e.status : null;
+        if (status === 409) pending.current = null;
+        setError(status === 503 ? 'service' : status === 409 ? 'expired' : 'connection');
+      }
+    } finally {
+      if (!signal.aborted) {
+        landmarks.clear();
+        checking.current = false;
+        setStage('idle');
+      }
+    }
+  }
+
+  function stopCamera() {
+    camera.stop();
+    setStage('idle');
+    setConsent(false);
+  }
+
+  if (showResult && correct) {
+    return (
+      <LessonFinish
+        result={feedback}
+        onRepeat={() => {
+          setShowResult(false);
+          setFeedback(null);
+        }}
+      />
+    );
+  }
+
+  const genericCameraError = t(
+    'Не удалось получить изображение с камеры.',
+    'Камерадан кескін алынбады.',
+  );
+  const cameraErrors = {
+    insecure: t(
+      'Камера доступна через HTTPS или localhost.',
+      'Камера HTTPS немесе localhost арқылы қолжетімді.',
+    ),
+    denied: t(
+      'Разрешите доступ к камере в настройках браузера и попробуйте снова.',
+      'Браузер баптауларында камераға рұқсат беріп, қайта көріңіз.',
+    ),
+    missing: t(
+      'Камера не найдена. Подключите её и попробуйте снова.',
+      'Камера табылмады. Оны қосып, қайта көріңіз.',
+    ),
+    switch: t(
+      'Не удалось переключить камеру. Попробуйте включить её снова.',
+      'Камераны ауыстыру мүмкін болмады. Оны қайта қосып көріңіз.',
+    ),
+    disconnected: t(
+      'Камера отключилась. Включите её снова, чтобы продолжить.',
+      'Камера өшіп қалды. Жалғастыру үшін оны қайта қосыңыз.',
+    ),
+    other: genericCameraError,
+  };
+  const errors = {
+    service: t('Сервис распознавания сейчас недоступен.', 'Тану сервисі қазір қолжетімсіз.'),
+    connection: t('Связь с сервисом распознавания прервалась.', 'Тану сервисімен байланыс үзілді.'),
+    expired: t('Проверка прервалась.', 'Тексеру үзілді.'),
+  };
+  const status = {
+    idle: '',
+    connecting: t('Подключаем распознавание…', 'Тану сервисіне қосылуда…'),
+    listening: t(
+      'Ждём жест. Держите кисть и плечи в кадре.',
+      'Ымды күтіп тұрмыз. Қолыңыз бен иығыңыз кадрда көрінсін.',
+    ),
+    grading: t('Проверяем жест…', 'Ым тексерілуде…'),
+  };
+  const wrongTitle = t('Распознан другой жест', 'Басқа ым танылды');
+  const retryLabel = t('Попробовать снова', 'Қайталап көру');
+
+  return (
+    <>
+      <LessonExit />
+      <LessonSessionHeader title={title[locale]} completed={correct ? 1 : 0} total={1} />
+      <section className="lesson-question alphabet-exercise">
+        <div className="alphabet-exercise-heading">
+          <span className="alphabet-letter" aria-hidden="true">
+            {practice.letter}
+          </span>
+          <div>
+            <p className="alphabet-track">{t('Русский жестовый язык', 'Орыс ым тілі')}</p>
+            <h1 ref={heading} tabIndex={-1}>
+              {t(`Покажите букву «${practice.letter}»`, `«${practice.letter}» әрпін көрсетіңіз`)}
+            </h1>
+          </div>
+        </div>
+        <details className="lesson-hint alphabet-hint" open={!familiar}>
+          <summary>{t('Как показать букву', 'Әріпті қалай көрсетуге болады')}</summary>
+          <p>{practice.hint[locale]}</p>
+        </details>
+        <CameraViewport
+          camera={camera}
+          overlay={overlay}
+          title={
+            correct
+              ? t('Камера выключена', 'Камера өшірулі')
+              : t('Распознавание жестов', 'Ымдарды тану')
+          }
+          description={
+            correct
+              ? t('Продолжите, чтобы увидеть итог.', 'Нәтижені көру үшін жалғастырыңыз.')
+              : t(
+                  'Кадры с камеры отправляются на сервер Qolym для проверки жеста без записи.',
+                  'Ымды тексеру үшін камера кадрлары Qolym серверіне жіберіледі және сақталмайды.',
+                )
+          }
+          consent={
+            !correct && (
+              <label className="alphabet-consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={camera.state === 'requesting'}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                {t(
+                  'Разрешаю отправку кадров для проверки жеста.',
+                  'Ымды тексеру үшін кадрларды жіберуге келісемін.',
+                )}
+              </label>
+            )
+          }
+          error={!correct && camera.error ? cameraErrors[camera.error.reason] : undefined}
+          startDisabled={!consent}
+          switchDisabled={stage === 'grading'}
+          onStart={correct ? undefined : () => void startCamera()}
+          onSwitch={() => void switchCamera()}
+          onStop={stopCamera}
+        />
+        <div className="alphabet-status" role="status" aria-live="polite" aria-atomic="true">
+          {camera.state === 'on' &&
+            (error ? (
+              <ErrorBox message={errors[error]} retry={() => void recognize()} />
+            ) : (
+              status[stage]
+            ))}
+        </div>
+      </section>
+      <LessonActionBar
+        feedback={
+          correct
+            ? {
+                correct: true,
+                title: t('Верно! Отлично!', 'Дұрыс! Жарайсыз!'),
+                detail: t(
+                  `Вы показали букву «${practice.letter}».`,
+                  `«${practice.letter}» әрпін көрсеттіңіз.`,
+                ),
+              }
+            : wrong
+              ? {
+                  correct: false,
+                  title: wrongTitle,
+                  detail: t(
+                    `Модель распознала «${feedback.labels.ru}». Покажите «${practice.letter}» ещё раз.`,
+                    `Модель «${feedback.labels.kk}» ымын таныды. «${practice.letter}» әрпін қайта көрсетіңіз.`,
+                  ),
+                }
+              : undefined
+        }
+        action={correct ? t('Продолжить', 'Жалғастыру') : retryLabel}
+        actionRef={actionButton}
+        onAction={() => {
+          if (correct) {
+            sounds.unlock();
+            stopCamera();
+            setShowResult(true);
+            void sounds.play('results');
+          } else {
+            void recognize();
+          }
+        }}
+        reserve={{
+          title: wrongTitle,
+          details: [
+            t(
+              `Покажите на камеру букву «${practice.letter}» и попробуйте ещё раз.`,
+              `Камераға «${practice.letter}» әрпін көрсетіп, қайталап көріңіз.`,
+            ),
+          ],
+          action: retryLabel,
+        }}
+      />
+    </>
+  );
+}
