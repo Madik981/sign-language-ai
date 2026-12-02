@@ -1456,6 +1456,9 @@ a {
   padding: 0;
   overflow: hidden;
 }
+.input-panel {
+  align-self: start;
+}
 .panel-header {
   display: flex;
   justify-content: space-between;
@@ -1525,21 +1528,18 @@ a {
   padding: 25px;
   background: radial-gradient(ellipse at center, #f8faf3, #edf0e7);
 }
-.camera-hand {
-  color: #9aaa8a;
-  border: 1px dashed #b4c0a8;
-  padding: 30px;
-  border-radius: 32px;
-  margin-bottom: 17px;
-  background: #e4eadb80;
-}
 .camera-placeholder h3 {
   font-size: 17px;
-  margin: 0 0 8px;
+  margin: 12px 0 8px;
 }
 .camera-placeholder p {
   font-size: var(--text-15);
   margin: 0 0 20px;
+}
+.camera-placeholder .error-box {
+  margin: 14px 0 0;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 .camera-frame {
   position: absolute;
@@ -1548,53 +1548,46 @@ a {
   border-radius: 30% 30% 8% 8%;
   pointer-events: none;
 }
-.camera-live {
+.camera-actions {
   position: absolute;
-  top: 15px;
-  left: 15px;
-  padding: 5px 9px;
-  background: #1f3c32b3;
-  color: white;
-  font-size: var(--text-13);
-  border-radius: 5px;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
   display: flex;
-  align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
-.camera-live span {
-  background: #c5e4b0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+.camera-action {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid #ffffff4d;
+  border-radius: 12px;
+  background: #25193ed9;
+  color: #fff;
+  backdrop-filter: blur(8px);
 }
-.camera-stop {
+.camera-action:hover {
+  background: #3e2868;
+}
+.camera-action:focus-visible {
+  outline-color: #fff;
+  outline-offset: 2px;
+}
+.camera-action[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: wait;
+}
+.camera-feedback {
   position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff;
-  color: #3c4f3e;
+  inset-inline: 12px;
+  inset-block-end: 12px;
 }
-.camera-stop:not(:disabled):hover {
-  transform: translateX(-50%);
-}
-.camera-controls {
-  display: flex;
-  padding: 16px 20px;
-  gap: 12px;
-}
-.camera-controls label {
-  flex: 1;
-  font-size: var(--text-13);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: #8c9982;
-}
-.camera-controls select {
-  font-size: var(--text-16);
-  padding: 8px;
-  width: 100%;
+.camera-feedback .error-box {
+  width: fit-content;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  margin: 0;
 }
 .notice {
   display: flex;
@@ -1616,12 +1609,6 @@ a {
 .notice strong {
   font-size: var(--text-16);
   color: #61734c;
-}
-.input-panel > .notice {
-  margin: 0 20px 20px;
-}
-.input-panel > .error-box {
-  margin: 0 20px 15px;
 }
 .text-input-intro {
   padding: 33px 30px;
@@ -3495,12 +3482,6 @@ a {
   .camera-viewport {
     aspect-ratio: 4/3;
   }
-  .camera-hand {
-    padding: 20px;
-  }
-  .camera-hand svg {
-    width: 45px;
-  }
   .camera-placeholder h3 {
     font-size: var(--text-16);
   }
@@ -3509,12 +3490,6 @@ a {
   }
   .camera-placeholder {
     padding: 16px;
-  }
-  .camera-controls {
-    padding: 15px;
-  }
-  .camera-controls label {
-    font-size: var(--text-13);
   }
   .output-body textarea {
     font-size: 20px;
@@ -4368,7 +4343,6 @@ textarea,
 .segmented button,
 .tab-buttons button,
 .track-select label,
-.camera-controls label,
 .search-input,
 .sign-info p,
 .sign-footer,
@@ -4464,11 +4438,6 @@ textarea,
 .camera-viewport,
 .player-progress {
   background: #f4effb;
-}
-.camera-hand {
-  color: var(--lavender-ink);
-  background: var(--soft-lavender);
-  border-color: #cbb5f1;
 }
 .answer-options button,
 .answer-options button > span {
@@ -5378,7 +5347,6 @@ a[href]:active {
   flex: 0 0 132px;
 }
 .track-select .custom-select,
-.camera-controls .custom-select,
 .catalog-filters .custom-select {
   width: 100%;
 }
@@ -5429,15 +5397,6 @@ a[href]:active {
 .compact-translator .history-hint {
   justify-content: flex-start;
   margin-top: 18px;
-}
-.compact-translator .camera-controls {
-  padding-block: 16px;
-}
-.compact-translator .camera-placeholder h3 {
-  margin: 12px 0 8px;
-}
-.compact-translator .camera-hand {
-  display: none;
 }
 .translator-page-actions {
   margin-top: 0;

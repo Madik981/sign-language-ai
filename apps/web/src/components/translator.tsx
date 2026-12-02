@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {
   Camera,
   CameraOff,
+  RotateCcw,
   ShieldCheck,
   ScanLine,
   ArrowRightLeft,
@@ -42,9 +43,10 @@ export function Translator() {
     notify,
   } = useApp();
   const [direction, setDirection] = useState<'forward' | 'reverse'>('forward');
-  const [cameraState, setCameraState] = useState<'off' | 'requesting' | 'on'>('off'),
+  const [cameraState, setCameraState] = useState<'off' | 'requesting' | 'switching' | 'on'>('off'),
     [cameraError, setCameraError] = useState(''),
-    [facing, setFacing] = useState<'user' | 'environment'>('user'),
+    [cameraDevices, setCameraDevices] = useState<string[]>([]),
+    [mirrored, setMirrored] = useState(true),
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false),
     [present, setPresent] = useState(false),
@@ -54,6 +56,7 @@ export function Translator() {
   const video = useRef<HTMLVideoElement>(null),
     handOverlay = useRef<HTMLCanvasElement>(null),
     stream = useRef<MediaStream | null>(null),
+    activeCamera = useRef<string | undefined>(undefined),
     sound = useRef<AudioContext | null>(null),
     generation = useRef(0),
     undo = useRef<Record<Locale, TranslationDraft[]>>({ kk: [], ru: [] }),
@@ -107,11 +110,34 @@ export function Translator() {
       document.removeEventListener('visibilitychange', onHidden);
     };
   }, []);
-  async function startCamera() {
+  useEffect(() => {
+    if (cameraState !== 'on') return;
+    const media = navigator.mediaDevices;
+    if (!media.enumerateDevices) return;
+    let active = true;
+    async function refreshCameras() {
+      const devices = await media.enumerateDevices().catch(() => []);
+      if (active) {
+        setCameraDevices(
+          devices
+            .filter(({ kind, deviceId }) => kind === 'videoinput' && deviceId)
+            .map(({ deviceId }) => deviceId),
+        );
+      }
+    }
+    void refreshCameras();
+    media.addEventListener('devicechange', refreshCameras);
+    return () => {
+      active = false;
+      media.removeEventListener('devicechange', refreshCameras);
+    };
+  }, [cameraState]);
+  async function startCamera(deviceId?: string) {
     stopCamera();
     setCameraError('');
     const request = ++generation.current;
-    setCameraState('requesting');
+    setCameraState(deviceId ? 'switching' : 'requesting');
+    if (!deviceId) setCameraDevices([]);
     try {
       if (!navigator.mediaDevices?.getUserMedia)
         throw new Error(
@@ -127,7 +153,11 @@ export function Translator() {
       }
       const current = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }),
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
       });
       if (generation.current !== request) {
         current.getTracks().forEach((t) => t.stop());
@@ -142,7 +172,12 @@ export function Translator() {
         current.getTracks().forEach((t) => t.stop());
         return;
       }
-      current.getVideoTracks()[0].addEventListener('ended', () => {
+      const camera = current.getVideoTracks()[0];
+      const settings = camera.getSettings();
+      activeCamera.current = settings.deviceId ?? deviceId;
+      setMirrored(settings.facingMode !== 'environment');
+      camera.addEventListener('ended', () => {
+        if (generation.current !== request) return;
         stopCamera();
         setCameraError(
           t(
@@ -162,14 +197,25 @@ export function Translator() {
               'Доступ к камере запрещён. Разрешите его в браузере или используйте текст.',
               'Камераға рұқсат жоқ. Браузерде рұқсат беріңіз немесе мәтінді пайдаланыңыз.',
             )
-          : name === 'NotFoundError'
+          : deviceId
             ? t(
-                'Камера не найдена. Подключите её или продолжите текстом.',
-                'Камера табылмады. Оны қосыңыз немесе мәтінмен жалғастырыңыз.',
+                'Не удалось переключить камеру. Попробуйте включить её снова.',
+                'Камераны ауыстыру мүмкін болмады. Оны қайта қосып көріңіз.',
               )
-            : (e as Error).message,
+            : name === 'NotFoundError'
+              ? t(
+                  'Камера не найдена. Подключите её или продолжите текстом.',
+                  'Камера табылмады. Оны қосыңыз немесе мәтінмен жалғастырыңыз.',
+                )
+              : (e as Error).message,
       );
     }
+  }
+  function switchCamera() {
+    if (cameraState !== 'on' || cameraDevices.length < 2) return;
+    const current = cameraDevices.indexOf(activeCamera.current ?? cameraDevices[0]);
+    const next = cameraDevices[(current + 1) % cameraDevices.length];
+    void startCamera(next);
   }
   function updateDraft(value: string) {
     rememberDraft();
@@ -296,21 +342,18 @@ export function Translator() {
                 autoPlay
                 muted
                 playsInline
-                className={facing === 'user' ? 'mirrored' : ''}
+                className={mirrored ? 'mirrored' : ''}
                 aria-label={t('Локальное превью камеры', 'Камераның жергілікті көрінісі')}
               />
               {cameraState === 'on' && (
                 <canvas
                   ref={handOverlay}
-                  className={facing === 'user' ? 'hand-overlay mirrored' : 'hand-overlay'}
+                  className={mirrored ? 'hand-overlay mirrored' : 'hand-overlay'}
                   aria-hidden="true"
                 />
               )}
-              {cameraState !== 'on' && (
+              {(cameraState === 'off' || cameraState === 'requesting') && (
                 <div className="camera-placeholder">
-                  <div className="camera-hand">
-                    <Hand size={60} />
-                  </div>
                   <h3>{t('Распознавание жестов', 'Ымдарды тану')}</h3>
                   <p id="camera-processing">
                     {t(
@@ -334,49 +377,54 @@ export function Translator() {
                       {t('Отменить', 'Бас тарту')}
                     </button>
                   )}
+                  {cameraError && <ErrorBox message={cameraError} />}
                 </div>
               )}
               {cameraState === 'on' && (
                 <>
-                  <div className="camera-frame" />
-                  <span className="camera-live">
-                    <span />
-                    {t('Камера включена', 'Камера қосулы')}
-                  </span>
-                  <button className="camera-stop button" onClick={stopCamera}>
-                    <CameraOff size={17} />
-                    {t('Остановить', 'Тоқтату')}
-                  </button>
+                  <div className="camera-frame" aria-hidden="true" />
+                  <LiveSigns
+                    key={`${generation.current}:${track}:${outputLocale}`}
+                    video={video}
+                    overlay={handOverlay}
+                    sound={sound}
+                    track={track}
+                    locale={outputLocale}
+                    onCommit={appendSign}
+                  />
                 </>
               )}
+              {cameraState === 'switching' && (
+                <div className="camera-placeholder" role="status">
+                  {t('Переключаем камеру…', 'Камера ауыстырылуда…')}
+                </div>
+              )}
+              {(cameraState === 'on' || cameraState === 'switching') && (
+                <div className="camera-actions">
+                  {cameraDevices.length > 1 && (
+                    <button
+                      type="button"
+                      className="camera-action"
+                      onClick={switchCamera}
+                      aria-disabled={cameraState === 'switching'}
+                      aria-label={t('Переключить камеру', 'Камераны ауыстыру')}
+                      title={t('Переключить камеру', 'Камераны ауыстыру')}
+                    >
+                      <RotateCcw size={22} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="camera-action"
+                    onClick={stopCamera}
+                    aria-label={t('Выключить камеру', 'Камераны өшіру')}
+                    title={t('Выключить камеру', 'Камераны өшіру')}
+                  >
+                    <CameraOff size={21} />
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="camera-controls">
-              <label>
-                {t('Камера', 'Камера')}
-                <Select
-                  value={facing}
-                  onChange={(value) => {
-                    stopCamera();
-                    setFacing(value as 'user' | 'environment');
-                  }}
-                >
-                  <option value="user">{t('Фронтальная', 'Алдыңғы')}</option>
-                  <option value="environment">{t('Задняя', 'Артқы')}</option>
-                </Select>
-              </label>
-            </div>
-            {cameraError && <ErrorBox message={cameraError} />}
-            {cameraState === 'on' && (
-              <LiveSigns
-                key={track + outputLocale}
-                video={video}
-                overlay={handOverlay}
-                sound={sound}
-                track={track}
-                locale={outputLocale}
-                onCommit={appendSign}
-              />
-            )}
           </section>
           <section className="panel output-panel">
             <div className="panel-header">

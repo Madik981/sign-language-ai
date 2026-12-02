@@ -44,10 +44,7 @@ function drawLandmarks(
 
 export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Props) {
   const { t } = useApp();
-  const [state, setState] = useState<'off' | 'starting' | 'on'>('off');
-  const [error, setError] = useState('');
-  const [last, setLast] = useState<RecognitionToken | null>(null);
-  const [preview, setPreview] = useState('');
+  const [error, setError] = useState<{ message: string; retry?: boolean } | null>(null);
   const session = useRef(0);
   const socket = useRef<WebSocket | null>(null);
   const playing = useRef<AudioBufferSourceNode | null>(null);
@@ -55,7 +52,6 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
   const landmarkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const commit = useRef(onCommit);
   commit.current = onCommit;
-  const previewUrl = useRef('');
   function clearLandmarks() {
     const surface = overlay.current;
     surface?.getContext('2d')?.clearRect(0, 0, surface.width, surface.height);
@@ -69,8 +65,6 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
     socket.current = null;
     playing.current?.stop();
     playing.current = null;
-    URL.revokeObjectURL(previewUrl.current);
-    previewUrl.current = '';
   }
   useEffect(() => {
     const timerId = setTimeout(() => void start(), 0);
@@ -79,27 +73,21 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
       release();
     };
   }, []);
-  function stop() {
-    release();
-    setState('off');
-    setLast(null);
-    setPreview('');
-  }
   async function start() {
-    stop();
-    setError('');
+    release();
+    setError(null);
     const run = session.current;
     function fail() {
       if (session.current !== run) return;
-      stop();
-      setError(
-        t(
+      release();
+      setError({
+        message: t(
           'Сервис распознавания недоступен. Попробуйте снова.',
           'Тану сервисі қолжетімсіз. Қайта қосып көріңіз.',
         ),
-      );
+        retry: true,
+      });
     }
-    setState('starting');
     try {
       const audio = sound.current;
       const result = await api<{ ticket?: string }>('recognition/attempts', {
@@ -117,7 +105,6 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(url);
       socket.current = ws;
-      ws.binaryType = 'blob';
       ws.onopen = () => ws.send(JSON.stringify({ ticket: result.ticket }));
       ws.onerror = fail;
       ws.onclose = fail;
@@ -150,18 +137,8 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
       }
       let audioVersion = 0;
       ws.onmessage = async ({ data }) => {
-        if (run !== session.current) return;
-        if (data instanceof Blob) {
-          URL.revokeObjectURL(previewUrl.current);
-          previewUrl.current = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
-          setPreview(previewUrl.current);
-          return;
-        }
+        if (run !== session.current || typeof data !== 'string') return;
         const message = JSON.parse(data);
-        if (message.type === 'preview_missing') {
-          setError(t('Образец не установлен.', 'Бейне үлгісі орнатылмаған.'));
-          return;
-        }
         if (overlay.current && Array.isArray(message.hands)) {
           clearTimeout(landmarkTimer.current);
           const remaining = capturedAt + landmarkLifetimeMs - performance.now();
@@ -172,18 +149,13 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
             clearLandmarks();
           }
         }
-        if (message.type === 'ready') setState('on');
         timer.current = setTimeout(capture, Math.max(0, 1000 / 24 - (performance.now() - sent)));
         if (message.type !== 'token_committed' || !commit.current(message.token)) return;
-        setLast(message.preview ? message.token : null);
         const version = ++audioVersion;
         if (!message.audio) {
-          setError(
-            t(
-              'Для озвучки установите пакет медиа (npm run media:pull).',
-              'Дыбыстау үшін медиа пакетін орнатыңыз (npm run media:pull).',
-            ),
-          );
+          setError({
+            message: t('Озвучка для этого жеста недоступна.', 'Бұл ымның дыбысталуы қолжетімсіз.'),
+          });
           return;
         }
         try {
@@ -197,9 +169,12 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
           source.connect(audio.destination);
           source.start();
           playing.current = source;
+          setError(null);
         } catch {
           if (run === session.current)
-            setError(t('Не удалось воспроизвести звук.', 'Аудионы ойнату мүмкін болмады.'));
+            setError({
+              message: t('Не удалось воспроизвести звук.', 'Аудионы ойнату мүмкін болмады.'),
+            });
         }
       };
     } catch {
@@ -207,31 +182,10 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
     }
   }
 
+  if (!error) return null;
   return (
-    <div className="camera-controls">
-      {state === 'off' ? (
-        error && (
-          <button className="button button-outline" onClick={() => void start()}>
-            {t('Повторить подключение', 'Қайта қосылу')}
-          </button>
-        )
-      ) : (
-        <p role="status">
-          {state === 'starting'
-            ? t('Подключаем распознавание…', 'Тану сервисіне қосылуда…')
-            : t('Распознавание включено', 'Ымдарды тану қосулы')}
-        </p>
-      )}
-      {last && (
-        <button
-          className="button button-outline"
-          onClick={() => socket.current?.send(JSON.stringify({ preview: last.signId }))}
-        >
-          {t('Образец', 'Ым үлгісі')} · {last.text}
-        </button>
-      )}
-      {preview && <video src={preview} controls playsInline style={{ width: '100%' }} />}
-      {error && <ErrorBox message={error} />}
+    <div className="camera-feedback">
+      <ErrorBox message={error.message} retry={error.retry ? () => void start() : undefined} />
     </div>
   );
 }
