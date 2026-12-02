@@ -9,6 +9,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  ForbiddenException,
   ConflictException,
   NotFoundException,
   UseGuards,
@@ -58,22 +59,23 @@ const readItem = z.union([
   z.string().regex(/^sign:[a-z0-9-]{1,100}$/),
   z.string().regex(/^quests:(daily|weekly):\d{4}-\d{2}-\d{2}$/),
 ]);
-export type UserRequest = Request & { userId: string };
+type SessionUser = { id: string; role: 'learner' | 'editor' | 'reviewer' };
+export type UserRequest = Request & { userId: string; role: SessionUser['role'] };
 @Injectable()
 export class Identity {
   constructor(private readonly db: Db) {}
-  async identify(req: Request): Promise<string | null> {
+  async identify(req: Request): Promise<SessionUser | null> {
     const token = req.cookies?.signa_session;
     if (typeof token !== 'string' || token.length !== 64) return null;
     const { rows } = await this.db.query(
-      'SELECT user_id FROM app.auth_sessions WHERE token_hash=$1 AND expires_at>now()',
+      'SELECT u.id,u.role FROM app.auth_sessions s JOIN app.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()',
       [hashToken(token)],
     );
-    return rows[0]?.user_id || null;
+    return (rows[0] as SessionUser) ?? null;
   }
   async profile(id: string) {
     const { rows } = await this.db.query(
-      'SELECT u.id,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
+      'SELECT u.id,u.role,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
       [id],
     );
     if (!rows[0]) throw new UnauthorizedException('Войдите в аккаунт');
@@ -111,9 +113,18 @@ export class AuthGuard implements CanActivate {
   constructor(private readonly identity: Identity) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<UserRequest>();
-    const id = await this.identity.identify(req);
-    if (!id) throw new UnauthorizedException('Войдите в аккаунт');
-    req.userId = id;
+    const user = await this.identity.identify(req);
+    if (!user) throw new UnauthorizedException('Войдите в аккаунт');
+    req.userId = user.id;
+    req.role = user.role;
+    return true;
+  }
+}
+@Injectable()
+export class EditorGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (context.switchToHttp().getRequest<UserRequest>().role !== 'editor')
+      throw new ForbiddenException('Для работы с черновиками нужна роль редактора');
     return true;
   }
 }

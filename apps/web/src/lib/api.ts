@@ -8,6 +8,7 @@ export type UiNotifications = {
 };
 export type User = {
   id: string;
+  role: 'learner' | 'editor' | 'reviewer';
   display_name: string;
   email: string;
   ui_locale: Locale;

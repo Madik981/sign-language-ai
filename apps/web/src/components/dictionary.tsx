@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Search, Hand, ArrowUpRight, VideoOff, Info, FilterX, Play } from './icons';
 import { useApp } from './provider';
 import { Select } from './select';
@@ -10,7 +11,7 @@ import { NewIndicator } from './new-indicator';
 import { SectionIcon } from './section-icon';
 import { api, type Sign, type Track } from '@/lib/api';
 export function Dictionary() {
-  const { t, locale, track, setTrack, isUnread, markRead } = useApp(),
+  const { t, locale, track, setTrack, isUnread, markRead, user } = useApp(),
     params = useSearchParams();
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(params.get('category') || 'all'),
@@ -66,7 +67,13 @@ export function Dictionary() {
             )}
           </p>
         </div>
-        <span className="pill">{t('Подготовка контента', 'Мазмұн дайындау')}</span>
+        {user?.role === 'editor' ? (
+          <Link className="button button-outline editor-entry" href="/dictionary/editor">
+            {t('Управление черновиками', 'Жобаларды басқару')} <ArrowUpRight size={16} />
+          </Link>
+        ) : (
+          <span className="pill">{t('Подготовка контента', 'Мазмұн дайындау')}</span>
+        )}
       </div>
       <div className="catalog-filters">
         <label className="search-input">

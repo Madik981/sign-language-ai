@@ -1841,6 +1841,12 @@ a {
   background: #e1eacc;
   color: #83945c;
 }
+.catalog-banner:has(.editor-entry) {
+  flex-wrap: wrap;
+}
+.catalog-banner:has(.editor-entry) > div:nth-child(2) {
+  flex: 1 1 220px;
+}
 .catalog-filters {
   display: flex;
   gap: 12px;

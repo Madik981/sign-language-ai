@@ -766,6 +766,139 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       });
       assert.equal(r.status, 401);
     });
+    const draftPath = 'editor/drafts';
+    const fields = {
+      labels: { ru: 'Тестовая фраза', kk: 'Сынақ тіркесі' },
+      description: { ru: 'Контекст фразы', kk: 'Тіркестің мәнмәтіні' },
+      category: 'daily',
+      kind: 'phrase',
+      sign_language: 'krsl',
+    };
+    const draftRequests = [
+      [draftPath, 'GET'],
+      [draftPath, 'POST', fields],
+      [draftPath + '/hello', 'PUT', { ...fields, revision: 1 }],
+      [draftPath + '/hello', 'DELETE', { revision: 1 }],
+    ];
+    await t.test('guest receives 401 on every editor endpoint', async () => {
+      for (const [path, method, body] of draftRequests) {
+        assert.equal((await call(path, { method, body })).status, 401);
+      }
+    });
+    await t.test('learner receives 403 on every editor endpoint', async () => {
+      assert.equal(a.body.role, 'learner');
+      for (const [path, method, body] of draftRequests) {
+        assert.equal(
+          (await call(path, { method, body, cookie: a.cookie, headers: { 'X-Role': 'editor' } }))
+            .status,
+          403,
+        );
+      }
+      assert.equal(
+        (await call('profile', { method: 'PATCH', cookie: a.cookie, body: { role: 'editor' } }))
+          .status,
+        400,
+      );
+    });
+    await t.test(
+      'editor manages drafts and cannot publish or change reviewed content',
+      async () => {
+        const cookie = b.cookie;
+        let id;
+        try {
+          await pool.query("UPDATE app.users SET role='editor' WHERE id=$1", [b.body.id]);
+          assert.equal((await call('auth/me', { cookie })).body.role, 'editor');
+          for (const extra of [
+            { status: 'published' },
+            { reviewed_by: b.body.id },
+            { video_url: '/video.mp4' },
+          ]) {
+            assert.equal(
+              (await call(draftPath, { method: 'POST', cookie, body: { ...fields, ...extra } }))
+                .status,
+              400,
+            );
+          }
+          const created = await call(draftPath, { method: 'POST', cookie, body: fields });
+          assert.equal(created.status, 201);
+          id = created.body.id;
+          const path = draftPath + '/' + id;
+          assert.equal(created.body.status, 'draft');
+          assert.equal(created.body.reviewed_by, null);
+          const list = await call(draftPath, { cookie });
+          assert.equal(list.status, 200);
+          assert.ok(list.body.items.some((d) => d.id === id));
+          const edit = {
+            ...fields,
+            labels: { ...fields.labels, ru: 'Обновлённая фраза' },
+            revision: created.body.revision,
+          };
+          const changed = await call(path, { method: 'PUT', cookie, body: edit });
+          assert.equal(changed.status, 200);
+          assert.deepEqual(changed.body.labels, edit.labels);
+          assert.equal(changed.body.status, 'draft');
+          assert.equal((await call(path, { method: 'PUT', cookie, body: edit })).status, 409);
+          assert.equal(
+            (await call(path, { method: 'DELETE', cookie, body: { revision: edit.revision } }))
+              .status,
+            409,
+          );
+          const revision = changed.body.revision;
+          assert.equal(
+            (
+              await call(path, {
+                method: 'PUT',
+                cookie,
+                body: { ...edit, revision, status: 'published' },
+              })
+            ).status,
+            400,
+          );
+          assert.equal(
+            (
+              await call('phrasebook/search', {
+                method: 'POST',
+                body: { text: edit.labels.ru, locale: 'ru', sign_language: 'krsl' },
+              })
+            ).body.status,
+            'unsupported',
+          );
+          assert.equal(
+            (await call(path, { method: 'DELETE', cookie, body: { revision } })).status,
+            200,
+          );
+          assert.equal((await call('signs/' + id)).status, 404);
+
+          const published = await call(draftPath, { method: 'POST', cookie, body: fields });
+          assert.equal(published.status, 201);
+          id = published.body.id;
+          await pool.query(
+            "UPDATE app.signs SET status='published', reviewed_by=$2, video_url='/test.mp4' WHERE id=$1",
+            [id, b.body.id],
+          );
+          assert.ok(!(await call(draftPath, { cookie })).body.items.some((d) => d.id === id));
+          assert.equal(
+            (
+              await call(draftPath + '/' + id, {
+                method: 'PUT',
+                cookie,
+                body: { ...edit, revision: 1 },
+              })
+            ).status,
+            409,
+          );
+          assert.equal(
+            (await call(draftPath + '/' + id, { method: 'DELETE', cookie, body: { revision: 1 } }))
+              .status,
+            409,
+          );
+        } finally {
+          if (id) await pool.query('DELETE FROM app.signs WHERE id=$1', [id]);
+          await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+        }
+        assert.equal((await call(draftPath, { cookie })).status, 403);
+      },
+    );
     await t.test('logout invalidates the old session', async () => {
       await call('auth/logout', { method: 'POST', cookie: b.cookie });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);

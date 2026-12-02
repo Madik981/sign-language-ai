@@ -32,7 +32,10 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       className={`modal ${wide ? 'wide' : ''}`}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onPointerDown={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         backdropPress.current =
