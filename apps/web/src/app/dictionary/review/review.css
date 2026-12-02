@@ -1,0 +1,63 @@
+.review-queue .draft-actions {
+  justify-content: flex-end;
+}
+.review-media {
+  min-width: 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #faf8fd;
+}
+.review-media-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.review-media-header h3 {
+  font-size: var(--text-14);
+  font-weight: 750;
+}
+.review-media .review-media-empty {
+  margin: 0;
+  padding: 12px;
+}
+.review-form .review-video {
+  display: block;
+  margin: 0;
+  width: 100%;
+  max-height: min(310px, 42dvh);
+  background: var(--ink);
+}
+.review-copy p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0 0;
+  line-height: 1.65;
+}
+.review-copy strong {
+  overflow-wrap: anywhere;
+}
+.review-form .review-confirm {
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.review-form .review-confirm input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: var(--green);
+}
+.review-form .review-feedback {
+  padding: 13px 15px;
+  border: 1px solid var(--soft-peach);
+  border-radius: 14px;
+  background: #fff5ee;
+}
+.review-feedback .draft-field-heading > svg {
+  color: var(--peach-ink);
+}

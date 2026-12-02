@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Search, Hand, ArrowUpRight, VideoOff, Info, FilterX, Play } from './icons';
 import { useApp } from './provider';
 import { Select } from './select';
@@ -10,7 +11,7 @@ import { NewIndicator } from './new-indicator';
 import { SectionIcon } from './section-icon';
 import { api, type Sign, type Track } from '@/lib/api';
 export function Dictionary() {
-  const { t, locale, track, setTrack, isUnread, markRead } = useApp(),
+  const { t, locale, track, setTrack, isUnread, markRead, user } = useApp(),
     params = useSearchParams();
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(params.get('category') || 'all'),
@@ -61,12 +62,22 @@ export function Dictionary() {
           <strong>{t('Словарь растёт вместе с нами', 'Сөздік бізбен бірге өсіп келеді')}</strong>
           <p>
             {t(
-              'Сейчас это черновики значений. Жесты и видео будут доступны после проверки носителями языка.',
-              'Қазір бұл — мағыналардың жобалары. Ымдар мен бейнелер тіл иелерінің тексеруінен кейін қолжетімді болады.',
+              'Эталонные видео появляются в карточках после языковой проверки.',
+              'Үлгі бейнелер карточкаларда тілдік тексеруден кейін пайда болады.',
             )}
           </p>
         </div>
-        <span className="pill">{t('Подготовка контента', 'Мазмұн дайындау')}</span>
+        {user?.role === 'editor' ? (
+          <Link className="button button-outline editor-entry" href="/dictionary/editor">
+            {t('Управление черновиками', 'Жобаларды басқару')} <ArrowUpRight size={16} />
+          </Link>
+        ) : user?.role === 'reviewer' ? (
+          <Link className="button button-outline editor-entry" href="/dictionary/review">
+            {t('Языковая проверка', 'Тілдік тексеру')} <ArrowUpRight size={16} />
+          </Link>
+        ) : (
+          <span className="pill">{t('Подготовка контента', 'Мазмұн дайындау')}</span>
+        )}
       </div>
       <div className="catalog-filters">
         <label className="search-input">
@@ -204,8 +215,17 @@ export function Dictionary() {
               <div className="sign-footer">
                 <span>{categories.find((c) => c[0] === s.category)?.[1]}</span>
                 <span>
-                  <VideoOff size={13} />
-                  {t('Видео готовится', 'Бейне дайындалуда')}
+                  {s.status === 'published' && s.video_url ? (
+                    <>
+                      <Play size={13} />
+                      {t('Эталонное видео', 'Үлгі бейне')}
+                    </>
+                  ) : (
+                    <>
+                      <VideoOff size={13} />
+                      {t('Видео готовится', 'Бейне дайындалуда')}
+                    </>
+                  )}
                 </span>
               </div>
             </button>

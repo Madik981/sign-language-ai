@@ -26,11 +26,13 @@ function optionText(node: ReactNode): string {
 
 /** Select-only combobox: focus stays on the trigger, options render above clipping containers. */
 export function Select({
+  label,
   value,
   onChange,
   disabled = false,
   children,
 }: {
+  label?: string;
   value: string | number;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -55,6 +57,8 @@ export function Select({
   const search = useRef({ text: '', time: 0 });
   const id = useId();
   const isOpen = open && !disabled;
+  // Keep menus inside the modal's top layer and focus boundary.
+  const portalRoot = isOpen ? (trigger.current?.closest('dialog') ?? document.body) : null;
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
@@ -117,6 +121,7 @@ export function Select({
         type="button"
         className="select-trigger"
         role="combobox"
+        aria-label={label}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -192,7 +197,7 @@ export function Select({
         <span>{options[selected]?.label}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
-      {isOpen &&
+      {portalRoot &&
         createPortal(
           <div
             ref={menu}
@@ -221,7 +226,7 @@ export function Select({
               </div>
             ))}
           </div>,
-          document.body,
+          portalRoot,
         )}
     </span>
   );

@@ -17,6 +17,22 @@ export function parse<T>(schema: z.ZodType<T>, body: unknown): T {
 }
 export const locale = z.enum(['ru', 'kk']);
 export const track = z.enum(['rsl', 'krsl']);
+export const signRevision = z.number().int().positive().max(2147483647);
+export const referenceVideo = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    if (/[\\\s\x00-\x1f\x7f]/.test(value)) return false;
+    if (value.startsWith('/')) return /^\/[^/]/.test(value);
+    if (!value.startsWith('https://')) return false;
+    try {
+      const url = new URL(value);
+      return Boolean(url.hostname && !url.username && !url.password);
+    } catch {
+      return false;
+    }
+  }, 'Укажите HTTPS-ссылку или путь к видео на сайте');
 export function uuid(value: string) {
   return parse(z.uuid(), value);
 }

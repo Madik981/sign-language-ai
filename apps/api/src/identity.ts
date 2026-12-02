@@ -9,6 +9,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  ForbiddenException,
   ConflictException,
   NotFoundException,
   UseGuards,
@@ -16,6 +17,7 @@ import {
   ExecutionContext,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Reflector } from '@nestjs/core';
 import { Request, Response } from 'express';
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -58,22 +60,24 @@ const readItem = z.union([
   z.string().regex(/^sign:[a-z0-9-]{1,100}$/),
   z.string().regex(/^quests:(daily|weekly):\d{4}-\d{2}-\d{2}$/),
 ]);
-export type UserRequest = Request & { userId: string };
+export const adminAccess = Reflector.createDecorator<'shared' | 'exclusive'>();
+type SessionUser = { id: string; role: 'learner' | 'editor' | 'reviewer' | 'admin' };
+export type UserRequest = Request & { userId: string; role: SessionUser['role'] };
 @Injectable()
 export class Identity {
   constructor(private readonly db: Db) {}
-  async identify(req: Request): Promise<string | null> {
+  async identify(req: Request): Promise<SessionUser | null> {
     const token = req.cookies?.signa_session;
     if (typeof token !== 'string' || token.length !== 64) return null;
     const { rows } = await this.db.query(
-      'SELECT user_id FROM app.auth_sessions WHERE token_hash=$1 AND expires_at>now()',
+      'SELECT u.id,u.role FROM app.auth_sessions s JOIN app.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()',
       [hashToken(token)],
     );
-    return rows[0]?.user_id || null;
+    return (rows[0] as SessionUser) ?? null;
   }
   async profile(id: string) {
     const { rows } = await this.db.query(
-      'SELECT u.id,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
+      'SELECT u.id,u.role,u.email,u.display_name,u.created_at,p.ui_locale,p.output_locale,p.sign_language,p.save_history,p.daily_goal FROM app.users u JOIN app.user_preferences p ON p.user_id=u.id WHERE u.id=$1',
       [id],
     );
     if (!rows[0]) throw new UnauthorizedException('Войдите в аккаунт');
@@ -107,13 +111,54 @@ export class Identity {
   }
 }
 @Injectable()
-export class AuthGuard implements CanActivate {
-  constructor(private readonly identity: Identity) {}
+export class SessionAccessGuard implements CanActivate {
+  constructor(
+    private readonly identity: Identity,
+    private readonly reflector: Reflector,
+  ) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<UserRequest>();
-    const id = await this.identity.identify(req);
-    if (!id) throw new UnauthorizedException('Войдите в аккаунт');
-    req.userId = id;
+    const user = await this.identity.identify(req);
+    const access = this.reflector.getAllAndOverride(adminAccess, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (access === 'exclusive' && !user) throw new UnauthorizedException('Войдите в аккаунт');
+    if (access === 'exclusive' && user?.role !== 'admin')
+      throw new ForbiddenException('Нужна роль администратора');
+    if (!access && user?.role === 'admin')
+      throw new ForbiddenException({
+        code: 'admin_only_session',
+        message: 'Администратору доступно только управление аккаунтами',
+      });
+    if (user) {
+      req.userId = user.id;
+      req.role = user.role;
+    }
+    return true;
+  }
+}
+@Injectable()
+export class AuthGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (!context.switchToHttp().getRequest<UserRequest>().userId)
+      throw new UnauthorizedException('Войдите в аккаунт');
+    return true;
+  }
+}
+@Injectable()
+export class EditorGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (context.switchToHttp().getRequest<UserRequest>().role !== 'editor')
+      throw new ForbiddenException('Для работы с черновиками нужна роль редактора');
+    return true;
+  }
+}
+@Injectable()
+export class ReviewerGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (context.switchToHttp().getRequest<UserRequest>().role !== 'reviewer')
+      throw new ForbiddenException('Для языковой проверки нужна роль проверяющего');
     return true;
   }
 }
@@ -166,6 +211,7 @@ export class IdentityController {
     return this.identity.profile(rows[0].id);
   }
   @Post('auth/logout')
+  @adminAccess('shared')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     if (typeof req.cookies?.signa_session === 'string')
       await this.db.query('DELETE FROM app.auth_sessions WHERE token_hash=$1', [
@@ -180,6 +226,7 @@ export class IdentityController {
     return { ok: true };
   }
   @Get('auth/me')
+  @adminAccess('shared')
   @UseGuards(AuthGuard)
   me(@Req() req: UserRequest) {
     return this.identity.profile(req.userId);

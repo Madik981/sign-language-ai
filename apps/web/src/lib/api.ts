@@ -8,6 +8,7 @@ export type UiNotifications = {
 };
 export type User = {
   id: string;
+  role: 'learner' | 'editor' | 'reviewer' | 'admin';
   display_name: string;
   email: string;
   ui_locale: Locale;
@@ -40,6 +41,7 @@ export type Sign = {
   sign_language: Track;
   version: string;
 };
+export type SignDraft = Sign & { revision: number; review_note: string | null };
 export type Progress = {
   completed: string[];
   xp: number;
@@ -115,6 +117,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new ApiError('Нет соединения с сервером. Проверьте подключение и повторите.', 0);
   }
   const body = await response.json().catch(() => ({ message: 'Сервер временно недоступен' }));
+  if (response.status === 403 && body?.code === 'admin_only_session') {
+    window.dispatchEvent(new Event('qolym:session-changed'));
+  }
   if (!response.ok)
     throw new ApiError(
       typeof body.message === 'string' ? body.message : 'Не удалось выполнить запрос',

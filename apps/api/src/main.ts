@@ -6,7 +6,17 @@ import { json, Request, Response, NextFunction } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Db } from './db';
-import { Identity, IdentityController, AuthGuard } from './identity';
+import {
+  Identity,
+  IdentityController,
+  AuthGuard,
+  EditorGuard,
+  ReviewerGuard,
+  SessionAccessGuard,
+} from './identity';
+import { AccountsController } from './accounts';
+import { DictionaryDraftsController } from './dictionary-drafts';
+import { DictionaryReviewController } from './dictionary-review';
 import { CatalogController } from './catalog';
 import { TranslationController } from './translation';
 import { LearningController } from './learning';
@@ -33,12 +43,23 @@ class HealthController {
   imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 180 }])],
   controllers: [
     HealthController,
+    AccountsController,
     IdentityController,
     CatalogController,
+    DictionaryDraftsController,
+    DictionaryReviewController,
     TranslationController,
     LearningController,
   ],
-  providers: [Db, Identity, AuthGuard, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    Db,
+    Identity,
+    AuthGuard,
+    EditorGuard,
+    ReviewerGuard,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: SessionAccessGuard },
+  ],
 })
 class AppModule {}
 async function bootstrap() {

@@ -766,6 +766,363 @@ test('Qolym API integration with PostgreSQL', async (t) => {
       });
       assert.equal(r.status, 401);
     });
+    const draftPath = 'editor/drafts';
+    const fields = {
+      labels: { ru: 'Тестовая фраза', kk: 'Сынақ тіркесі' },
+      description: { ru: 'Контекст фразы', kk: 'Тіркестің мәнмәтіні' },
+      category: 'daily',
+      kind: 'phrase',
+      sign_language: 'krsl',
+    };
+    const draftRequests = [
+      [draftPath, 'GET'],
+      [draftPath, 'POST', fields],
+      [draftPath + '/hello', 'PUT', { ...fields, revision: 1 }],
+      [draftPath + '/hello', 'DELETE', { revision: 1 }],
+    ];
+    await t.test('guest receives 401 on every editor endpoint', async () => {
+      for (const [path, method, body] of draftRequests) {
+        assert.equal((await call(path, { method, body })).status, 401);
+      }
+    });
+    await t.test('learner receives 403 on every editor endpoint', async () => {
+      assert.equal(a.body.role, 'learner');
+      for (const [path, method, body] of draftRequests) {
+        assert.equal(
+          (await call(path, { method, body, cookie: a.cookie, headers: { 'X-Role': 'editor' } }))
+            .status,
+          403,
+        );
+      }
+      assert.equal(
+        (await call('profile', { method: 'PATCH', cookie: a.cookie, body: { role: 'editor' } }))
+          .status,
+        400,
+      );
+    });
+    await t.test(
+      'editor manages drafts and cannot publish or change reviewed content',
+      async () => {
+        const cookie = b.cookie;
+        let id;
+        try {
+          await pool.query("UPDATE app.users SET role='editor' WHERE id=$1", [b.body.id]);
+          assert.equal((await call('auth/me', { cookie })).body.role, 'editor');
+          for (const extra of [
+            { status: 'published' },
+            { reviewed_by: b.body.id },
+            { video_url: 'javascript:alert(1)' },
+            { video_url: '//example.test/video.mp4' },
+          ]) {
+            assert.equal(
+              (await call(draftPath, { method: 'POST', cookie, body: { ...fields, ...extra } }))
+                .status,
+              400,
+            );
+          }
+          const created = await call(draftPath, { method: 'POST', cookie, body: fields });
+          assert.equal(created.status, 201);
+          id = created.body.id;
+          const path = draftPath + '/' + id;
+          assert.equal(created.body.status, 'draft');
+          assert.equal(created.body.reviewed_by, null);
+          const list = await call(draftPath, { cookie });
+          assert.equal(list.status, 200);
+          assert.ok(list.body.items.some((d) => d.id === id));
+          const edit = {
+            ...fields,
+            labels: { ...fields.labels, ru: 'Обновлённая фраза' },
+            revision: created.body.revision,
+          };
+          const changed = await call(path, { method: 'PUT', cookie, body: edit });
+          assert.equal(changed.status, 200);
+          assert.deepEqual(changed.body.labels, edit.labels);
+          assert.equal(changed.body.status, 'draft');
+          assert.equal((await call(path, { method: 'PUT', cookie, body: edit })).status, 409);
+          assert.equal(
+            (await call(path, { method: 'DELETE', cookie, body: { revision: edit.revision } }))
+              .status,
+            409,
+          );
+          const revision = changed.body.revision;
+          assert.equal(
+            (
+              await call(path, {
+                method: 'PUT',
+                cookie,
+                body: { ...edit, revision, status: 'published' },
+              })
+            ).status,
+            400,
+          );
+          assert.equal(
+            (
+              await call('phrasebook/search', {
+                method: 'POST',
+                body: { text: edit.labels.ru, locale: 'ru', sign_language: 'krsl' },
+              })
+            ).body.status,
+            'unsupported',
+          );
+          assert.equal(
+            (await call(path, { method: 'DELETE', cookie, body: { revision } })).status,
+            200,
+          );
+          assert.equal((await call('signs/' + id)).status, 404);
+
+          const published = await call(draftPath, { method: 'POST', cookie, body: fields });
+          assert.equal(published.status, 201);
+          id = published.body.id;
+          await pool.query(
+            "UPDATE app.signs SET status='published', reviewed_by=$2, video_url='/test.mp4' WHERE id=$1",
+            [id, b.body.id],
+          );
+          assert.ok(!(await call(draftPath, { cookie })).body.items.some((d) => d.id === id));
+          assert.equal(
+            (
+              await call(draftPath + '/' + id, {
+                method: 'PUT',
+                cookie,
+                body: { ...edit, revision: 1 },
+              })
+            ).status,
+            409,
+          );
+          assert.equal(
+            (await call(draftPath + '/' + id, { method: 'DELETE', cookie, body: { revision: 1 } }))
+              .status,
+            409,
+          );
+        } finally {
+          if (id) await pool.query('DELETE FROM app.signs WHERE id=$1', [id]);
+          await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+        }
+        assert.equal((await call(draftPath, { cookie })).status, 403);
+      },
+    );
+    await t.test('only reviewer can return and publish a specific draft revision', async () => {
+      const queue = 'reviewer/drafts';
+      const reviewer = { cookie: a.cookie };
+      const editor = { cookie: b.cookie };
+      const promote = (id, role) =>
+        pool.query('UPDATE app.users SET role=$2 WHERE id=$1', [id, role]);
+      let id;
+      try {
+        assert.equal((await call(queue)).status, 401);
+        assert.equal((await call(queue, reviewer)).status, 403);
+        await promote(a.body.id, 'reviewer');
+        await promote(b.body.id, 'editor');
+        assert.equal((await call(queue, editor)).status, 403);
+        assert.equal((await call(draftPath, reviewer)).status, 403);
+        const draft = await call(draftPath, { ...editor, method: 'POST', body: fields });
+        assert.equal(draft.status, 201);
+        id = draft.body.id;
+        const decide = (body, session = {}) =>
+          call(queue + '/' + id + '/decision', { ...session, method: 'POST', body });
+        const publish = { action: 'publish', revision: draft.body.revision, confirmed: true };
+        assert.equal((await decide(publish)).status, 401);
+        assert.equal((await decide(publish, editor)).status, 403);
+        assert.equal((await decide({ ...publish, confirmed: false }, reviewer)).status, 400);
+        assert.equal((await decide(publish, reviewer)).status, 409);
+        const note = {
+          action: 'return',
+          revision: draft.body.revision,
+          note: 'Добавьте эталонное видео.',
+        };
+        assert.equal((await decide({ ...note, note: ' ' }, reviewer)).status, 400);
+        assert.equal((await decide(note, reviewer)).status, 201);
+        assert.ok(!(await call(queue, reviewer)).body.items.some((item) => item.id === id));
+        const returned = (await call(draftPath, editor)).body.items.find((item) => item.id === id);
+        assert.equal(returned.review_note, note.note);
+        assert.equal((await call('signs/' + id)).body.review_note, undefined);
+        const video_url = 'https://example.test/reference.mp4';
+        const updated = await call(draftPath + '/' + id, {
+          ...editor,
+          method: 'PUT',
+          body: { ...fields, revision: returned.revision, video_url },
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.body.review_note, null);
+        assert.equal((await call('signs/' + id)).body.video_url, null);
+        assert.ok((await call(queue, reviewer)).body.items.some((item) => item.id === id));
+        assert.equal((await decide(publish, reviewer)).status, 409);
+        const decision = { ...publish, revision: updated.body.revision };
+        const decisions = await Promise.all([
+          decide(decision, reviewer),
+          decide(decision, reviewer),
+        ]);
+        assert.deepEqual(decisions.map((response) => response.status).sort(), [201, 409]);
+        const published = (await call('signs/' + id)).body;
+        assert.equal(published.status, 'published');
+        assert.equal(published.video_url, video_url);
+        assert.equal(published.reviewed_by, a.body.id);
+        assert.ok(Date.parse(published.reviewed_at));
+        const lookup = await call('phrasebook/search', {
+          method: 'POST',
+          body: { text: fields.labels.ru, locale: 'ru', sign_language: 'krsl' },
+        });
+        assert.ok(lookup.body.items.some((item) => item.id === id));
+      } finally {
+        if (id) await pool.query('DELETE FROM app.signs WHERE id=$1', [id]);
+        await promote(a.body.id, 'learner');
+        await promote(b.body.id, 'learner');
+      }
+    });
+    await t.test('admin manages accounts and can only use account administration', async () => {
+      const path = 'admin/accounts';
+      assert.equal((await call(path)).status, 401);
+      for (const method of ['GET', 'PATCH', 'DELETE']) {
+        assert.equal(
+          (
+            await call(method === 'GET' ? path : path + '/' + a.body.id, {
+              method,
+              cookie: b.cookie,
+              body: method === 'PATCH' ? { role: 'admin' } : undefined,
+            })
+          ).status,
+          403,
+        );
+      }
+      await pool.query("UPDATE app.users SET role='admin' WHERE id=$1", [b.body.id]);
+      const options = { cookie: b.cookie };
+      try {
+        const list = await call(path, options);
+        assert.equal(list.status, 200);
+        assert.deepEqual(Object.keys(list.body.items[0]).sort(), [
+          'display_name',
+          'email',
+          'id',
+          'role',
+        ]);
+        for (const route of [
+          'courses',
+          'progress',
+          'signs',
+          'editor/drafts',
+          'translation-results',
+          'models/manifest',
+          'account/export',
+        ])
+          assert.equal((await call(route, options)).status, 403);
+        assert.equal((await call('account', { ...options, method: 'DELETE' })).status, 403);
+        for (const method of ['PATCH', 'DELETE'])
+          assert.equal(
+            (
+              await call(path + '/' + b.body.id, {
+                ...options,
+                method,
+                body: method === 'PATCH' ? { role: 'learner' } : undefined,
+              })
+            ).status,
+            409,
+          );
+        const fixture = await pool.query('SELECT email FROM app.users WHERE id=$1', [created[2]]);
+        const target = await call('auth/login', {
+          method: 'POST',
+          body: { email: fixture.rows[0].email, password: 'Test-password-2026' },
+        });
+        assert.equal(target.status, 201);
+        for (const role of ['reviewer', 'editor', 'admin', 'learner']) {
+          assert.equal(
+            (
+              await call(path + '/' + target.body.id, {
+                ...options,
+                method: 'PATCH',
+                body: { role },
+              })
+            ).status,
+            200,
+          );
+          assert.equal((await call('auth/me', { cookie: target.cookie })).body.role, role);
+          assert.equal(
+            (await call(path, { cookie: target.cookie })).status,
+            role === 'admin' ? 200 : 403,
+          );
+        }
+        assert.equal(
+          (
+            await call(path + '/' + target.body.id, {
+              ...options,
+              method: 'PATCH',
+              body: { role: 'invalid' },
+            })
+          ).status,
+          400,
+        );
+        const reviewed = randomUUID();
+        try {
+          await pool.query(
+            `INSERT INTO app.signs (id,sign_language,kind,category,labels,description,version,status,video_url,reviewed_by)
+             VALUES ($1,'rsl','word','daily',$2,$2,'test','published','/sample.mp4',$3)`,
+            [reviewed, { ru: 'Тест', kk: 'Сынақ' }, target.body.id],
+          );
+          assert.equal(
+            (await call(path + '/' + target.body.id, { ...options, method: 'DELETE' })).status,
+            200,
+          );
+          const card = (await call('signs/' + reviewed)).body;
+          assert.equal(card.status, 'draft');
+          assert.equal(card.reviewed_by, null);
+        } finally {
+          await pool.query('DELETE FROM app.signs WHERE id=$1', [reviewed]);
+        }
+        assert.equal((await call('auth/me', { cookie: target.cookie })).status, 401);
+      } finally {
+        await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+      }
+    });
+    await t.test('admin account search and role filtering apply before pagination', async () => {
+      const prefix = 'Accounts ' + randomUUID();
+      const ids = Array.from({ length: 12 }, () => randomUUID());
+      const options = { cookie: b.cookie };
+      const list = (params) =>
+        call('admin/accounts?' + new URLSearchParams({ q: prefix, ...params }), options);
+      await pool.query("UPDATE app.users SET role='admin' WHERE id=$1", [b.body.id]);
+      try {
+        await pool.query(
+          `INSERT INTO app.users (id,email,password_hash,display_name,role)
+           SELECT id, id || '@example.test', 'unused', $2 || ' ' || lpad(position::text,2,'0'),
+                  CASE WHEN position=1 THEN 'editor' ELSE 'learner' END
+           FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id,position)`,
+          [ids, prefix],
+        );
+        const first = await list({});
+        assert.equal(first.status, 200);
+        assert.equal(first.body.page, 1);
+        assert.equal(first.body.total, 12);
+        assert.equal(first.body.page_size, 10);
+        assert.deepEqual(
+          first.body.items.map((account) => account.id),
+          ids.slice(0, 10),
+        );
+        const second = await list({ page: '2' });
+        assert.equal(second.body.page, 2);
+        assert.deepEqual(
+          second.body.items.map((account) => account.id),
+          ids.slice(10),
+        );
+        const filtered = await list({ role: 'editor', page: '2' });
+        assert.equal(filtered.body.page, 1);
+        assert.equal(filtered.body.total, 1);
+        assert.deepEqual(
+          filtered.body.items.map((account) => account.id),
+          ids.slice(0, 1),
+        );
+        const email = await list({ q: ids[11] + '@example.test', role: 'learner' });
+        assert.deepEqual(
+          email.body.items.map((account) => account.id),
+          ids.slice(11),
+        );
+        const literal = await list({ q: prefix + '%' });
+        assert.equal(literal.body.total, 0);
+        assert.deepEqual(literal.body.items, []);
+        assert.equal((await list({ role: 'unknown' })).status, 400);
+        assert.equal((await list({ page: '0' })).status, 400);
+      } finally {
+        await pool.query('DELETE FROM app.users WHERE id=ANY($1::uuid[])', [ids]);
+        await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+      }
+    });
     await t.test('logout invalidates the old session', async () => {
       await call('auth/logout', { method: 'POST', cookie: b.cookie });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);

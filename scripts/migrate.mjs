@@ -31,11 +31,16 @@ try {
     }
   }
   await client.query('BEGIN');
-  for (const s of JSON.parse(await readFile(resolve(root, 'data/signs.json'), 'utf8'))) {
-    await client.query(
-      `INSERT INTO app.signs(id,sign_language,kind,category,labels,description,version) VALUES($1,'rsl',$2,$3,$4,$5,'catalog-draft-1') ON CONFLICT(id) DO NOTHING`,
-      [s.id, s.kind, s.category, s.labels, s.description],
-    );
+  const seed = await client.query(
+    "INSERT INTO public.signa_migrations(name) VALUES('seed_catalog_draft_1') ON CONFLICT DO NOTHING RETURNING name",
+  );
+  if (seed.rowCount) {
+    for (const s of JSON.parse(await readFile(resolve(root, 'data/signs.json'), 'utf8'))) {
+      await client.query(
+        `INSERT INTO app.signs(id,sign_language,kind,category,labels,description,version) VALUES($1,'rsl',$2,$3,$4,$5,'catalog-draft-1') ON CONFLICT(id) DO NOTHING`,
+        [s.id, s.kind, s.category, s.labels, s.description],
+      );
+    }
   }
   for (const l of JSON.parse(await readFile(resolve(root, 'data/lessons.json'), 'utf8'))) {
     await client.query(

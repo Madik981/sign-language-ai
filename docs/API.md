@@ -8,7 +8,10 @@
 | POST | `/auth/register` | `email`, `password` (10–128), `display_name` (2–60) |
 | POST | `/auth/login` | Email/пароль; cookie сессии |
 | POST | `/auth/logout` | Отозвать текущую сессию |
-| GET | `/auth/me` | Свой профиль и настройки; 401 для гостя |
+| GET | `/auth/me` | Свой профиль, роль из БД и настройки; 401 для гостя |
+| GET | `/admin/accounts` | Только администратор. Параметры `q` (имя или почта), `role` и `page` (с 1). Ответ содержит `items`, `total`, `page` и `page_size` (10). Страница за пределами списка заменяется последней доступной |
+| PATCH | `/admin/accounts/:id` | Изменить роль другого аккаунта. Тело содержит `role` со значением `learner`, `editor`, `reviewer` или `admin` |
+| DELETE | `/admin/accounts/:id` | Удалить другой аккаунт. Для собственного ID обе операции изменения возвращают 409 |
 | POST | `/ui/read-items` | После входа: сохранить просмотр элементов, `{items: string[]}` (1–20); возвращает свои `read_items` |
 | PATCH | `/profile` | `display_name` своего аккаунта |
 | PATCH | `/preferences` | `ui_locale`, `output_locale`, `sign_language`, `save_history`, `daily_goal` (1–3) |
@@ -16,6 +19,12 @@
 | DELETE | `/account` | Каскадное удаление своего аккаунта |
 | GET | `/signs` | `q`, `locale=ru/kk`, `sign_language=rsl/krsl`, `category=all/greetings/introductions/daily/alphabet`, `kind=all/word/letter/phrase` |
 | GET | `/signs/:id` | Карточка, локализации, статус, версия и доступное видео |
+| GET | `/editor/drafts` | Редактор получает список черновиков обоих жестовых треков в `items` |
+| POST | `/editor/drafts` | Создание черновика. Поля `labels` и `description` содержат тексты ru и kk. Обязательны также `sign_language`, `category`, `kind` |
+| PUT | `/editor/drafts/:id` | Замена тех же полей черновика. В теле нужна полученная от сервера `revision` |
+| DELETE | `/editor/drafts/:id` | Удаление черновика. Тело запроса `{"revision":1}` содержит текущую ревизию |
+| GET | `/reviewer/drafts` | Только проверяющий. Очередь черновиков, доступных для языковой проверки |
+| POST | `/reviewer/drafts/:id/decision` | Только проверяющий. Публикация с `action: publish`, `revision`, `confirmed: true` или возврат с `action: return`, `revision`, `note` |
 | POST | `/phrasebook/search` | `text`, `locale`, `sign_language`; только published фразы; без покрытия `unsupported` |
 | GET | `/models/manifest` | Статус Python-сервиса, версия модели, словарь и совместимость |
 | POST | `/recognition/attempts` | Проверка режима и согласия, одноразовый билет для камеры |
@@ -40,6 +49,8 @@ XP за задания начисляется автоматически при 
 `motivation.daily/weekly.tasks` содержат `xp` и `rewarded`; у периода есть `bonus: {xp, completed, rewarded}`. `motivation.quest_xp` — сумма всех сохранённых наград за задания, включая прошлые периоды. В ответе попытки `xp` по-прежнему означает XP за сам урок; `changes.rewards` содержит только награды, впервые начисленные этим запросом (`period`, `starts_on`, `reward_id`, `xp`). Повтор `client_id` возвращает пустые награды. Экспорт аккаунта включает `quest_rewards`.
 
 Для локальной разработки допускается замена hostname `localhost` ↔ `127.0.0.1` в настроенном `WEB_ORIGIN` с сохранением порта и протокола. Другие origin запрещены. В production такое расширение не применяется. Имена cookie `signa_session` и заголовка `X-Signa-Client` сохранены для совместимости после переименования бренда.
+
+Для редакторских и проверочных операций нужна действующая сессия с соответствующей ролью. Гостю API возвращает 401, пользователю с другой ролью — 403. При несовпадении ревизии API возвращает 409. Редактор может передать `video_url` с HTTPS-ссылкой или путём на сайте, а также `null` для удаления ссылки. Возвращённый черновик содержит замечание в `review_note`, которое сбрасывается при повторном сохранении редактором. Для публикации проверяющий подтверждает языковую проверку, а карточка должна содержать эталонное видео. Сервер записывает автора и время проверки.
 
 Создание истории:
 

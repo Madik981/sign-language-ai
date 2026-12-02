@@ -10,11 +10,10 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { Request } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Db } from './db';
-import { Identity, AuthGuard, UserRequest } from './identity';
+import { AuthGuard, UserRequest } from './identity';
 import { parse } from './validation';
 import { motivation, pendingQuestRewards, type Activity, type QuestReward } from './motivation';
 type Step = {
@@ -27,10 +26,7 @@ type Step = {
 @Controller()
 @UseGuards(AuthGuard)
 export class LearningController {
-  constructor(
-    private readonly db: Db,
-    private readonly identity: Identity,
-  ) {}
+  constructor(private readonly db: Db) {}
   private async motivationFor(userId: string, db: Pick<Db, 'query'> = this.db, now = new Date()) {
     const { rows } = await db.query(
       "SELECT DISTINCT lesson_id, (created_at AT TIME ZONE 'Asia/Qyzylorda')::date::text AS day FROM app.learning_attempts WHERE user_id=$1 AND passed",
@@ -88,7 +84,7 @@ export class LearningController {
     return { correct: step.answer === input.answer, correct_answer: step.answer };
   }
   @Post('lessons/:id/attempts')
-  async attempt(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+  async attempt(@Req() req: UserRequest, @Param('id') id: string, @Body() body: unknown) {
     const input = parse(
       z
         .object({
@@ -111,7 +107,7 @@ export class LearningController {
     }));
     const score = feedback.filter((x) => x.correct).length;
     const passed = score === steps.length;
-    const userId = await this.identity.identify(req);
+    const userId = req.userId;
     let xp = 0;
     let changes:
       | {

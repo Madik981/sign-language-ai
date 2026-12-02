@@ -13,7 +13,8 @@ import {
   X,
 } from './icons';
 import { useApp } from './provider';
-import { Modal, ErrorBox } from './ui';
+import { Modal, ErrorBox, Loading } from './ui';
+import { AdminAccounts } from './admin-accounts';
 import { MovingHighlight } from './moving-highlight';
 import { HeaderTools } from './header-tools';
 import { AccountHeader } from './account-header';
@@ -27,6 +28,19 @@ export function Shell({ children }: { children: ReactNode }) {
   const [guestBannerDismissed, setGuestBannerDismissed] = useState(false);
   const bannerDismissed = user ? !isUnread('banner:learning') : guestBannerDismissed;
   const pathname = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    if (user?.role === 'admin' && pathname !== '/admin') router.replace('/admin');
+  }, [pathname, user?.role, router]);
+  if (loading) return <Loading />;
+  if (!user && offline)
+    return (
+      <ErrorBox
+        message={t('Не удалось проверить сессию.', 'Сеансты тексеру мүмкін болмады.')}
+        retry={() => void refresh()}
+      />
+    );
+  if (user?.role === 'admin') return <AdminAccounts key={user.id} user={user} />;
   const isWelcome = pathname === '/welcome';
   const isLesson = pathname.startsWith('/learn/');
   const nav: { href: string; label: string; icon: SectionIconName }[] = [
@@ -308,10 +322,12 @@ function AuthModal({ onClose }: { onClose: () => void }) {
         body: json(body),
       });
       // Only unlock learning after the browser's session cookie is confirmed.
-      setUser(await api<User>('auth/me'));
+      const me = await api<User>('auth/me');
+      setUser(me);
       await refresh();
       onClose();
-      if (register) router.push('/learn/first-step');
+      if (me.role === 'admin') router.replace('/admin');
+      else if (register) router.push('/learn/first-step');
       else if (pathname === '/welcome') router.push('/learn');
       notify(t('Добро пожаловать в Qolym', 'Qolym-ға қош келдіңіз'));
     } catch (e) {

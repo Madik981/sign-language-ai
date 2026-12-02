@@ -8,11 +8,15 @@ export function Modal({
   onClose,
   children,
   wide = false,
+  className = '',
+  icon,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
+  icon?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
@@ -31,8 +35,11 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className={`modal ${wide ? 'wide' : ''}`}
-      onCancel={onClose}
+      className={`modal ${wide ? 'wide' : ''} ${className}`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onPointerDown={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         backdropPress.current =
@@ -57,8 +64,14 @@ export function Modal({
       }}
     >
       <div className="modal-top">
+        {icon}
         <h2 id={titleId}>{title}</h2>
-        <button className="icon-button" onClick={onClose} aria-label={t('Закрыть', 'Жабу')}>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onClose}
+          aria-label={t('Закрыть', 'Жабу')}
+        >
           <X size={22} />
         </button>
       </div>
