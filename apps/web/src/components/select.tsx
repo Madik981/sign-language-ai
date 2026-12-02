@@ -26,11 +26,13 @@ function optionText(node: ReactNode): string {
 
 /** Select-only combobox: focus stays on the trigger, options render above clipping containers. */
 export function Select({
+  label,
   value,
   onChange,
   disabled = false,
   children,
 }: {
+  label?: string;
   value: string | number;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -117,6 +119,7 @@ export function Select({
         type="button"
         className="select-trigger"
         role="combobox"
+        aria-label={label}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={isOpen}

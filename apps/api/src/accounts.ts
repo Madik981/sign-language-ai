@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Patch,
+  Query,
   Req,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -15,7 +16,14 @@ import { Db } from './db';
 import { adminAccess, UserRequest } from './identity';
 import { parse, uuid } from './validation';
 
-const change = z.object({ role: z.enum(['learner', 'editor', 'reviewer', 'admin']) }).strict();
+const role = z.enum(['learner', 'editor', 'reviewer', 'admin']);
+const change = z.object({ role }).strict();
+const listQuery = z.object({
+  q: z.string().trim().max(254).default(''),
+  role: role.optional(),
+  page: z.coerce.number().int().min(1).max(2147483647).default(1),
+});
+const pageSize = 10;
 
 @Controller('admin/accounts')
 @adminAccess('exclusive')
@@ -23,11 +31,28 @@ export class AccountsController {
   constructor(private readonly db: Db) {}
 
   @Get()
-  async list() {
+  async list(@Query() query: unknown) {
+    const filters = parse(listQuery, query);
+    const search = `%${filters.q.replace(/[\\%_]/g, '\\$&')}%`;
     const { rows } = await this.db.query(
-      'SELECT id, display_name, email, role FROM app.users ORDER BY lower(display_name), id',
+      `WITH filtered AS (
+         SELECT id, display_name, email, role FROM app.users
+         WHERE ($1::text IS NULL OR role=$1) AND (display_name ILIKE $2 OR email ILIKE $2)
+       ), totals AS (
+         SELECT count(*)::int AS total,
+                LEAST($3::int, GREATEST(1, ceil(count(*)::numeric / $4::int)::int)) AS page
+         FROM filtered
+       )
+       SELECT totals.page, totals.total, COALESCE(
+         (SELECT json_agg(account ORDER BY lower(account.display_name), account.id)
+          FROM (
+            SELECT * FROM filtered ORDER BY lower(display_name), id
+            LIMIT $4 OFFSET (SELECT (page - 1) * $4 FROM totals)
+          ) account), '[]'::json
+       ) AS items FROM totals`,
+      [filters.role ?? null, search, filters.page, pageSize],
     );
-    return { items: rows };
+    return { ...rows[0], page_size: pageSize };
   }
 
   @Patch(':id')

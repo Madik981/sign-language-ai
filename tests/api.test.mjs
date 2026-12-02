@@ -1071,6 +1071,58 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
       }
     });
+    await t.test('admin account search and role filtering apply before pagination', async () => {
+      const prefix = 'Accounts ' + randomUUID();
+      const ids = Array.from({ length: 12 }, () => randomUUID());
+      const options = { cookie: b.cookie };
+      const list = (params) =>
+        call('admin/accounts?' + new URLSearchParams({ q: prefix, ...params }), options);
+      await pool.query("UPDATE app.users SET role='admin' WHERE id=$1", [b.body.id]);
+      try {
+        await pool.query(
+          `INSERT INTO app.users (id,email,password_hash,display_name,role)
+           SELECT id, id || '@example.test', 'unused', $2 || ' ' || lpad(position::text,2,'0'),
+                  CASE WHEN position=1 THEN 'editor' ELSE 'learner' END
+           FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id,position)`,
+          [ids, prefix],
+        );
+        const first = await list({});
+        assert.equal(first.status, 200);
+        assert.equal(first.body.page, 1);
+        assert.equal(first.body.total, 12);
+        assert.equal(first.body.page_size, 10);
+        assert.deepEqual(
+          first.body.items.map((account) => account.id),
+          ids.slice(0, 10),
+        );
+        const second = await list({ page: '2' });
+        assert.equal(second.body.page, 2);
+        assert.deepEqual(
+          second.body.items.map((account) => account.id),
+          ids.slice(10),
+        );
+        const filtered = await list({ role: 'editor', page: '2' });
+        assert.equal(filtered.body.page, 1);
+        assert.equal(filtered.body.total, 1);
+        assert.deepEqual(
+          filtered.body.items.map((account) => account.id),
+          ids.slice(0, 1),
+        );
+        const email = await list({ q: ids[11] + '@example.test', role: 'learner' });
+        assert.deepEqual(
+          email.body.items.map((account) => account.id),
+          ids.slice(11),
+        );
+        const literal = await list({ q: prefix + '%' });
+        assert.equal(literal.body.total, 0);
+        assert.deepEqual(literal.body.items, []);
+        assert.equal((await list({ role: 'unknown' })).status, 400);
+        assert.equal((await list({ page: '0' })).status, 400);
+      } finally {
+        await pool.query('DELETE FROM app.users WHERE id=ANY($1::uuid[])', [ids]);
+        await pool.query("UPDATE app.users SET role='learner' WHERE id=$1", [b.body.id]);
+      }
+    });
     await t.test('logout invalidates the old session', async () => {
       await call('auth/logout', { method: 'POST', cookie: b.cookie });
       assert.equal((await call('auth/me', { cookie: b.cookie })).status, 401);
