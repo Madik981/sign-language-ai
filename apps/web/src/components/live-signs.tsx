@@ -4,6 +4,7 @@ import { api, json, type Locale, type Track } from '@/lib/api';
 import type { RecognitionToken } from '@/lib/recognition';
 import { useApp } from './provider';
 import { ErrorBox } from './ui';
+import { useCameraLandmarks } from './use-camera-landmarks';
 
 type Props = {
   video: RefObject<HTMLVideoElement | null>;
@@ -14,34 +15,6 @@ type Props = {
   onCommit: (token: RecognitionToken) => boolean;
 };
 
-// Discard old landmarks when the recognition round trip lags behind the live video.
-const landmarkLifetimeMs = 250;
-
-function drawLandmarks(
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  hands: [number, number][][],
-) {
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.clearRect(0, 0, width, height);
-  const displayScale = Math.max(canvas.clientWidth / width, canvas.clientHeight / height);
-  if (!displayScale) return;
-  const radius = 2.6 / displayScale;
-  ctx.fillStyle = '#58dfc9';
-  ctx.beginPath();
-  for (const hand of hands) {
-    for (const [x, y] of hand) {
-      ctx.moveTo(x * width + radius, y * height);
-      ctx.arc(x * width, y * height, radius, 0, 2 * Math.PI);
-    }
-  }
-  ctx.fill();
-}
-
 export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Props) {
   const { t } = useApp();
   const [error, setError] = useState<{ message: string; retry?: boolean } | null>(null);
@@ -49,17 +22,12 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
   const socket = useRef<WebSocket | null>(null);
   const playing = useRef<AudioBufferSourceNode | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const landmarkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const landmarks = useCameraLandmarks(overlay);
   const commit = useRef(onCommit);
   commit.current = onCommit;
-  function clearLandmarks() {
-    const surface = overlay.current;
-    surface?.getContext('2d')?.clearRect(0, 0, surface.width, surface.height);
-  }
   function release() {
     session.current++;
-    clearTimeout(landmarkTimer.current);
-    clearLandmarks();
+    landmarks.clear();
     clearTimeout(timer.current);
     socket.current?.close();
     socket.current = null;
@@ -139,15 +107,8 @@ export function LiveSigns({ video, overlay, sound, track, locale, onCommit }: Pr
       ws.onmessage = async ({ data }) => {
         if (run !== session.current || typeof data !== 'string') return;
         const message = JSON.parse(data);
-        if (overlay.current && Array.isArray(message.hands)) {
-          clearTimeout(landmarkTimer.current);
-          const remaining = capturedAt + landmarkLifetimeMs - performance.now();
-          if (remaining > 0 && message.hands.length > 0) {
-            drawLandmarks(overlay.current, canvas.width, canvas.height, message.hands);
-            landmarkTimer.current = setTimeout(clearLandmarks, remaining);
-          } else {
-            clearLandmarks();
-          }
+        if (Array.isArray(message.hands)) {
+          landmarks.show(message.hands, canvas.width, canvas.height, capturedAt);
         }
         timer.current = setTimeout(capture, Math.max(0, 1000 / 24 - (performance.now() - sent)));
         if (message.type !== 'token_committed' || !commit.current(message.token)) return;

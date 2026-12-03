@@ -28,8 +28,25 @@ export type Lesson = {
   published: boolean;
   version: string;
   content?: Step[];
+  practice?: LessonPractice;
 };
 export type Step = { title: Localized; body: Localized; question: Localized; options: Localized[] };
+export type LessonPractice = {
+  kind: 'gesture';
+  sign_language: 'rsl';
+  steps: { letter: string; hint: Localized }[];
+  familiar: boolean | null;
+  camera_consent: boolean;
+  gesture_auto_retry: boolean | null;
+};
+export type LessonResult = {
+  score: number;
+  total: number;
+  passed: boolean;
+  xp: number;
+  saved: boolean;
+  changes?: LessonChanges;
+};
 export type Sign = {
   id: string;
   kind: 'word' | 'letter' | 'phrase';

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 const base = process.env.TEST_API_URL || 'http://127.0.0.1:4000/v1';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -547,6 +548,156 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         const lesson = (await call('lessons/first-step', { cookie: a.cookie })).body;
         assert.equal(lesson.content.length, 2);
         assert.equal(lesson.content[0].answer, undefined);
+      },
+    );
+    await t.test(
+      'the course starts with six camera lessons covering the complete RSL alphabet',
+      async () => {
+        const alphabet = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+        const expectedSteps = ['АБВ', 'ГДЕЁЖ', 'ЗИЙКЛМН', 'ОПРСТУФ', 'ХЦЧШЩЪЫ', 'ЬЭЮЯАБВ'];
+        const signCatalog = JSON.parse(
+          await readFile(new URL('../data/recognition/signs.json', import.meta.url), 'utf8'),
+        );
+        const courses = await call('courses', { cookie: a.cookie });
+        assert.equal(courses.status, 200);
+        const lessons = courses.body.lessons.slice(0, expectedSteps.length);
+        assert.equal(courses.body.lessons[expectedSteps.length].id, 'first-step');
+        assert.equal((await call('lessons/alphabet-practice-2')).status, 401);
+
+        const letters = new Set();
+        for (const [index, entry] of lessons.entries()) {
+          assert.equal(entry.published, true);
+          const response = await call(`lessons/${entry.id}`, { cookie: a.cookie });
+          assert.equal(response.status, 200);
+          const { kind, sign_language, steps } = response.body.practice;
+          assert.equal(kind, 'gesture');
+          assert.equal(sign_language, 'rsl');
+          assert.equal(steps.map(({ letter }) => letter).join(''), expectedSteps[index]);
+          for (const { letter, hint, sign_id } of steps) {
+            letters.add(letter);
+            assert.ok(hint.ru && hint.kk);
+            assert.equal(sign_id, undefined);
+          }
+
+          const { rows } = await pool.query('SELECT content FROM app.lessons WHERE id=$1', [
+            entry.id,
+          ]);
+          for (const { letter, sign_id } of rows[0].content.steps) {
+            assert.equal(signCatalog[sign_id]?.kind, 'letter');
+            assert.equal(signCatalog[sign_id]?.text, letter);
+          }
+        }
+        assert.equal([...letters].join(''), alphabet);
+      },
+    );
+    await t.test(
+      'alphabet practice has three ordered steps and remembers consent only for its owner',
+      async () => {
+        const path = 'lessons/alphabet-practice';
+        const save = (cookie, familiar) =>
+          call(`${path}/familiarity`, { method: 'PATCH', cookie, body: { familiar } });
+        const courses = await call('courses', { cookie: a.cookie });
+        assert.equal(courses.body.lessons[0].id, 'alphabet-practice');
+        assert.equal((await call(path)).status, 401);
+        assert.equal((await save(undefined, false)).status, 401);
+        const lesson = await call(path, { cookie: a.cookie });
+        assert.equal(lesson.body.practice.familiar, null);
+        assert.equal(lesson.body.practice.sign_language, 'rsl');
+        assert.deepEqual(
+          lesson.body.practice.steps.map(({ letter }) => letter),
+          ['А', 'Б', 'В'],
+        );
+        assert.ok(lesson.body.practice.steps.every(({ sign_id }) => sign_id === undefined));
+        assert.equal(lesson.body.practice.camera_consent, false);
+        const attempt = {
+          version: lesson.body.version,
+          client_id: randomUUID(),
+          step: 0,
+        };
+        const start = (cookie, body = attempt) =>
+          call(`${path}/gesture-session`, { method: 'POST', cookie, body });
+        const grant = (cookie, value) =>
+          call('learning/camera-consent', {
+            method: 'POST',
+            cookie,
+            body: { camera_consent: value },
+          });
+        const proof = { ...attempt, ticket: 'a'.repeat(43) };
+        const check = (cookie, body = proof) =>
+          call(`${path}/gesture`, { method: 'POST', cookie, body });
+        assert.equal((await start(undefined)).status, 401);
+        assert.equal((await check(undefined)).status, 401);
+        assert.equal((await start(a.cookie)).status, 400);
+        assert.deepEqual((await save(a.cookie, false)).body, { familiar: false });
+        assert.deepEqual((await save(a.cookie, true)).body, { familiar: false });
+        assert.equal((await call(path, { cookie: a.cookie })).body.practice.familiar, false);
+        assert.equal((await call(path, { cookie: b.cookie })).body.practice.familiar, null);
+        assert.equal((await grant(undefined, true)).status, 401);
+        assert.equal((await grant(a.cookie, false)).status, 400);
+        assert.equal((await start(a.cookie)).status, 403);
+        assert.deepEqual((await grant(a.cookie, true)).body, { camera_consent: true });
+        assert.equal((await grant(a.cookie, true)).status, 200);
+        assert.equal((await call(path, { cookie: a.cookie })).body.practice.camera_consent, true);
+        assert.equal((await call(path, { cookie: b.cookie })).body.practice.camera_consent, false);
+        await save(b.cookie, true);
+        assert.equal((await start(b.cookie)).status, 403);
+        const exported = await call('account/export', { cookie: a.cookie });
+        assert.equal(exported.body.profile.rsl_alphabet_familiar, false);
+        assert.equal(
+          exported.body.consents.filter(({ purpose }) => purpose === 'cloud_processing').length,
+          1,
+        );
+        assert.equal(
+          (await check(a.cookie, { ...proof, predicted_sign: 'bukva_0410' })).status,
+          400,
+        );
+        assert.equal((await start(a.cookie, { ...attempt, version: 'old' })).status, 409);
+        assert.equal((await start(a.cookie, { ...attempt, step: 3 })).status, 400);
+        assert.equal((await start(a.cookie, { ...attempt, step: 2 })).status, 409);
+        assert.equal((await check(a.cookie, { ...proof, step: 2 })).status, 409);
+        const candidate = await start(a.cookie);
+        assert.ok([200, 503].includes(candidate.status));
+        if (candidate.status === 200) {
+          assert.equal(
+            (await check(a.cookie, { ...proof, ticket: candidate.body.ticket })).status,
+            409,
+          );
+        }
+        assert.equal(
+          (
+            await call(`${path}/attempts`, {
+              method: 'POST',
+              cookie: a.cookie,
+              body: { answers: [0], client_id: attempt.client_id },
+            })
+          ).status,
+          400,
+        );
+        assert.deepEqual((await call('progress', { cookie: a.cookie })).body.completed, []);
+      },
+    );
+    await t.test(
+      'gesture retry mode is saved and changed only for the signed-in account',
+      async () => {
+        const lesson = 'lessons/alphabet-practice';
+        const mode = async (cookie) =>
+          (await call(lesson, { cookie })).body.practice.gesture_auto_retry;
+        const saveMode = (cookie, value) =>
+          call('preferences', {
+            method: 'PATCH',
+            cookie,
+            body: { gesture_auto_retry: value },
+          });
+        assert.equal(await mode(a.cookie), null);
+        assert.equal(await mode(b.cookie), null);
+        assert.equal((await saveMode(undefined, true)).status, 401);
+        assert.equal((await saveMode(a.cookie, 'true')).status, 400);
+        assert.equal((await saveMode(a.cookie, true)).body.gesture_auto_retry, true);
+        assert.equal(await mode(a.cookie), true);
+        assert.equal(await mode(b.cookie), null);
+        assert.equal((await saveMode(a.cookie, false)).body.gesture_auto_retry, false);
+        assert.equal(await mode(a.cookie), false);
+        assert.equal(await mode(b.cookie), null);
       },
     );
     await t.test(
