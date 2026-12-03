@@ -67,6 +67,7 @@ export function Learning() {
   const selectedLesson = lessons.find((lesson) => lesson.id === expandedLesson);
   const published = lessons.filter((lesson) => lesson.published);
   const completed = published.filter((lesson) => progress.completed.includes(lesson.id)).length;
+  const nextLessonId = published.find((lesson) => !progress.completed.includes(lesson.id))?.id;
   function closePreview() {
     document.getElementById('lesson-trigger-' + expandedLesson)?.focus();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setExpandedLesson(null);
@@ -143,7 +144,7 @@ export function Learning() {
                     className={[
                       'lesson-node lesson-launch',
                       complete ? 'completed' : '',
-                      i === progress.completed.length && lesson.published ? 'current' : '',
+                      lesson.id === nextLessonId ? 'current' : '',
                     ].join(' ')}
                     aria-label={
                       t('Подробнее об уроке', 'Сабақ туралы толығырақ') +

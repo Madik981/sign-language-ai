@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 const base = process.env.TEST_API_URL || 'http://127.0.0.1:4000/v1';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -547,6 +548,46 @@ test('Qolym API integration with PostgreSQL', async (t) => {
         const lesson = (await call('lessons/first-step', { cookie: a.cookie })).body;
         assert.equal(lesson.content.length, 2);
         assert.equal(lesson.content[0].answer, undefined);
+      },
+    );
+    await t.test(
+      'the course starts with six camera lessons covering the complete RSL alphabet',
+      async () => {
+        const alphabet = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+        const expectedSteps = ['АБВ', 'ГДЕЁЖ', 'ЗИЙКЛМН', 'ОПРСТУФ', 'ХЦЧШЩЪЫ', 'ЬЭЮЯАБВ'];
+        const signCatalog = JSON.parse(
+          await readFile(new URL('../data/recognition/signs.json', import.meta.url), 'utf8'),
+        );
+        const courses = await call('courses', { cookie: a.cookie });
+        assert.equal(courses.status, 200);
+        const lessons = courses.body.lessons.slice(0, expectedSteps.length);
+        assert.equal(courses.body.lessons[expectedSteps.length].id, 'first-step');
+        assert.equal((await call('lessons/alphabet-practice-2')).status, 401);
+
+        const letters = new Set();
+        for (const [index, entry] of lessons.entries()) {
+          assert.equal(entry.published, true);
+          const response = await call(`lessons/${entry.id}`, { cookie: a.cookie });
+          assert.equal(response.status, 200);
+          const { kind, sign_language, steps } = response.body.practice;
+          assert.equal(kind, 'gesture');
+          assert.equal(sign_language, 'rsl');
+          assert.equal(steps.map(({ letter }) => letter).join(''), expectedSteps[index]);
+          for (const { letter, hint, sign_id } of steps) {
+            letters.add(letter);
+            assert.ok(hint.ru && hint.kk);
+            assert.equal(sign_id, undefined);
+          }
+
+          const { rows } = await pool.query('SELECT content FROM app.lessons WHERE id=$1', [
+            entry.id,
+          ]);
+          for (const { letter, sign_id } of rows[0].content.steps) {
+            assert.equal(signCatalog[sign_id]?.kind, 'letter');
+            assert.equal(signCatalog[sign_id]?.text, letter);
+          }
+        }
+        assert.equal([...letters].join(''), alphabet);
       },
     );
     await t.test(

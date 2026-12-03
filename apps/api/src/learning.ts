@@ -116,7 +116,7 @@ export class LearningController {
   async courses() {
     return {
       id: 'getting-started',
-      version: 'intro-4',
+      version: 'intro-5',
       lessons: (
         await this.db.query(
           'SELECT id,position,title,description,duration,published,version FROM app.lessons ORDER BY position',
