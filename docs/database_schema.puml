@@ -1,328 +1,134 @@
 @startuml
-title Sign Language AI — PostgreSQL schema (MVP + optional courses)
+title Qolym · PostgreSQL · 001–012
 hide methods
-hide circle
-skinparam classAttributeIconSize 0
 skinparam linetype ortho
-skinparam shadowing false
-skinparam packageStyle rectangle
-left to right direction
-legend left
-  PK = primary key; FK = foreign key; ? = nullable
-  Composite keys are described in SQL and DATABASE_SCHEMA.md.
-  Courses are optional; all sample content is draft.
-  Repeated FK checks between the same two tables share one association.
-endlegend
-
-package "Справочники" {
-  class "locales" as locales <<table>> {
-    {field} code : text <<PK>>
-    {field} name : text
-  }
-  class "sign_languages" as sign_languages <<table>> {
-    {field} id : smallint <<PK>>
-    {field} code : text
-    {field} name : text
-    {field} notes : text ?
-  }
+entity "auth_sessions" as auth_sessions {
+  * token_hash : text <<PK>>
+  * user_id : uuid <<FK>>
+  * expires_at : timestamp with time zone
+  * created_at : timestamp with time zone
 }
-
-package "Пользователи и согласия" {
-  class "users" as users <<table>> {
-    {field} id : uuid <<PK>>
-    {field} email : text
-    {field} password_hash : text ?
-    {field} display_name : text
-    {field} role : text
-    {field} email_verified_at : timestamptz ?
-    {field} created_at : timestamptz
-    {field} updated_at : timestamptz
-  }
-  class "user_preferences" as user_preferences <<table>> {
-    {field} user_id : uuid <<PK>> <<FK>>
-    {field} ui_locale : text <<FK>>
-    {field} preferred_sign_language_id : smallint ? <<FK>>
-    {field} save_history : boolean
-    {field} updated_at : timestamptz
-  }
-  class "consent_records" as consent_records <<table>> {
-    {field} id : uuid <<PK>>
-    {field} user_id : uuid <<FK>>
-    {field} purpose : text
-    {field} policy_version : text
-    {field} granted_at : timestamptz
-    {field} revoked_at : timestamptz ?
-  }
-  class "data_requests" as data_requests <<table>> {
-    {field} id : uuid <<PK>>
-    {field} user_id : uuid <<FK>>
-    {field} request_type : text
-    {field} status : text
-    {field} client_request_id : uuid
-    {field} error_code : text ?
-    {field} created_at : timestamptz
-    {field} finished_at : timestamptz ?
-  }
+entity "consent_records" as consent_records {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * purpose : text
+  * policy_version : text
+  * granted_at : timestamp with time zone
+    revoked_at : timestamp with time zone
 }
-
-package "Словарь и медиа" {
-  class "media_assets" as media_assets <<table>> {
-    {field} id : uuid <<PK>>
-    {field} object_key : text
-    {field} kind : text
-    {field} mime_type : text
-    {field} byte_size : bigint ?
-    {field} sha256 : text ?
-    {field} duration_ms : integer ?
-    {field} status : text
-    {field} license_note : text ?
-    {field} attribution : text ?
-    {field} created_at : timestamptz
-  }
-  class "signs" as signs <<table>> {
-    {field} id : uuid <<PK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} slug : text
-    {field} kind : text
-    {field} notation : text ?
-    {field} status : text
-    {field} created_at : timestamptz
-    {field} updated_at : timestamptz
-  }
-  class "sign_localizations" as sign_localizations <<table>> {
-    {field} sign_id : uuid <<PK>> <<FK>>
-    {field} locale_code : text <<PK>> <<FK>>
-    {field} term : text
-    {field} description : text ?
-    {field} aliases : text[]
-  }
-  class "sign_variants" as sign_variants <<table>> {
-    {field} id : uuid <<PK>>
-    {field} sign_id : uuid <<FK>>
-    {field} name : text
-    {field} handedness : text
-    {field} description : text ?
-    {field} status : text
-  }
-  class "sign_variant_media" as sign_variant_media <<table>> {
-    {field} variant_id : uuid <<PK>> <<FK>>
-    {field} media_id : uuid <<PK>> <<FK>>
-    {field} view_angle : text
-    {field} position : integer
-  }
-  class "phrasebook_entries" as phrasebook_entries <<table>> {
-    {field} id : uuid <<PK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} slug : text
-    {field} video_id : uuid ? <<FK>>
-    {field} status : text
-    {field} created_at : timestamptz
-  }
-  class "phrasebook_localizations" as phrasebook_localizations <<table>> {
-    {field} phrasebook_entry_id : uuid <<PK>> <<FK>>
-    {field} locale_code : text <<PK>> <<FK>>
-    {field} text : text
-  }
+entity "gesture_lesson_runs" as gesture_lesson_runs {
+  * user_id : uuid <<PK, FK>>
+  * lesson_id : text <<PK, FK>>
+  * client_id : uuid
+  * lesson_version : text
+  * completed_steps : integer
 }
-
-package "Модели и происхождение данных" {
-  class "dataset_versions" as dataset_versions <<table>> {
-    {field} id : uuid <<PK>>
-    {field} code : text
-    {field} version : text
-    {field} sign_language_id : smallint <<FK>>
-    {field} manifest_uri : text ?
-    {field} manifest_sha256 : text ?
-    {field} access_status : text
-    {field} license_note : text ?
-  }
-  class "model_releases" as model_releases <<table>> {
-    {field} id : uuid <<PK>>
-    {field} model_key : text
-    {field} version : text
-    {field} sign_language_id : smallint <<FK>>
-    {field} task : text
-    {field} artifact_id : uuid ? <<FK>>
-    {field} runtime : text
-    {field} input_schema : jsonb
-    {field} preprocessing : jsonb
-    {field} metrics : jsonb
-    {field} status : text
-    {field} created_at : timestamptz
-  }
-  class "model_training_datasets" as model_training_datasets <<table>> {
-    {field} model_release_id : uuid <<PK>> <<FK>>
-    {field} dataset_version_id : uuid <<PK>> <<FK>>
-    {field} split_role : text <<PK>>
-    {field} split_manifest_uri : text
-  }
-  class "model_labels" as model_labels <<table>> {
-    {field} model_release_id : uuid <<PK>> <<FK>>
-    {field} class_index : integer <<PK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} kind : text <<FK>>
-    {field} sign_id : uuid ? <<FK>>
-  }
+entity "learning_attempts" as learning_attempts {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * client_id : uuid
+  * lesson_id : text <<FK>>
+  * score : integer
+  * total : integer
+  * passed : boolean
+  * lesson_version : text
+  * created_at : timestamp with time zone
 }
-
-package "Переводчик" {
-  class "translation_sessions" as translation_sessions <<table>> {
-    {field} id : uuid <<PK>>
-    {field} user_id : uuid <<FK>>
-    {field} history_consent_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} text_locale : text <<FK>>
-    {field} direction : text
-    {field} input_mode : text
-    {field} client_request_id : uuid
-    {field} started_at : timestamptz
-    {field} ended_at : timestamptz ?
-  }
-  class "translation_utterances" as translation_utterances <<table>> {
-    {field} id : uuid <<PK>>
-    {field} session_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} position : integer
-    {field} input_text : text ?
-    {field} system_text : text ?
-    {field} final_text : text ?
-    {field} phrasebook_entry_id : uuid ? <<FK>>
-    {field} rendering_method : text
-    {field} renderer_version : text ?
-    {field} status : text
-    {field} revision : integer
-    {field} created_at : timestamptz
-    {field} updated_at : timestamptz
-  }
-  class "utterance_items" as utterance_items <<table>> {
-    {field} id : uuid <<PK>>
-    {field} utterance_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} position : integer
-    {field} kind : text <<FK>>
-    {field} sign_id : uuid ? <<FK>>
-    {field} spelling_group : integer ?
-    {field} display_text : text ?
-    {field} start_ms : integer ?
-    {field} end_ms : integer ?
-    {field} model_release_id : uuid ? <<FK>>
-    {field} model_class_index : integer ? <<FK>>
-    {field} confidence : numeric(6,5) ?
-    {field} source : text
-    {field} created_at : timestamptz
-  }
-  class "translation_corrections" as translation_corrections <<table>> {
-    {field} id : uuid <<PK>>
-    {field} utterance_id : uuid <<FK>>
-    {field} from_revision : integer
-    {field} previous_text : text ?
-    {field} corrected_text : text
-    {field} created_at : timestamptz
-  }
+entity "lesson_progress" as lesson_progress {
+  * user_id : uuid <<PK, FK>>
+  * lesson_id : text <<PK, FK>>
+  * completed_at : timestamp with time zone
+  * xp : integer
 }
-
-package "Будущие курсы" {
-  class "courses" as courses <<table>> #F3F4F6 {
-    {field} id : uuid <<PK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} slug : text
-    {field} status : text
-  }
-  class "course_localizations" as course_localizations <<table>> #F3F4F6 {
-    {field} course_id : uuid <<PK>> <<FK>>
-    {field} locale_code : text <<PK>> <<FK>>
-    {field} title : text
-    {field} description : text ?
-  }
-  class "lessons" as lessons <<table>> #F3F4F6 {
-    {field} id : uuid <<PK>>
-    {field} course_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} position : integer
-    {field} status : text
-  }
-  class "lesson_localizations" as lesson_localizations <<table>> #F3F4F6 {
-    {field} lesson_id : uuid <<PK>> <<FK>>
-    {field} locale_code : text <<PK>> <<FK>>
-    {field} title : text
-    {field} instructions : text ?
-  }
-  class "exercises" as exercises <<table>> #F3F4F6 {
-    {field} id : uuid <<PK>>
-    {field} lesson_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} position : integer
-    {field} exercise_type : text
-    {field} target_sign_id : uuid ? <<FK>>
-    {field} target_phrasebook_entry_id : uuid ? <<FK>>
-  }
-  class "learning_attempts" as learning_attempts <<table>> #F3F4F6 {
-    {field} id : uuid <<PK>>
-    {field} user_id : uuid <<FK>>
-    {field} exercise_id : uuid <<FK>>
-    {field} sign_language_id : smallint <<FK>>
-    {field} client_request_id : uuid
-    {field} outcome : text
-    {field} model_release_id : uuid ? <<FK>>
-    {field} feedback_code : text ?
-    {field} duration_ms : integer ?
-    {field} created_at : timestamptz
-  }
-  class "lesson_progress" as lesson_progress <<table>> #F3F4F6 {
-    {field} user_id : uuid <<PK>> <<FK>>
-    {field} lesson_id : uuid <<PK>> <<FK>>
-    {field} status : text
-    {field} completed_at : timestamptz ?
-    {field} updated_at : timestamptz
-  }
+entity "lessons" as lessons {
+  * id : text <<PK>>
+  * position : integer
+  * title : jsonb
+  * description : jsonb
+  * duration : integer
+  * content : jsonb
+  * published : boolean
+  * version : text
 }
-
-users "1" -- "0..1" user_preferences
-locales "1" -- "0..*" user_preferences
-sign_languages "0..1" -- "0..*" user_preferences
-users "1" -- "0..*" consent_records
-sign_languages "1" -- "0..*" signs
-signs "1" -- "0..*" sign_localizations
-locales "1" -- "0..*" sign_localizations
-signs "1" -- "0..*" sign_variants
-sign_variants "1" -- "0..*" sign_variant_media
-media_assets "1" -- "0..*" sign_variant_media
-sign_languages "1" -- "0..*" phrasebook_entries
-media_assets "0..1" -- "0..*" phrasebook_entries
-phrasebook_entries "1" -- "0..*" phrasebook_localizations
-locales "1" -- "0..*" phrasebook_localizations
-sign_languages "1" -- "0..*" dataset_versions
-sign_languages "1" -- "0..*" model_releases
-media_assets "0..1" -- "0..*" model_releases
-model_releases "1" -- "0..*" model_training_datasets
-dataset_versions "1" -- "0..*" model_training_datasets
-model_releases "1" -- "0..*" model_labels
-signs "0..1" -- "0..*" model_labels
-users "1" -- "0..*" translation_sessions
-consent_records "1" -- "0..*" translation_sessions
-sign_languages "1" -- "0..*" translation_sessions
-locales "1" -- "0..*" translation_sessions
-translation_sessions "1" -- "0..*" translation_utterances
-phrasebook_entries "0..1" -- "0..*" translation_utterances
-translation_utterances "1" -- "0..*" utterance_items
-signs "0..1" -- "0..*" utterance_items
-model_releases "0..1" -- "0..*" utterance_items
-model_labels "0..1" -- "0..*" utterance_items
-translation_utterances "1" -- "0..*" translation_corrections
-users "1" -- "0..*" data_requests
-sign_languages "1" -- "0..*" courses
-courses "1" -- "0..*" course_localizations
-locales "1" -- "0..*" course_localizations
-courses "1" -- "0..*" lessons
-lessons "1" -- "0..*" lesson_localizations
-locales "1" -- "0..*" lesson_localizations
-lessons "1" -- "0..*" exercises
-signs "0..1" -- "0..*" exercises
-phrasebook_entries "0..1" -- "0..*" exercises
-users "1" -- "0..*" learning_attempts
-exercises "1" -- "0..*" learning_attempts
-model_releases "0..1" -- "0..*" learning_attempts
-users "1" -- "0..*" lesson_progress
-lessons "1" -- "0..*" lesson_progress
-
+entity "quest_rewards" as quest_rewards {
+  * user_id : uuid <<PK, FK>>
+  * period : text <<PK>>
+  * starts_on : date <<PK>>
+  * reward_id : text <<PK>>
+  * xp : integer
+  * earned_at : timestamp with time zone
+}
+entity "signs" as signs {
+  * id : text <<PK>>
+  * sign_language : text
+  * kind : text
+  * category : text
+  * labels : jsonb
+  * description : jsonb
+  * version : text
+  * status : text
+    video_url : text
+    reviewed_by : uuid <<FK>>
+  * revision : integer
+    review_note : text
+    reviewed_at : timestamp with time zone
+}
+entity "translation_corrections" as translation_corrections {
+  * id : uuid <<PK>>
+  * utterance_id : uuid <<FK>>
+  * previous_text : text
+  * corrected_text : text
+  * created_at : timestamp with time zone
+}
+entity "translation_utterances" as translation_utterances {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * client_id : uuid
+  * final_text : text
+  * source : text
+  * output_locale : text
+  * sign_language : text
+  * items : jsonb
+    model_version : text
+  * dictionary_version : text
+  * created_at : timestamp with time zone
+  * updated_at : timestamp with time zone
+}
+entity "ui_read_items" as ui_read_items {
+  * user_id : uuid <<PK, FK>>
+  * item_key : text <<PK>>
+  * read_at : timestamp with time zone
+}
+entity "user_preferences" as user_preferences {
+  * user_id : uuid <<PK, FK>>
+  * ui_locale : text
+  * output_locale : text
+  * sign_language : text
+  * save_history : boolean
+  * daily_goal : integer
+    rsl_alphabet_familiar : boolean
+    gesture_auto_retry : boolean
+}
+entity "users" as users {
+  * id : uuid <<PK>>
+  * email : text
+  * password_hash : text
+  * display_name : text
+  * role : text
+  * created_at : timestamp with time zone
+}
+users ||--o{ auth_sessions : user_id
+users ||--o{ consent_records : user_id
+users ||--o{ gesture_lesson_runs : user_id
+lessons ||--o{ gesture_lesson_runs : lesson_id
+users ||--o{ learning_attempts : user_id
+lessons ||--o{ learning_attempts : lesson_id
+users ||--o{ lesson_progress : user_id
+lessons ||--o{ lesson_progress : lesson_id
+users ||--o{ quest_rewards : user_id
+users |o--o{ signs : reviewed_by
+translation_utterances ||--o{ translation_corrections : utterance_id
+users ||--o{ translation_utterances : user_id
+users ||--o{ ui_read_items : user_id
+users ||--o| user_preferences : user_id
 @enduml

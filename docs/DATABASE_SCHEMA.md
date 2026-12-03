@@ -1,13 +1,30 @@
-# Схема PostgreSQL для Sign Language AI
+# Рабочая схема PostgreSQL · Qolym
 
-Предлагаемая структура на 11 октября 2026 года: **21 таблица переводчика + 7 отдельных таблиц будущих курсов**. Целевая совместимость — PostgreSQL 17+. Next.js обращается к NestJS; доступ к БД имеет backend. Это подготовленная и проверенная SQL-схема, приложение и ORM пока не реализованы.
+13 прикладных таблиц схемы `app`. Диаграмма сверена с каталогом PostgreSQL после применения [миграций 001–012](../apps/api/migrations). Служебный журнал `public.signa_migrations` хранит имена миграций и время применения отдельно.
 
-- [Порядок запуска SQL](../database/README.md).
-- [Примеры значений для всех таблиц](DATABASE_EXAMPLES.md).
-- [UML-диаграмма PlantUML](database_schema.puml).
-- [Редактируемая диаграмма diagrams.net](database_schema.drawio) и [инструкция открытия](IMPORT_DIAGRAM.md).
-- [Основная миграция](../database/001_core.sql) и [необязательные курсы](../database/002_courses.sql).
-- [Почему PostgreSQL](DATABASE_COMPARISON.md).
+```mermaid
+erDiagram
+    users ||--o{ auth_sessions : user_id
+    users ||--o{ consent_records : user_id
+    users ||--o{ gesture_lesson_runs : user_id
+    lessons ||--o{ gesture_lesson_runs : lesson_id
+    users ||--o{ learning_attempts : user_id
+    lessons ||--o{ learning_attempts : lesson_id
+    users ||--o{ lesson_progress : user_id
+    lessons ||--o{ lesson_progress : lesson_id
+    users ||--o{ quest_rewards : user_id
+    users |o--o{ signs : reviewed_by
+    translation_utterances ||--o{ translation_corrections : utterance_id
+    users ||--o{ translation_utterances : user_id
+    users ||--o{ ui_read_items : user_id
+    users ||--o| user_preferences : user_id
+```
+
+PK, составные ключи, FK и поля доступны в [PlantUML](database_schema.puml) и [diagrams.net](database_schema.drawio). Для сообщения уникальна пара `(user_id, client_id)`. Согласие на историю контролируют API и триггер БД. Исправления удаляются вместе с сообщением. При удалении проверяющего его опубликованные карточки возвращаются в черновики.
+
+## Архив проектирования · октябрь 2026
+
+Ниже сохранена исходная модель из 28 предложенных таблиц для сравнения с текущей системой. [Примеры исходного проекта](DATABASE_EXAMPLES.md).
 
 ## 1. Основные решения
 

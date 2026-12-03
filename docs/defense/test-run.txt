@@ -1,0 +1,80 @@
+Qolym / f9de276 / 2026-12-03
+PostgreSQL 17.11 · Node.js 24.14.0
+
+Applied 001_app.sql
+Applied 002_qolym_brand.sql
+Applied 003_quest_rewards.sql
+Applied 004_ui_read_items.sql
+Applied 005_draft_revision.sql
+Applied 006_admin_role.sql
+Applied 007_dictionary_review.sql
+Applied 008_plain_site_copy.sql
+Applied 009_alphabet_practice.sql
+Applied 010_alphabet_steps.sql
+Applied 011_gesture_retry_preference.sql
+Applied 012_complete_alphabet_lessons.sql
+Catalog drafts and introductory lessons ready.
+▶ Qolym API integration with PostgreSQL
+  ✔ registration works on both local development origins and session persists (283.5864ms)
+  ✔ failed registration creates no session or access to learning (52.9932ms)
+  ✔ anonymous history is forbidden and cookies are HttpOnly (2.4491ms)
+  ✔ passwords and session tokens are hashed (30.1795ms)
+  ✔ new indicators belong to the account and concurrent reads are idempotent (340.4985ms)
+  ✔ read indicators require a session and validate all items before saving (72.3189ms)
+  ✔ dictionary needs every card and quest reads acknowledge only current periods (169.5989ms)
+  ✔ CSRF origin and custom header are enforced (10.5586ms)
+  ✔ history disabled means no database write (16.7508ms)
+  ✔ database independently enforces consent (4.7462ms)
+  ✔ preferences validate enums, reject role injection and separate language axes (34.5307ms)
+  ✔ repeated and concurrent save is idempotent (55.8226ms)
+  ✔ other users cannot read, edit or delete another history record (31.4036ms)
+  ✔ edits are atomic and exported with correction trail (44.9839ms)
+  ✔ revoked consent blocks writes and does not erase existing data silently (90.3997ms)
+  ✔ delete also removes correction records (36.1182ms)
+  ✔ draft catalog, bilingual search, and unsupported track are explicit (26.5169ms)
+  ✔ ML and unreviewed phrase outputs never fabricate a prediction (34.6037ms)
+  ✔ Russian recognition history keeps its source and language (158.709ms)
+  ✔ unpublished lessons are unavailable and authenticated lessons hide answer keys (20.1287ms)
+  ✔ the course starts with six camera lessons covering the complete RSL alphabet (90.8034ms)
+  ✔ alphabet practice has three ordered steps and remembers consent only for its owner (378.6418ms)
+  ✔ gesture retry mode is saved and changed only for the signed-in account (103.7814ms)
+  ✔ instant answer feedback is authenticated, validated and does not award progress (96.0099ms)
+  ✔ server grades answers and ignores forged XP (133.0211ms)
+  ✔ concurrent repeat attempts do not farm XP (144.3826ms)
+  ✔ different lessons complete tasks and unlock badges immediately (136.8439ms)
+  ✔ weekly full-set bonus is saved once and included in account XP (370.6125ms)
+  ✔ guests cannot list, read or submit lessons (7.5896ms)
+  ✔ guest receives 401 on every editor endpoint (12.0465ms)
+  ✔ learner receives 403 on every editor endpoint (34.1482ms)
+  ✔ editor manages drafts and cannot publish or change reviewed content (159.6284ms)
+  ✔ only reviewer can return and publish a specific draft revision (148.4354ms)
+  ✔ admin manages accounts and can only use account administration (266.1445ms)
+  ✔ admin account search and role filtering apply before pagination (70.8502ms)
+  ✔ logout invalidates the old session (17.3262ms)
+  ✔ account deletion removes dependent personal records (38.0773ms)
+✔ Qolym API integration with PostgreSQL (4158.3221ms)
+✔ week runs Monday through Sunday and marks exactly one today (23.4394ms)
+✔ Kazakhstan midnight starts a new Monday even while UTC is still Sunday (1.2491ms)
+✔ weeks correctly cross year and leap-day boundaries (3.4348ms)
+✔ dictionary and topic indicators remain until every card is read, including new cards (18.3064ms)
+✔ quest notifications return at Kazakhstan midnight and Monday regardless of legacy section reads (0.8808ms)
+✔ tasks count distinct lessons and days, repeats cannot inflate them (0.9678ms)
+✔ Kazakhstan midnight resets daily tasks and Monday resets weekly tasks (1.6759ms)
+✔ earned badges survive broken streaks and period changes (0.8363ms)
+✔ empty accounts have no earned badges or task progress (0.4669ms)
+✔ daily and weekly rewards include larger full-set bonuses and are claimed once (0.9317ms)
+✔ old reward XP survives day/week reset while new periods can earn again (2.0518ms)
+✔ development accepts the equivalent loopback hostname, preserving port and scheme (3.9535ms)
+✔ production and external origins are never expanded (0.6156ms)
+✔ repeated letters stay distinct, duplicate event delivery does not duplicate tokens (0.8429ms)
+✔ hypotheses, mode switches and model failures never rewrite committed content (0.1689ms)
+✔ correction, deletion and undo preserve the rest of the sentence (0.6378ms)
+✔ unfinished spelling requires a boundary and completed utterances reject new commits (0.157ms)
+ℹ tests 55
+ℹ suites 0
+ℹ pass 55
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4445.2765

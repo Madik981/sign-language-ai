@@ -6727,6 +6727,135 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Camera lessons",
+      "description": "Sign in. Read the published camera lesson for its version. Keep the same client ID across steps. A real camera stream must confirm a sign before the result can be checked.",
+      "item": [
+        {
+          "name": "Save lesson camera consent",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/learning/camera-consent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "learning",
+                "camera-consent"
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Signa-Client",
+                "value": "web"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"camera_consent\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Record familiarity",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/lessons/{{gestureLessonId}}/familiarity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lessons",
+                "{{gestureLessonId}}",
+                "familiarity"
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Signa-Client",
+                "value": "web"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"familiar\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Request lesson ticket",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/lessons/{{gestureLessonId}}/gesture-session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lessons",
+                "{{gestureLessonId}}",
+                "gesture-session"
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Signa-Client",
+                "value": "web"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{gestureVersion}}\",\n  \"client_id\": \"{{gestureClientId}}\",\n  \"step\": 0\n}"
+            }
+          }
+        },
+        {
+          "name": "Check observed gesture",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/lessons/{{gestureLessonId}}/gesture",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lessons",
+                "{{gestureLessonId}}",
+                "gesture"
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Signa-Client",
+                "value": "web"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{gestureVersion}}\",\n  \"client_id\": \"{{gestureClientId}}\",\n  \"step\": 0,\n  \"ticket\": \"{{gestureTicket}}\"\n}"
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -6801,6 +6930,26 @@
       "value": "",
       "type": "string",
       "description": "UUID of another test account from the admin account list."
+    },
+    {
+      "key": "gestureLessonId",
+      "value": "alphabet-practice",
+      "type": "string"
+    },
+    {
+      "key": "gestureVersion",
+      "value": "alphabet-2",
+      "type": "string"
+    },
+    {
+      "key": "gestureClientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "gestureTicket",
+      "value": "",
+      "type": "string"
     }
   ]
 }
