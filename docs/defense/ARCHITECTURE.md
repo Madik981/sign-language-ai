@@ -1,24 +1,24 @@
-# Как работает Qolym
+# How Qolym works
 
 ```mermaid
 flowchart LR
-  B["Браузер · камера, текст, звук"] -->|"HTTP /api/*"| N["Next.js · 3000"]
+  B["Browser · camera, text, audio"] -->|"HTTP /api/*"| N["Next.js · 3000"]
   N -->|"/v1/*"| A["NestJS · 4000"]
-  A -->|"сессия, роль, согласие, история"| D[("PostgreSQL · 2345")]
-  A -->|"проверка готовности, одноразовый билет"| M["Python ML · 8765"]
-  B -->|"JPEG после согласия · /ml-stream"| N
+  A -->|"session, role, consent, history"| D[("PostgreSQL · 2345")]
+  A -->|"readiness check, one-time ticket"| M["Python ML · 8765"]
+  B -->|"JPEG after consent · /ml-stream"| N
   N <-->|"WebSocket /stream"| M
-  M -->|"подтверждённый жест, текст, ключевые точки рук"| N
-  N -->|"результат распознавания"| B
-  F["Готовые модели и локальный медиапакет"] --> M
+  M -->|"confirmed sign, text, hand landmarks"| N
+  N -->|"recognition result"| B
+  F["Pretrained models and local media bundle"] --> M
 ```
 
-Камера включается после выдачи разрешения в браузере. Когда пользователь отдельно соглашается на отправку кадров, NestJS запрашивает одноразовый билет, действующий 30 секунд. Браузер передаёт билет по WebSocket. Кадры идут через Next.js в Python, где обрабатываются в оперативной памяти. Пользователь может исправить результат. Включение истории и сохранение сообщения требуют отдельных действий. Загрузка видео для обучения модели отключена.
+The camera starts after the user grants browser permission. When the user gives separate consent to send frames, NestJS requests a one-time ticket that lasts 30 seconds. The browser sends the ticket over WebSocket. Next.js forwards the frames to Python, which processes them in memory. The user can correct the result. Turning on history and saving a message are separate actions. Video uploads for model training are disabled.
 
-**Поддерживаемые языки.** Модель русского жестового языка (РЖЯ/RSL) распознаёт 95 слов и выражений, а также 33 дактильные буквы. Язык интерфейса, язык результата (kk/ru) и жестовый язык выбираются отдельно. Для камеры доступна модель РЖЯ. Автоматический перевод последовательности жестов в произвольные предложения пока не поддерживается.
+**Supported languages.** The Russian Sign Language (RSL) model recognizes 95 words and phrases and 33 fingerspelled letters. The interface language, output language (kk/ru), and sign language are independent settings. Camera recognition uses the RSL model. The app recognizes individual signs and letters. Automatic translation of sign sequences into unrestricted sentences is outside the current scope.
 
-**Ограничения стенда.** Переводчик в браузере обращается к запущенному локальному Python-сервису для распознавания. Распознавание с выводом текста доступно без закрытого архива с аудио и видео. Камере нужны localhost или HTTPS и разрешение на доступ к устройству. При отключённом ML текст можно ввести вручную. Запуск модели в Web Worker предусмотрен исследовательским планом.
+**Demo environment.** The translator in the browser connects to the local Python service for recognition. Text output works without the private audio and video bundle. The camera requires localhost or HTTPS and permission to access the device. Users can type messages when the ML service is off. Running the model in a Web Worker is part of the research plan.
 
-**Для демонстрации выберите РЖЯ.** Сейчас `/models/manifest` показывает доступность одного сервиса для обоих треков. При выборе KRSL билет выдаётся для той же модели РЖЯ. Статус KRSL на стенде отражает доступность сервиса. Отдельная модель для KRSL и качество распознавания в этом треке не подтверждены.
+**Choose RSL for the demo.** The `/models/manifest` endpoint reports the availability of the same service for both sign languages. Selecting KRSL still returns a ticket for the RSL model. The KRSL status reflects service availability. A dedicated KRSL model and recognition quality for that option remain unverified.
 
-[Клиент и WebSocket](../../apps/web/src/components/live-signs.tsx) · [Прокси](../../apps/web/next.config.ts) · [API](../../apps/api/src/catalog.ts) · [Python-сервис](../../apps/ml/server.py) · [ER-диаграмма](../DATABASE_SCHEMA.md)
+[Browser client and WebSocket](../../apps/web/src/components/live-signs.tsx) · [Proxy](../../apps/web/next.config.ts) · [API](../../apps/api/src/catalog.ts) · [Python service](../../apps/ml/server.py) · [ER diagram](../DATABASE_SCHEMA.md)

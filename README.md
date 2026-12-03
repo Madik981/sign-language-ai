@@ -1,16 +1,16 @@
 # Qolym
 
-Веб-переводчик на Next.js, NestJS и PostgreSQL с Python-сервисом камеры. Модель распознаёт 95 слов и выражений РЖЯ и 33 дактильные буквы. Результат и озвучка доступны на казахском и русском. Установка использует готовые веса.
+A web translator built with Next.js, NestJS, and PostgreSQL, with a Python service for camera recognition. The model recognizes 95 Russian Sign Language (RSL) words and phrases and 33 fingerspelled letters. Text and audio are available in Kazakh and Russian. The setup uses pretrained weights.
 
-## Материалы для защиты
+## Defense materials
 
-[Презентация PowerPoint](docs/defense/Qolym-English.pptx) · [Сценарий на 7 минут](docs/defense/DEMO.md) · [Команда](docs/defense/TEAM.md) · [Архитектура](docs/defense/ARCHITECTURE.md) · [ER-диаграмма](docs/DATABASE_SCHEMA.md) · [Результаты тестов](docs/defense/TEST_RESULTS.md). Преподаватель согласовал показ на [локальном стенде](http://localhost:3000/translate). На этом компьютере скрипт `.local/demo-access/start.ps1` запускает стенд с демонстрационной базой.
+[PowerPoint slides](docs/defense/Qolym-English.pptx) · [Seven-minute demo script](docs/defense/DEMO.md) · [Team](docs/defense/TEAM.md) · [Architecture](docs/defense/ARCHITECTURE.md) · [ER diagram](docs/DATABASE_SCHEMA.md) · [Test results](docs/defense/TEST_RESULTS.md). The instructor approved a demonstration on the [local app](http://localhost:3000/translate). On this computer, `.local/demo-access/start.ps1` starts the app with the demo database.
 
-## Быстрый запуск
+## Quick start
 
-Код и готовые модели участники команды получают через Git. Создайте папку `.local` в корне проекта и положите туда архив `qolym-media.zip`, полученный от владельца проекта. После установки запускайте приложение командой `npm run dev`.
+Team members get the code and pretrained models through Git. Create a `.local` folder at the project root and put the `qolym-media.zip` file from the project owner there. After setup, start the app with `npm run dev`.
 
-Понадобятся Node.js 22+, Python 3.11–3.13 (64-bit) и Docker с запущенным движком. Из корня клонированного репозитория выполните:
+You need Node.js 22+, Python 3.11–3.13 (64-bit), and a running Docker engine. Run these commands from the root of the cloned repository.
 
 ```powershell
 npm ci
@@ -22,161 +22,161 @@ npm run db:migrate
 npm run dev
 ```
 
-В macOS/Linux создайте окружение командой `test -f .env || cp .env.example .env`. `npm run dev` запускает веб, API и ML. Откройте [переводчик](http://localhost:3000/translate), выберите **РЖЯ**, язык результата **Қазақша** или **Русский** и режим **Камера**. Включите камеру и отдельно разрешите отправку кадров. Держите лицо, плечи и руки в кадре, делайте паузу между жестами. Подтверждённое слово появляется в поле сообщения и озвучивается один раз. Последовательные буквы собираются в слово. При смене языка сохранится отдельный черновик для каждого языка, а для новой сессии распознавания потребуется снова разрешить отправку кадров. Кнопка образца открывает видео последнего распознанного жеста. Камера останавливается при уходе со страницы.
+On macOS or Linux, create the environment file with `test -f .env || cp .env.example .env`. The `npm run dev` command starts the web app, API, and ML service. Open the [translator](http://localhost:3000/translate). Select RSL (**РЖЯ**), choose Kazakh (**Қазақша**) or Russian (**Русский**) as the output language, and select Camera (**Камера**). Turn on the camera and give separate consent to send frames. Keep your face, shoulders, and hands in view and pause between signs. A confirmed word appears in the message box and plays once as audio. The app combines consecutive letters into a word. Each output language keeps its own draft. A new recognition session requires fresh consent to send frames. The example button opens the video for the last recognized sign. The camera stops when you leave the page.
 
-### Где взять озвучку и образцы
+### Audio and example videos
 
-Владелец проекта передаёт участникам закрытый архив `qolym-media.zip`. Сохраните его в корне проекта по пути `.local/qolym-media.zip` и выполните `npm run media:pull`. Команда проверяет SHA-256 каждого файла. Полный архив содержит 128 казахских WAV, 128 русских WAV и 128 общих видеообразцов MP4. Архив с казахской озвучкой по-прежнему можно установить. Для русской озвучки загрузите полный архив.
+The project owner shares the private `qolym-media.zip` file with team members. Save it at `.local/qolym-media.zip` under the project root and run `npm run media:pull`. The command checks each file’s SHA-256 hash. The full archive contains 128 Kazakh WAV files, 128 Russian WAV files, and 128 MP4 examples shared by both languages. You can still install the archive with Kazakh audio only. Use the full archive for Russian audio.
 
-Чтобы подготовить архив для команды, владелец проекта запускает `npm run media:pack` на машине с полным комплектом медиа и передаёт полученный файл через согласованное закрытое хранилище. Git игнорирует локальные медиа и архив. Без медиа работает распознавание текста. Записи камеры, обучающие видео и личные примеры для запуска не требуются.
+To prepare the archive, the project owner runs `npm run media:pack` on a computer with the full media set and shares the resulting file using the agreed private storage. Git ignores the local media and archive. Recognition with text output works without the media. Setup requires no camera recordings, training videos, or personal examples.
 
-### Файлы распознавания
+### Recognition files
 
-| Путь | Содержимое |
+| Path | Contents |
 |---|---|
-| `apps/ml/` | Python-сервис, обработка кадров и последовательностей, зависимости |
-| `apps/ml/models/` | Классификатор 128 жестов, RGB-энкодер и классификатор букв, два детектора MediaPipe, лицензия Bukva |
-| `data/recognition/signs.json` | ID жестов, тексты на казахском и русском, тип, имя файла и контрольные суммы медиа |
-| `data/recognition/audio/good.wav`, `data/recognition/audio/ru/good.wav`, `data/recognition/previews/good.mp4` | Две локальные озвучки и общий видеообразец для одного жеста |
+| `apps/ml/` | Python service, frame and sequence processing, and dependencies |
+| `apps/ml/models/` | Classifier for 128 signs, RGB encoder and letter classifier, two MediaPipe detectors, and the Bukva license |
+| `data/recognition/signs.json` | Sign IDs, Kazakh and Russian text, sign type, filename, and media checksums |
+| `data/recognition/audio/good.wav`, `data/recognition/audio/ru/good.wav`, `data/recognition/previews/good.mp4` | Two local audio files and one shared example video for a sign |
 
-Сервис слушает loopback на 8765. NestJS выдаёт одноразовый билет только после согласия, браузер передаёт JPEG через WebSocket `/ml-stream` того же сайта. Кадры обрабатываются в памяти, история сохраняется отдельно по кнопке. Для внешнего HTTPS-хоста передайте WebSocket Upgrade на веб-сервер Next. При смене порта задайте `ML_PORT` сервису и один и тот же `ML_URL` NestJS и Next (для Next — переменная процесса или `apps/web/.env.local`). Проверка сервиса — `http://127.0.0.1:8765/health`. Для проверки сборки — `npm run typecheck`, `npm run build`, `npm run test:unit`.
+The service listens on loopback port 8765. NestJS issues a one-time ticket only after the user gives consent. The browser sends JPEG frames over the same site’s `/ml-stream` WebSocket. The service processes frames in memory. The user saves messages to history separately with the save button. For an external HTTPS host, forward the WebSocket Upgrade to Next.js. To change the port, set `ML_PORT` for the service and the same `ML_URL` for NestJS and Next.js. For Next.js, set it in the process environment or in `apps/web/.env.local`. Check the service at `http://127.0.0.1:8765/health`. To check the build, run `npm run typecheck`, `npm run build`, and `npm run test:unit`.
 
-Модель использует материалы SLOVO и энкодер [Bukva](https://github.com/ai-forever/bukva). Условия Bukva приложены в `apps/ml/models/bukva_license.pdf`. Примеры слов ЧТИВО предназначены для локального исследования; разрешение на их публичное распространение не подтверждено. Используйте закрытый медиапакет с учётом прав на материалы.
+The model uses SLOVO materials and the [Bukva encoder](https://github.com/ai-forever/bukva). The Bukva license is included in `apps/ml/models/bukva_license.pdf`. The ЧТИВО word examples are for local research. Public distribution rights for those examples remain unconfirmed. Follow the material’s terms when using the private media bundle.
 
-Для независимого запуска используйте три отдельных терминала из корня проекта:
+To start each service on its own, use three separate terminals from the project root.
 
 ```powershell
-# Терминал 1 — backend (порт 4000)
+# Terminal 1. Backend (port 4000)
 npm run dev:backend
 ```
 
 ```powershell
-# Терминал 2 — frontend (порт 3000)
+# Terminal 2. Frontend (port 3000)
 npm run dev:frontend
-# Терминал 3 — распознавание (порт 8765)
+# Terminal 3. Recognition (port 8765)
 npm run dev:ml
 ```
 
-Также можно перейти в `apps/web` или `apps/api` и выполнить `npm run dev` для запуска только выбранного приложения. При независимом запуске остановка одного приложения не останавливает другое; общий запуск из корня завершается целиком по Ctrl+C.
+You can also run `npm run dev` from `apps/web` or `apps/api` to start just that app. Services started separately can be stopped independently. Press Ctrl+C to stop all services started together from the project root.
 
-Docker создаёт базу **qolym** на **127.0.0.1:2345** и использует постоянный том `qolym_pg`. Порт 2345 должен быть свободен; внутри контейнера PostgreSQL слушает 5432. `npm run db:up` напрямую вызывает Docker Compose и ждёт готовности PostgreSQL. Пароль из примера предназначен для локальной разработки. При его изменении `POSTGRES_PASSWORD` и пароль в `DATABASE_URL` должны совпадать; переменные инициализации контейнера применяются при создании пустого тома.
+Docker creates the **qolym** database at **127.0.0.1:2345** and uses the persistent `qolym_pg` volume. Port 2345 must be free. Inside the container, PostgreSQL listens on port 5432. The `npm run db:up` command calls Docker Compose and waits for PostgreSQL to be ready. The example password is for local development. If you change it, `POSTGRES_PASSWORD` and the password in `DATABASE_URL` must match. The container uses its initialization variables when it creates a new empty volume.
 
-Для pgAdmin зарегистрируйте сервер с Host `127.0.0.1`, Port `2345`, Maintenance database `qolym`, Username `qolym`, Password из `.env` (в примере — `qolym_local`). Таблицы: **Databases → qolym → Schemas → app → Tables**. Аккаунты находятся в `users`, попытки — в `learning_attempts`, прогресс — в `lesson_progress`.
+In pgAdmin, register a server with Host `127.0.0.1`, Port `2345`, Maintenance database `qolym`, Username `qolym`, and the password from `.env` (`qolym_local` in the example). Find the tables under **Databases → qolym → Schemas → app → Tables**. Accounts are in `users`, lesson attempts are in `learning_attempts`, and progress is in `lesson_progress`.
 
-- Интерфейс: [http://localhost:3000](http://localhost:3000)
-- API: [http://127.0.0.1:4000/v1/health](http://127.0.0.1:4000/v1/health)
-- Создайте аккаунт кнопкой «Войти → Зарегистрироваться». Тестовых общих паролей в приложении нет.
-- Без аккаунта доступны текстовое общение, камера с распознаванием РЖЯ → kk и словарь. Список уроков, содержание и попытки обучения доступны только после регистрации и входа.
-- Для истории войдите, включите её в настройках, затем явно сохраните сообщение.
+- Web app at [http://localhost:3000](http://localhost:3000)
+- API health check at [http://127.0.0.1:4000/v1/health](http://127.0.0.1:4000/v1/health)
+- To create an account, select Sign in and then Register (**Войти → Зарегистрироваться**). Create your own credentials for testing.
+- Guests can type messages, use the camera for RSL recognition with Kazakh output, and open the dictionary. The lesson list, lesson content, and attempts require an account and an active session.
+- To save history, sign in, turn on history in Settings, and save the message.
 
-Не копируйте `.env.example` поверх уже настроенного `.env`. Для другого адреса API задайте `API_URL` в окружении Next.js или в `apps/web/.env.local`; корневой `.env` автоматически загружается командами API и миграций. `WEB_ORIGIN` API должен совпадать с адресом браузера. По умолчанию оба приложения слушают loopback; для теста с телефона нужен отдельно настроенный HTTPS-доступ.
+Keep your existing `.env` once configured. To use a different API address, set `API_URL` in the Next.js environment or in `apps/web/.env.local`. The API and migration commands load the root `.env` automatically. The API’s `WEB_ORIGIN` must match the address in the browser. Both apps listen on loopback by default. To test from a phone, set up HTTPS access.
 
-## Что работает
+## Features
 
-В режиме разработки `localhost` и `127.0.0.1` на порту из `WEB_ORIGIN` принимаются как два локальных адреса приложения. Это исправляет ошибку регистрации «Недопустимый источник запроса». В production разрешён только настроенный origin. База называется `qolym`; внутренние имена cookie и npm workspaces сохранены для совместимости существующих установок.
+In development, the app accepts both `localhost` and `127.0.0.1` on the port set in `WEB_ORIGIN`. This prevents the “Недопустимый источник запроса” (Invalid request origin) error during registration. In production, the app accepts only the configured origin. The database is named `qolym`. Internal cookie and npm workspace names are kept for compatibility with existing installations.
 
-- Главный экран обучения `/learn`, отдельная приветственная страница с обзором `/welcome` (доступна по логотипу) и профиль через меню аватарки в хэдере.
-- Текстовый ввод, подсказки начала диалога, отмена, очистка, копирование и крупный показ собеседнику.
-- Камера по явному нажатию: выбор фронтальной/задней камеры, ошибки доступа, остановка при уходе со страницы или в фон, защита от запоздалого `getUserMedia`. Кадры передаются в память ML-сервиса только после отдельного согласия.
-- Независимые настройки интерфейса ru/kk, языка результата и жестового трека РЖЯ/KRSL.
-- Поиск по русским и казахским подписям, фильтры тем/типов, карточки и явное отсутствие проверенных видео. Начальные 12 карточек — **черновики**, а не опубликованный словарь. Для KRSL контент отсутствует.
-- Три вводных урока для вошедших пользователей: серверная проверка ответов, повторение, однократные XP, прогресс, серия и ежедневная цель. Гостевые запросы к обучению получают 401.
-- Дневные и недельные задания дают 10/30 XP за каждое, полный набор — ещё 25/75 XP. Награды сохраняются в аккаунте автоматически, без повторного начисления за один период.
-- Регистрация, вход, выход, изменение имени, настройки, экспорт и удаление аккаунта.
-- В словаре редактору доступна кнопка «Управление черновиками» (`/dictionary/editor`). Роль нового аккаунта — `learner`. Чтобы назначить редактора, администратор БД обновляет `app.users.role` на `editor` для выбранного аккаунта. Экран читает роль через `/auth/me`, а API проверяет её при каждом запросе. Сохранённая карточка остаётся черновиком до отдельной языковой проверки.
-- В разделе «Языковая проверка» (`/dictionary/review`) пользователь с ролью `reviewer` сверяет эталонное видео и значения на русском и казахском. Он подтверждает публикацию или возвращает черновик редактору с замечанием. Редактор добавляет ссылку на разрешённое видео и повторно отправляет карточку сохранением правок.
-- История только по согласию и кнопке сохранения, исправления, удаление записи/всей истории, пагинация. Отзыв согласия блокирует новые записи и изменения; старые сообщения можно читать и удалять.
-- Адаптивный интерфейс, нижняя навигация на узких экранах, управление с клавиатуры, нативные диалоги с удержанием фокуса, локальные шрифты.
+- The main learning page is `/learn`. The logo opens the separate welcome page at `/welcome`. The avatar menu in the header opens the profile.
+- Type messages, use conversation starters, undo changes, clear or copy text, and show text in large type.
+- Start the camera with a button and choose the front or rear camera. The app reports permission errors, stops the camera when the user leaves the page or switches away, and handles late `getUserMedia` responses. Frames reach the ML service’s memory only after separate consent.
+- Choose the interface language (ru/kk), output language, and sign language (RSL/KRSL) independently.
+- Search Russian and Kazakh labels, filter by topic and type, and view dictionary entries. The app shows when a verified video is unavailable. The first 12 entries are **drafts**. KRSL content is currently unavailable.
+- Three introductory lessons for signed-in users include server-side answer checks, practice, XP earned once, progress, streaks, and a daily goal. Lesson endpoints return 401 for guests.
+- Daily tasks award 10 XP each and 25 extra XP for the full set. Weekly tasks award 30 XP each and 75 extra XP for the full set. The app saves rewards automatically and awards each reward once per period.
+- Register, sign in, sign out, change your name or settings, export your account data, and delete your account.
+- In the dictionary, editors can open Manage drafts (**Управление черновиками**, `/dictionary/editor`). New accounts get the `learner` role. A database administrator can set `app.users.role` to `editor` for the selected account. The page reads the role from `/auth/me`, and the API checks it on every request. Saved entries stay in draft until a separate language review.
+- On the Language review page (**Языковая проверка**, `/dictionary/review`), a user with the `reviewer` role checks the reference video and the Russian and Kazakh meanings. They approve publication or return the draft with a note. An editor can add a link to an approved video and save changes to resubmit the entry.
+- History requires consent and an explicit save. Users can edit or delete one entry, clear all history, and browse it by page. Withdrawing consent blocks new entries and edits. Users can still read and delete old messages.
+- The app adapts to narrow screens with bottom navigation. It supports keyboard controls, native dialogs that keep keyboard focus inside, and local fonts.
 
-## Администрирование аккаунтов
+## Account administration
 
-Первого администратора назначает оператор PostgreSQL после регистрации выбранного аккаунта:
+A PostgreSQL operator assigns the first administrator after the selected account has registered.
 
 ```sql
 UPDATE app.users SET role = 'admin' WHERE email = 'your-admin@example.org';
 ```
 
-При входе администратор попадает на `/admin`. Список показывает по 10 аккаунтов на странице. Поиск по имени и почте работает вместе с фильтром по роли. Здесь можно сменить роль или удалить другой аккаунт. Собственный аккаунт защищён от удаления и смены роли. Удаление завершает сессии пользователя и удаляет связанные персональные записи. Карточки удалённого проверяющего возвращаются в черновики для повторной языковой проверки.
+After signing in, the administrator lands on `/admin`. The list shows 10 accounts per page. Search by name or email works with the role filter. The administrator can change another account’s role or delete that account. The app blocks changes to the administrator’s own role and deletion of their own account. Deleting an account ends its sessions and deletes its related personal records. Entries approved by a deleted reviewer return to draft for another language review.
 
-## Временные аккаунты для демонстрации (§ 7.18 и § 8)
+## Temporary demo accounts (§ 7.18 and § 8)
 
-Для локального стенда подготовлено по одному аккаунту с ролями `learner`, `editor`, `reviewer` и `admin`. Для каждой роли проверены вход через сайт, роль в текущей сессии и доступ к соответствующим разделам. Проверяющий открывает раздел «Языковая проверка» из словаря.
+The local demo has one account for each of the `learner`, `editor`, `reviewer`, and `admin` roles. The checks covered sign-in through the site, the role returned in the current session, and access to the right sections. The reviewer opens Language review (**Языковая проверка**) from the dictionary.
 
-Преподаватель получает отдельный PDF с адресом стенда, шагами входа и паролями. Откройте стенд на компьютере, где запущен Qolym с демонстрационной базой. После демонстрации владелец стенда удаляет временные аккаунты. PDF хранится в локальной папке `.local/demo-access/`, которую игнорирует Git.
+The instructor receives a separate PDF with the local address, sign-in steps, and passwords. Open the demo on the computer running Qolym with the demo database. After the demo, the owner deletes the temporary accounts. The PDF is stored in `.local/demo-access/`, which Git ignores.
 
-## Документация API (§ 5.3)
+## API documentation (§ 5.3)
 
-[Коллекция Qolym API для Postman](docs/qolym.postman_collection.json) содержит запросы, примеры тел, успешных ответов и ошибок. [Перечень маршрутов и протокол WebSocket](docs/API.md) доступны в репозитории.
+The [Qolym API Postman collection](docs/qolym.postman_collection.json) includes requests and examples of request bodies, success responses, and errors. See the [endpoint list and WebSocket protocol](docs/API.md) in the repository.
 
-1. Запустите локальный API с применёнными миграциями. В Postman выберите **Import** и откройте `docs/qolym.postman_collection.json`.
-2. Откройте **Health** в папке **Service status** и отправьте запрос. Коллекция по умолчанию обращается к `http://127.0.0.1:4000/v1`. При необходимости измените `baseUrl` во вкладке **Variables**.
-3. Для защищённых запросов укажите локальные значения `email` и `password` тестового аккаунта, затем отправьте **Login** из папки **Authentication**. Postman сохранит `signa_session` в cookie jar. Используйте тот же хост для остальных запросов. Заголовок `X-Signa-Client: web` уже задан для всех запросов `POST`, `PUT`, `PATCH` и `DELETE`.
-4. Для черновиков войдите как `editor`, для языковой проверки — как `reviewer`, для управления аккаунтами — как `admin`. При смене роли выполните **Logout**, затем **Login** и **Current session**. Отправляйте нужные запросы по одному. В коллекции есть операции удаления и публикации.
+1. Start the local API with the database migrations applied. In Postman, select **Import** and open `docs/qolym.postman_collection.json`.
+2. Open **Health** in the **Service status** folder and send the request. The default base URL is `http://127.0.0.1:4000/v1`. Change `baseUrl` in **Variables** if needed.
+3. For protected requests, set `email` and `password` to your local test account credentials. Send **Login** from the **Authentication** folder. Postman saves `signa_session` in its cookie jar. Use the same host for the remaining requests. All `POST`, `PUT`, `PATCH`, and `DELETE` requests already include the `X-Signa-Client: web` header.
+4. Sign in as `editor` for drafts, `reviewer` for language review, or `admin` for account management. To switch roles, send **Logout**, then **Login** and **Current session**. Send the requests you need one at a time. The collection includes deletion and publication requests.
 
-## Команды
+## Commands
 
 ```powershell
 npm run typecheck
 npm run build
-# API должен быть запущен и миграции применены:
+# Start the API and apply the migrations before running this test command.
 npm test
-# Только контракт буфера распознавания, без сервера:
+# Check the recognition buffer contract without a server.
 npm run test:unit
 ```
 
-API-тесты создают собственные аккаунты `test-<uuid>@example.test`, проверяют реальные HTTP-запросы и PostgreSQL и удаляют только свои данные. Запускайте их на локальной/тестовой базе. Они проверяют согласия на обоих уровнях, чужие записи, конкурентные повторные запросы, исправления, каскадное удаление, проверку уроков и честные ответы при отсутствии ML. Тесты камеры на физических устройствах и ML-метрики в эти проверки не входят.
+The API tests create their own `test-<uuid>@example.test` accounts, send real HTTP requests, use PostgreSQL, and delete only their own data. Run them against a local or test database. They check both levels of consent, access to other users’ records, simultaneous repeat requests, edits, cascading deletions, lesson answer checks, and the response when ML is unavailable. Physical camera tests and model accuracy metrics are outside this test suite’s scope.
 
-Для production-сборки:
+For a production build, use these commands.
 
 ```powershell
 npm run build
-# В трёх терминалах, с production-переменными окружения:
+# Run in three terminals with production environment variables.
 npm run start -w @signa/api
 npm run start -w @signa/web
 npm run dev:ml
 ```
 
-Внешняя публикация в этой реализации не выполнялась. Перед публичным пилотом нужны HTTPS/reverse proxy, собственные секреты и БД, резервное копирование, подтверждение email/восстановление пароля, согласованные языковые материалы и проверка устройств. `NODE_ENV=production` включает Secure-cookie: такая сессия требует HTTPS. Лимитер сейчас хранит счётчики в памяти одного API-процесса; для нескольких инстансов понадобится общее хранилище.
+This version runs locally. A public pilot requires HTTPS with a reverse proxy, separate secrets and a database, backups, email verification and password recovery, approved language materials, and device testing. With `NODE_ENV=production`, session cookies use the Secure flag and require HTTPS. The rate limiter stores its counters in one API process. Multiple instances would need a shared store.
 
-## Браузерный тест истории
+## Browser test for message history
 
-[Тест Playwright](tests/e2e/history.spec.mjs) проверяет в Chromium вход через форму, включение истории, сохранение ручного сообщения, редактирование, подтверждение удаления и пустую историю после перезагрузки. Для каждого прогона тест создаёт отдельный аккаунт и удаляет его после проверки. Камера и ML для сценария не нужны.
+The [Playwright test](tests/e2e/history.spec.mjs) uses Chromium to sign in through the form, turn on history, save a typed message, edit it, confirm deletion, and verify that history is empty after reloading. Each run creates its own account and deletes it afterward. The scenario runs without a camera or the ML service.
 
-После `npm ci` запустите тест из корня проекта.
+After `npm ci`, run the test from the project root.
 
 ```powershell
 npm run test:e2e
 ```
 
-Команда устанавливает Chromium, если его ещё нет. При стандартной конфигурации она запускает PostgreSQL через Docker Compose, если база ещё недоступна. В этом случае Docker Desktop или Docker Engine должен быть запущен. Команда создаёт временную базу, применяет миграции, запускает API и Next.js на свободных портах и ждёт готовности. После прогона тестовые серверы останавливаются, а временная база удаляется. Обычный стенд можно оставить запущенным.
+The command installs Chromium if needed. With the default configuration, it starts PostgreSQL through Docker Compose if the database is unavailable. Docker Desktop or Docker Engine must be running in that case. The command creates a temporary database, applies migrations, starts the API and Next.js on free ports, and waits for them to be ready. After the run, it stops the test servers and deletes the temporary database. Your regular local app can stay running.
 
-При наличии `.env` команда берёт параметры подключения из `DATABASE_URL`. Для запуска на уже поднятом тестовом стенде задайте `E2E_BASE_URL`. При сбое Playwright сохраняет трассировку в `test-results/`.
+If `.env` exists, the command reads the connection settings from `DATABASE_URL`. Set `E2E_BASE_URL` to run against an existing test environment. If a test fails, Playwright saves a trace in `test-results/`.
 
-**3 декабря 2026 · f9de276.** Chromium прошёл сценарий на миграциях 001–012. [Полный результат и условия завершения прогона](docs/defense/TEST_RESULTS.md).
+**December 3, 2026 · f9de276.** The Chromium scenario passed with migrations 001–012. [Full results and test shutdown details](docs/defense/TEST_RESULTS.md)
 
-## Структура
+## Project structure
 
 ```text
-apps/web/src/app/          Next.js App Router и стили
-apps/web/src/components/  Интерфейс и пользовательские сценарии
-apps/web/src/lib/          HTTP-клиент, типы, контракт буфера ML
-apps/api/src/              NestJS: identity, catalog, translation, learning
-apps/api/migrations/       Версионированные SQL-миграции рабочей реализации
-data/                     Черновики каталога и вводные уроки ru/kk
-scripts/                  Миграции и запуск Docker PostgreSQL
-tests/                    HTTP/БД-интеграция и контракт буфера
-docs/IMPLEMENTATION.md     Соответствие требованиям и границы готовности
-docs/API.md                Маршруты API
+apps/web/src/app/          Next.js App Router and styles
+apps/web/src/components/  Interface and user flows
+apps/web/src/lib/          HTTP client, types, and ML buffer contract
+apps/api/src/              NestJS modules for accounts, catalog, translation, and learning
+apps/api/migrations/       Versioned SQL migrations for the app
+data/                     Draft catalog entries and introductory lessons in ru/kk
+scripts/                  Migrations and Docker PostgreSQL startup
+tests/                    HTTP/database integration and recognition buffer tests
+docs/IMPLEMENTATION.md     Requirements coverage and implementation limits
+docs/API.md                API endpoints
 ```
 
-Бизнес-правила находятся в NestJS. Next.js проксирует `/api/*` на `/v1/*`, поэтому браузеру не нужны отдельные CORS-настройки для обычного использования. Доступ к PostgreSQL — через `pg`, параметризованные запросы и явные миграции. ORM пока не добавлена: открытый вопрос плана решён минимальным SQL-слоем, без второй модели схемы. PostgreSQL является единственным постоянным хранилищем.
+NestJS enforces the business rules. Next.js proxies `/api/*` to `/v1/*`, so the usual browser flow works without extra CORS configuration. The app uses `pg`, parameterized queries, and explicit migrations to access PostgreSQL. The current implementation uses a small SQL layer without an ORM. PostgreSQL is the only persistent store.
 
-[Рабочая схема БД](docs/DATABASE_SCHEMA.md) показывает 13 прикладных таблиц. В том же документе сохранена исходная проектная модель.
+The [current database schema](docs/DATABASE_SCHEMA.md) shows 13 application tables. The same document includes the original design.
 
-Остановка обычного dev-сервера — Ctrl+C. Остановка Docker PostgreSQL с сохранением данных в томе:
+Press Ctrl+C to stop the development server. To stop Docker PostgreSQL and keep the data on the volume, run this command.
 
 ```powershell
 npm run db:stop
 ```
 
-Справка использованных фреймворков: [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting), [NestJS](https://docs.nestjs.com/).
+[Next.js self-hosting documentation](https://nextjs.org/docs/app/guides/self-hosting) · [NestJS documentation](https://docs.nestjs.com/)

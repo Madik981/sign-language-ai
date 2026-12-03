@@ -1,53 +1,53 @@
-# Qolym · сценарий защиты на 7 минут
+# Qolym · seven-minute defense script
 
-Преподаватель согласовал демонстрацию на [локальном стенде](http://localhost:3000/translate). [Слайды](Qolym-English.pptx) · [Команда и вклад участников](TEAM.md) · [Результаты проверок](TEST_RESULTS.md).
+The instructor approved a demonstration on the [local app](http://localhost:3000/translate). [Slides](Qolym-English.pptx) · [Team and contributions](TEAM.md) · [Test results](TEST_RESULTS.md)
 
-## Перед демонстрацией
+## Before the demo
 
-1. Запустите Docker/PostgreSQL на этом компьютере командой `npm run db:up`. В PowerShell из корня проекта выполните `& .\.local\demo-access\start.ps1`. Оставьте терминал открытым. Скрипт подключает приложение к отдельной демонстрационной базе. Установка и подключение медиапакета для чистого клона на другом компьютере описаны в [README](../../README.md).
-2. Проверьте ответы [API](http://127.0.0.1:4000/v1/health) и [ML-сервиса](http://127.0.0.1:8765/health). Докладчик направляет камеру на себя. Заранее проверьте загрузку модели, освещение и границы кадра. Закройте другие программы, использующие камеру.
-3. Откройте два отдельных профиля браузера. В профиле А войдите под аккаунтом learner и откройте переводчик. В профиле Б войдите под аккаунтом editor и откройте `/dictionary/editor`. Вкладки одного профиля используют общую сессию. Пароли хранятся в отдельном файле `.local/demo-access/Qolym-access.pdf`. Перед показом экрана закройте PDF и менеджер паролей.
-4. В профиле А выберите русский язык интерфейса, казахский язык результата и РЖЯ. К началу показа история должна быть выключена. Перед повторным показом удалите своё тестовое сообщение и верните настройку истории в исходное состояние.
+1. Start Docker and PostgreSQL on this computer with `npm run db:up`. In PowerShell, run `& .\.local\demo-access\start.ps1` from the project root. Leave the terminal open. This script connects the app to a separate demo database. The [README](../../README.md) explains how to set up a fresh clone and install the media bundle on another computer.
+2. Check that the [API](http://127.0.0.1:4000/v1/health) and [ML service](http://127.0.0.1:8765/health) respond. Point the camera at yourself. Make sure the model has loaded and check the lighting and framing. Close other apps that are using the camera.
+3. Open two separate browser profiles. In profile A, sign in as a learner and open the translator. In profile B, sign in as an editor and open `/dictionary/editor`. Tabs in the same profile share a session. The passwords are in `.local/demo-access/Qolym-access.pdf`. Close the PDF and the password manager before sharing your screen.
+4. In profile A, select Russian as the interface language, Kazakh as the output language, and RSL as the sign language. Start with history turned off. If you repeat the demo, delete your test message and reset the history setting.
 
-## 1 · 0:00–0:35 · Короткое сообщение
+## 1 · 0:00–0:35 · A short message
 
-**Скажите.** «Представьте, что один человек хочет передать короткое сообщение на русском жестовом языке, а собеседник читает его на казахском с экрана. Мы покажем, как передать такое сообщение. После распознавания его можно исправить, сохранить по желанию и затем удалить из истории. Проект разработали Erman Bauyrzhan, Kenzhebaev Madi и Shadi Nursultan».
+**Say.** “Imagine one person wants to send a short message in Russian Sign Language. The other person reads it in Kazakh on the screen. We’ll show how to send that message. After Qolym reads the sign, the user can edit the message, choose to save it, and later delete it from history. Erman Bauyrzhan, Kenzhebaev Madi, and Shadi Nursultan built this project.”
 
-**Действие.** Подготовьтесь перейти с первого слайда в профиль А, где открыт переводчик.
+**Do.** Get ready to switch from the first slide to the translator in profile A.
 
-## 2 · 0:35–1:45 · Из РЖЯ в текст на казахском
+## 2 · 0:35–1:45 · From RSL to Kazakh text
 
-**Скажите.** «Интерфейс у нас на русском, а текст для собеседника мы выводим на казахском. Сначала разрешаю браузеру доступ к камере. Затем отдельно даю согласие на отправку кадров модели. Модель распознаёт 95 слов и выражений, а также 33 дактильные буквы».
+**Say.** “The app is in Russian and the result will appear in Kazakh. First I let the browser use the camera. Then I give Qolym separate permission to send frames to the model. The model recognizes 95 words and phrases and 33 fingerspelled letters.”
 
-**Действие.** Включите камеру. Держите плечи и обе руки в кадре. Покажите один заранее проверенный жест РЖЯ и сделайте паузу. Прочитайте вслух результат, который появился на экране. Если видеообразец установлен, откройте его для распознанного жеста. Выключите камеру.
+**Do.** Turn on the camera and keep your shoulders and both hands in view. Show one RSL sign you have tried before and pause. Read the result that appears on the screen. If a video example is installed, open it for the recognized sign. Turn off the camera.
 
-**Ожидаемый результат.** Текст распознанного жеста появляется в поле сообщения. Если за 15 секунд жест не распознан, скажите об этом аудитории. Чтобы продолжить показ истории, введите «Сәлеметсіз бе» («Здравствуйте» по-казахски) и скажите, что ввели текст вручную.
+**Expected result.** The text for the sign appears in the message box. If Qolym has not recognized the sign after 15 seconds, tell the audience. To continue with the history demo, type “Сәлеметсіз бе” (“Hello” in Kazakh) and say that you entered the text by hand.
 
-## 3 · 1:45–2:35 · Где обрабатываются кадры?
+## 3 · 1:45–2:35 · Where are the frames processed?
 
-**Скажите.** «Камера и интерфейс работают в браузере. После согласия NestJS запрашивает билет с коротким сроком действия. Браузер открывает с этим билетом соединение WebSocket. Next.js передаёт кадры локальному Python-сервису, а браузер показывает ответ модели. PostgreSQL хранит сессии, роли и сохранённые данные. Сервер обрабатывает кадры в оперативной памяти. Для распознавания на подготовленном стенде достаточно запущенного локального Python-сервиса».
+**Say.** “The camera and the interface run in the browser. After the user gives consent, NestJS asks for a ticket that expires quickly. The browser uses the ticket to open a WebSocket connection. Next.js sends the frames to a local Python service, and the browser shows the model’s result. PostgreSQL stores sessions, roles, and saved data. The server processes the frames in memory. The demo can recognize signs when the local Python service is running.”
 
-**Действие.** Покажите на слайде отдельно путь HTTP-запросов и путь кадров по WebSocket.
+**Do.** Point out the HTTP request path and the WebSocket path for frames on the slide.
 
-## 4 · 2:35–3:20 · Модель данных сообщения
+## 4 · 2:35–3:20 · How the database stores messages
 
-**Скажите.** «У пользователя есть настройка истории и запись о согласии на её ведение. API сохраняет сообщение для владельца сессии. У одного сообщения может быть несколько исправлений. Если запрос на сохранение повторится с тем же `client_id`, второй экземпляр не появится. При удалении сообщения удаляются и его исправления. Сейчас покажем эти действия в интерфейсе».
+**Say.** “The app keeps a history setting and a record of the user’s consent. The API saves the message to the account that owns the session. A message can have several edits. If the browser sends the same save request again with the same `client_id`, the app keeps one copy. Deleting a message also removes its edits. We’ll show these actions in the app next.”
 
-**Действие.** Покажите связь `users → translation_utterances → translation_corrections`. Если попросят полную ER-диаграмму, откройте [схему базы данных](../DATABASE_SCHEMA.md).
+**Do.** Show the relationship `users → translation_utterances → translation_corrections`. If someone asks for the full ER diagram, open the [database schema](../DATABASE_SCHEMA.md).
 
-## 5 · 3:20–4:50 · Операции с историей
+## 5 · 3:20–4:50 · Message history
 
-**Скажите и покажите.** В профиле А нажмите «История выключена». Включите историю в настройках и вернитесь в переводчик. Скажите «История включена. Теперь я сам выбираю, какой текст сохранить». Сохраните сообщение и найдите его в разделе «История». Нажмите «Изменить», добавьте в конце «!», сохраните и покажите новый текст. Удалите запись, подтвердите удаление в диалоге и перезагрузите страницу. Покажите, что история пуста.
+**Say and show.** In profile A, click “История выключена” (History is off). Turn on history in Settings and return to the translator. Say “History is on. I choose which message to save.” Save the message and find it in “История” (History). Click “Изменить” (Edit), add “!” to the end, save it, and show the updated text. Delete the entry, confirm the deletion, and reload the page. Show that the history is empty.
 
-**Ответ на вопрос о доступе.** «Сервер определяет сессию по файлу cookie, полученному при входе. Другой пользователь не сможет прочитать или изменить запись, даже если знает её ID. Мы проверили это отдельным тестом API».
+**If asked about access.** “The server uses the cookie set at login to identify the session. Other users cannot read or edit a record even if they know its ID. We checked that in a separate API test.”
 
-## 6 · 4:50–6:15 · Две роли и проверка данных
+## 6 · 4:50–6:15 · Two roles and input validation
 
-**Действие.** В новой вкладке профиля А откройте [маршрут API редактора](http://localhost:3000/api/editor/drafts). Для сессии learner сервер возвращает 403. Перейдите в профиль Б с открытым редактором. Попробуйте оставить обязательное поле новой карточки пустым. Затем заполните название и описание на двух языках. Для названия можно использовать «Демо» и «Сынақ» («Тест» по-казахски). Сохраните карточку и покажите её в списке черновиков. Удалите только карточку, созданную во время показа.
+**Do.** Open the [editor API endpoint](http://localhost:3000/api/editor/drafts) in a new tab in profile A. The server returns 403 for the learner session. Switch to profile B with the editor open. Try leaving a required field blank on a new entry. Then fill in the name and description in both languages. For the names, use “Демо” (Demo) and “Сынақ” (Test in Kazakh). Save the entry and show it in the list of drafts. Delete only the entry you created during the demo.
 
-**Скажите.** «Сервер определяет роль по аккаунту. Редактор может сохранить черновик карточки. Перед публикацией проверяющий с ролью reviewer сверяет эталонное видео и значение на обоих языках. Для гостя API возвращает 401. Администратор управляет ролями других аккаунтов».
+**Say.** “The server checks the role on the account. Editors can save drafts. Before publishing an entry, a reviewer checks the reference video and the meaning in both languages. The API returns 401 for a guest. Admins manage other accounts’ roles.”
 
-**Проверка данных на сервере.** В профиле А откройте инструменты разработчика во вкладке переводчика и перейдите на панель Network. Отправьте приведённый ниже запрос из консоли. Покажите код 400 и ошибку поля в ответе. Допустимая дневная цель составляет от 1 до 3.
+**Server validation.** In the translator tab in profile A, open Developer Tools and select Network. Send this request from the console. Show the 400 status and the field error in the response. The daily goal must be between 1 and 3.
 
 ```js
 const response = await fetch('/api/preferences', {
@@ -58,8 +58,8 @@ const response = await fetch('/api/preferences', {
 console.log(response.status, await response.json())
 ```
 
-## 7 · 6:15–7:00 · Результаты проверок и ограничения
+## 7 · 6:15–7:00 · Test results and limits
 
-**Скажите.** «Мы собрали API и веб-приложение. На временной базе PostgreSQL применили двенадцать миграций. Прошли 55 проверок Node.js и сценарий работы с историей в браузере. Сегодня мы показали, как распознать жест, исправить текст и удалить запись [если жест не распознан, скажите, что произошло на демонстрации]. Точность распознавания у новых пользователей предстоит измерить. Поддержку KRSL и перевод произвольных предложений предстоит исследовать».
+**Say.** “We built the API and the web app. We applied twelve migrations to a temporary PostgreSQL database. All 55 checks in Node.js and the browser history scenario passed. Today we showed how to recognize a sign, edit the text, and delete a record [if the sign was missed, say what happened during the demo]. We still need to measure recognition accuracy with new users. KRSL support and translation of full sentences need further research.”
 
-**Завершение.** Убедитесь, что камера выключена, и выйдите из демо-аккаунтов. Эти аккаунты находятся в отдельной базе. После защиты владелец стенда удаляет аккаунты и отдельную памятку с данными для входа.
+**Wrap up.** Make sure the camera is off and sign out of the demo accounts. These accounts use a separate database. After the defense, the owner of the demo environment deletes the accounts and the separate sign-in guide.

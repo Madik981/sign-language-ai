@@ -1,26 +1,26 @@
-# Проверка версии для защиты
+# Testing the defense version
 
-3 декабря 2026 года. Коммит приложения `f9de276`, ветка `main`. Тесты выполнялись в Windows с Node.js 24.14.0 и PostgreSQL 17.11. Для API и браузерного сценария использовали отдельные временные базы. В обеих применили миграции `001–012`.
+December 3, 2026. Application commit `f9de276` on `main`. The tests ran on Windows with Node.js 24.14.0 and PostgreSQL 17.11. The API tests and the browser scenario used separate temporary databases. Both had migrations `001–012` applied.
 
-| Проверка | Результат |
+| Check | Result |
 |---|---|
-| `npm run typecheck` | Проверка TypeScript для API и веб-приложения прошла без ошибок. |
-| `npm run build` | Сборки NestJS и Next.js для production прошли успешно. |
-| Тесты Node.js | 55 проверок прошли, 0 завершились ошибкой, 0 пропущено. В число 55 входят 17 модульных тестов и родительский тест набора API. |
-| `npm run test:e2e` | В Chromium прошёл один сценарий. Через интерфейс пользователь вошёл в аккаунт, включил историю, сохранил текст, исправил его, удалил запись и перезагрузил страницу. Последний запрос GET вернул код 200 и пустой список. |
-| Python `/health` | Сервис сообщил о загрузке модели `qolym-rsl-128-v1` на 128 классов и словарей kk/ru. Проверка подтверждает загрузку модели. Точность распознавания с камеры не измерялась. |
+| `npm run typecheck` | The API and web app passed TypeScript checks. |
+| `npm run build` | The NestJS and Next.js production builds succeeded. |
+| Node.js tests | 55 checks passed, 0 failed, and 0 were skipped. The total includes 17 unit tests and the parent test for the API suite. |
+| `npm run test:e2e` | One scenario passed in Chromium. The user signed in through the interface, turned on history, saved a message, edited it, deleted it, and reloaded the page. The final GET request returned 200 and an empty list. |
+| Python `/health` | The service reported that it loaded the 128-class `qolym-rsl-128-v1` model and the kk/ru dictionaries. The check confirmed that the model loaded. Camera recognition accuracy was outside the scope of this check. |
 
-Интеграционные тесты обращались к API по HTTP и использовали PostgreSQL. Они проверили коды 401 для гостя и 403 для роли learner, четыре операции CRUD для редактора и право reviewer на публикацию. Для истории проверили согласие, принадлежность записей пользователю, повторные запросы и каскадное удаление. В уроке с камерой проверили порядок шагов и согласие. Во время интеграционного прогона ML был отключён.
+The integration tests made real HTTP requests to the API and used PostgreSQL. They checked the 401 response for guests and the 403 response for the learner role, all four CRUD operations for editors, and the reviewer’s publishing rights. History tests covered consent, record ownership, repeat requests, and cascading deletions. Camera lesson tests checked step order and consent. The ML service was off during the integration run.
 
-**Повторный браузерный тест.** При первом запуске в изолированной среде Windows процессы серверов пришлось завершить вручную. Ту же команду повторили в обычной локальной среде Windows. Сценарий прошёл за 4,4 секунды. Итог Playwright — `1 passed (17.1s)`. Команда завершилась самостоятельно с кодом 0.
+**Second browser run.** On the first run in an isolated Windows environment, the server processes had to be stopped manually. The same command ran again in a normal local Windows environment. The scenario passed in 4.4 seconds. Playwright reported `1 passed (17.1s)`. The command exited on its own with code 0.
 
-**Стенд для защиты.** В Chrome через форму входа проверили четыре аккаунта отдельной демонстрационной базы с ролями learner, editor, reviewer и admin. Для каждой сессии `/auth/me` вернул нужную роль. Запрос к маршруту API, доступному для этой роли, также прошёл успешно.
+**Defense demo.** All four accounts in the separate demo database signed in through the Chrome login form. For each account, `/auth/me` returned the expected role and a request to an API endpoint available to that role succeeded. The roles were learner, editor, reviewer, and admin.
 
-## Как повторить проверки
+## How to repeat the checks
 
-1. Установите зависимости по README. Выполните `npm run typecheck`, `npm run build` и `npm run test:unit`.
-2. Создайте пустую локальную базу для тестов API. В обоих терминалах укажите её в `DATABASE_URL`. В первом выполните `npm run db:migrate` и `npm run dev:backend`. Во втором запустите `npm test`. Адрес API по умолчанию — `http://127.0.0.1:4000/v1`.
-3. Команда `npm run test:e2e` создаёт отдельную базу и запускает серверы API и Next.js. Роли PostgreSQL нужно право на создание тестовой базы.
-4. Перед показом камеры запустите Python-сервис командой `npm run dev:ml` и проверьте его [состояние](http://127.0.0.1:8765/health).
+1. Install the dependencies using the README. Run `npm run typecheck`, `npm run build`, and `npm run test:unit`.
+2. Create an empty local database for the API tests. Point `DATABASE_URL` to it in both terminals. In the first terminal, run `npm run db:migrate` and `npm run dev:backend`. In the second, run `npm test`. The default API address is `http://127.0.0.1:4000/v1`.
+3. `npm run test:e2e` creates a separate database and starts the API and Next.js servers. The PostgreSQL role needs permission to create a test database.
+4. Before demonstrating the camera, start the Python service with `npm run dev:ml` and [check its status](http://127.0.0.1:8765/health).
 
-[Полный вывод тестов Node.js](test-run.txt) · [Браузерный сценарий](../../tests/e2e/history.spec.mjs) · [Тесты API](../../tests/api.test.mjs)
+[Full Node.js test output](test-run.txt) · [Browser scenario](../../tests/e2e/history.spec.mjs) · [API tests](../../tests/api.test.mjs)
